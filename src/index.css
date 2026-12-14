@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #f6f6f2;
+    --bg-surface: #ffffff;
+    --bg-studio: #f1f1ec;
+    --accent-forest: #2f4f24;
+    --accent-forest-hover: #243f1b;
+    --accent-sage-soft: #e4ede0;
+    --text-primary: #1b2019;
+    --text-muted: #62685f;
+    --border-subtle: #e5e6df;
+  }
+
+  html {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    scroll-behavior: smooth;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
