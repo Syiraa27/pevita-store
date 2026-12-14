@@ -1,126 +1,23 @@
 import { motion, useScroll, useSpring, type Variants } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const REMOTION_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-const enterCallbacks = new Map<Element, () => void>();
-const exitCallbacks = new Map<Element, () => void>();
-let sharedEnterObs: IntersectionObserver | null = null;
-let sharedExitObs: IntersectionObserver | null = null;
-
-function getSharedEnterObserver() {
-  if (sharedEnterObs || typeof IntersectionObserver === "undefined") return sharedEnterObs;
-  sharedEnterObs = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          const cb = enterCallbacks.get(entry.target);
-          if (cb) cb();
-        }
-      }
-    },
-    { rootMargin: "-2% 0px -10% 0px", threshold: 0.08 },
-  );
-  return sharedEnterObs;
-}
-
-function getSharedExitObserver() {
-  if (sharedExitObs || typeof IntersectionObserver === "undefined") return sharedExitObs;
-  sharedExitObs = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) {
-          const cb = exitCallbacks.get(entry.target);
-          if (cb) cb();
-        }
-      }
-    },
-    { rootMargin: "24px 0px 24px 0px", threshold: 0 },
-  );
-  return sharedExitObs;
-}
-
-function useScrollReveal(
-  ref: React.RefObject<HTMLElement | null>,
-  immediate: boolean,
-  triggerKey: string,
-) {
-  const [visible, setVisible] = useState(immediate);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-
-    let cancelled = false;
-    let observedNode: Element | null = null;
-    let r1 = 0;
-    let r2 = 0;
-
-    if (immediate) {
-      setVisible(false);
-      r1 = requestAnimationFrame(() => {
-        r2 = requestAnimationFrame(() => {
-          if (!cancelled) setVisible(true);
-        });
-      });
-    }
-
-    const startTimer = setTimeout(() => {
-      if (cancelled || !ref.current) return;
-      const node = ref.current;
-      observedNode = node;
-
-      const enterObs = getSharedEnterObserver();
-      const exitObs = getSharedExitObserver();
-      if (enterObs && exitObs) {
-        enterCallbacks.set(node, () => {
-          if (!cancelled) setVisible(true);
-        });
-        exitCallbacks.set(node, () => {
-          if (!cancelled && !immediate) setVisible(false);
-        });
-        enterObs.observe(node);
-        exitObs.observe(node);
-      }
-    }, immediate ? 140 : 60);
-
-    return () => {
-      cancelled = true;
-      clearTimeout(startTimer);
-      if (r1) cancelAnimationFrame(r1);
-      if (r2) cancelAnimationFrame(r2);
-      if (observedNode) {
-        enterCallbacks.delete(observedNode);
-        exitCallbacks.delete(observedNode);
-        sharedEnterObs?.unobserve(observedNode);
-        sharedExitObs?.unobserve(observedNode);
-      }
-    };
-  }, [ref, immediate, triggerKey]);
-
-  return visible;
-}
-
 const wordMaskVariants: Variants = {
   hidden: {
-    y: "118%",
+    y: "115%",
     opacity: 0,
     scale: 0.94,
-    rotate: 2,
   },
   visible: {
     y: "0%",
     opacity: 1,
     scale: 1,
-    rotate: 0,
     transition: {
       type: "spring",
-      stiffness: 210,
-      damping: 19,
-      mass: 0.62,
+      stiffness: 195,
+      damping: 20,
+      mass: 0.65,
     },
   },
 };
@@ -129,7 +26,7 @@ const streamWordVariants: Variants = {
   hidden: {
     y: 14,
     opacity: 0,
-    scale: 0.94,
+    scale: 0.95,
   },
   visible: {
     y: 0,
@@ -137,9 +34,26 @@ const streamWordVariants: Variants = {
     scale: 1,
     transition: {
       type: "spring",
-      stiffness: 220,
+      stiffness: 210,
       damping: 20,
-      mass: 0.56,
+      mass: 0.58,
+    },
+  },
+};
+
+const listItemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    x: -10,
+    y: 6,
+  },
+  visible: {
+    opacity: 1,
+    x: 0,
+    y: 0,
+    transition: {
+      duration: 0.32,
+      ease: REMOTION_EASE,
     },
   },
 };
@@ -165,8 +79,8 @@ export function KineticChars({
   className = "",
   italicClassName = "serif-italic text-[#C44D68]",
   immediate = false,
-  delay = 0.04,
-  stagger = 0.07,
+  delay = 0.08,
+  stagger = 0.11,
   triggerKey = "",
 }: {
   as?: "h1" | "h2" | "h3" | "span";
@@ -179,31 +93,45 @@ export function KineticChars({
   stagger?: number;
   triggerKey?: string;
 }) {
-  const ref = useRef<HTMLHeadingElement | null>(null);
-  const fullKey = `${triggerKey}|${text}|${italicText}`;
-  const active = useScrollReveal(ref, immediate, fullKey);
   const Tag = motion[as];
   const hasPlain = Boolean(text.trim());
   const hasItalic = Boolean(italicText.trim());
+  const fullKey = `${triggerKey}|${text}|${italicText}`;
 
   const containerVariants: Variants = {
     hidden: {},
     visible: {
       transition: {
         delayChildren: delay,
-        staggerChildren: Math.max(0.06, stagger),
+        staggerChildren: stagger,
       },
     },
   };
 
+  if (immediate) {
+    return (
+      <Tag
+        key={fullKey}
+        className={className}
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        {hasPlain && renderMaskedWords(text, "p")}
+        {hasPlain && hasItalic && " "}
+        {hasItalic && <em className={italicClassName}>{renderMaskedWords(italicText, "i")}</em>}
+      </Tag>
+    );
+  }
+
   return (
     <Tag
-      ref={ref as React.RefObject<never>}
       key={fullKey}
       className={className}
       variants={containerVariants}
       initial="hidden"
-      animate={active ? "visible" : "hidden"}
+      whileInView="visible"
+      viewport={{ once: false, amount: 0.25 }}
     >
       {hasPlain && renderMaskedWords(text, "p")}
       {hasPlain && hasItalic && " "}
@@ -217,8 +145,8 @@ export function KineticWordStream({
   text = "",
   className = "",
   immediate = false,
-  delay = 0.08,
-  stagger = 0.032,
+  delay = 0.16,
+  stagger = 0.055,
   triggerKey = "",
 }: {
   as?: "p" | "span" | "div";
@@ -229,11 +157,9 @@ export function KineticWordStream({
   stagger?: number;
   triggerKey?: string;
 }) {
-  const ref = useRef<HTMLParagraphElement | null>(null);
-  const fullKey = `${triggerKey}|${text.slice(0, 24)}`;
-  const active = useScrollReveal(ref, immediate, fullKey);
   const Tag = motion[as];
   const words = text ? text.trim().split(/\s+/) : [];
+  const fullKey = `${triggerKey}|${text.slice(0, 24)}`;
 
   const containerVariants: Variants = {
     hidden: {},
@@ -245,57 +171,126 @@ export function KineticWordStream({
     },
   };
 
+  const inner = words.map((word, idx) => (
+    <React.Fragment key={`w-${idx}`}>
+      <motion.span className="ks-word" variants={streamWordVariants}>
+        {word}
+      </motion.span>
+      {idx < words.length - 1 ? " " : ""}
+    </React.Fragment>
+  ));
+
+  if (immediate) {
+    return (
+      <Tag
+        key={fullKey}
+        className={className}
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+      >
+        {inner}
+      </Tag>
+    );
+  }
+
   return (
     <Tag
-      ref={ref as React.RefObject<never>}
       key={fullKey}
       className={className}
       variants={containerVariants}
       initial="hidden"
-      animate={active ? "visible" : "hidden"}
+      whileInView="visible"
+      viewport={{ once: false, amount: 0.2 }}
     >
-      {words.map((word, idx) => (
-        <React.Fragment key={`w-${idx}`}>
-          <motion.span className="ks-word" variants={streamWordVariants}>
-            {word}
-          </motion.span>
-          {idx < words.length - 1 ? " " : ""}
-        </React.Fragment>
-      ))}
+      {inner}
     </Tag>
   );
 }
 
+export function KineticBulletList({
+  items,
+  dotClassName,
+  className = "",
+}: {
+  items: string[];
+  dotClassName: string;
+  className?: string;
+}) {
+  const listVariants: Variants = {
+    hidden: {},
+    visible: {
+      transition: {
+        delayChildren: 0.06,
+        staggerChildren: 0.055,
+      },
+    },
+  };
+
+  return (
+    <motion.ul
+      className={className}
+      variants={listVariants}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: false, amount: 0.18 }}
+    >
+      {items.map((item) => (
+        <motion.li
+          key={item}
+          variants={listItemVariants}
+          className="flex items-start gap-1.5"
+        >
+          <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${dotClassName}`} />
+          <span className="leading-snug">{item}</span>
+        </motion.li>
+      ))}
+    </motion.ul>
+  );
+}
+
 export function KineticMediaReveal({
-  index = 0,
-  delay = 0.05,
+  delay = 0.15,
   immediate = false,
   className = "",
-  triggerKey = "",
   children,
 }: {
-  index?: number;
   delay?: number;
   immediate?: boolean;
   className?: string;
-  triggerKey?: string;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const active = useScrollReveal(ref, immediate, triggerKey);
+  if (immediate) {
+    return (
+      <motion.div
+        className={className}
+        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{
+          type: "spring",
+          stiffness: 185,
+          damping: 20,
+          mass: 0.65,
+          delay,
+        }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
-      ref={ref}
       className={className}
-      initial={{ opacity: 0, y: 24, scale: 0.96 }}
-      animate={active ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 24, scale: 0.96 }}
+      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.15 }}
       transition={{
         type: "spring",
         stiffness: 185,
         damping: 20,
         mass: 0.65,
-        delay: active ? delay + (index % 3) * 0.05 : 0,
+        delay,
       }}
     >
       {children}
@@ -305,7 +300,7 @@ export function KineticMediaReveal({
 
 export function KineticSequenceItem({
   index = 0,
-  baseDelay = 0.02,
+  baseDelay = 0.03,
   stagger = 0.05,
   y = 18,
   immediate = false,
@@ -322,17 +317,30 @@ export function KineticSequenceItem({
   triggerKey?: string;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const active = useScrollReveal(ref, immediate, triggerKey);
   const delay = baseDelay + Math.min(index, 4) * stagger;
+
+  if (immediate) {
+    return (
+      <motion.div
+        key={triggerKey || undefined}
+        className={className}
+        initial={{ opacity: 0, y, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.44, delay, ease: REMOTION_EASE }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
-      ref={ref}
+      key={triggerKey || undefined}
       className={className}
       initial={{ opacity: 0, y, scale: 0.98 }}
-      animate={active ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y, scale: 0.98 }}
-      transition={{ duration: 0.42, delay: active ? delay : 0, ease: REMOTION_EASE }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: false, amount: 0.12 }}
+      transition={{ duration: 0.44, delay: 0.02, ease: REMOTION_EASE }}
     >
       {children}
     </motion.div>
@@ -342,25 +350,17 @@ export function KineticSequenceItem({
 export function KineticCounter({
   target = 0,
   suffix = "",
-  duration = 800,
+  duration = 950,
   className = "",
-  triggerKey = "",
 }: {
   target: number;
   suffix?: string;
   duration?: number;
   className?: string;
-  triggerKey?: string;
 }) {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const active = useScrollReveal(ref, true, `${triggerKey}|${target}`);
   const [val, setVal] = useState(0);
 
   useEffect(() => {
-    if (!active) {
-      setVal(0);
-      return;
-    }
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -371,10 +371,10 @@ export function KineticCounter({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [active, target, duration]);
+  }, [target, duration]);
 
   return (
-    <span ref={ref} className={`tabular-nums ${className}`.trim()}>
+    <span className={`tabular-nums ${className}`.trim()}>
       {val.toLocaleString("id-ID")}
       {suffix}
     </span>
@@ -385,7 +385,7 @@ export function KineticTypewriter({
   phrases = [],
   className = "",
   prefix = ">_",
-  typeSpeed = 46,
+  typeSpeed = 48,
   deleteSpeed = 24,
   holdMs = 1900,
   pauseMs = 260,

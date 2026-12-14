@@ -232,19 +232,11 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     title: "Perluasan",
     tone: "mint",
     thumb: "/township/items/freeexpansion.webp",
-    items: ["Buka Lahan Kota", "Buka Lahan Zoo"],
+    items: ["Buka Lahan Kota"],
     galleries: [
       { label: "Lihat Alat Lahan", group: "bahan_bangunan", sub: "Alat Lahan" },
       { label: "Lihat Kupon Lahan", group: "kupon_booster", sub: "Kupon" },
     ],
-  },
-  {
-    id: "zoo",
-    title: "Zoo",
-    tone: "butter",
-    thumb: "/township/buildings/main/zoo.webp",
-    items: ["Unlock Zoo", "Buka Semua Hewan Zoo"],
-    galleries: [{ label: "Lihat Gedung Utama & Zoo", group: "buildings", sub: "main" }],
   },
   {
     id: "lumbung",
@@ -441,7 +433,6 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Reset Semua Kupon Laboratorium",
       "Reset Skin",
       "Reset Kedalaman Tambang",
-      "Reset Orderan Zoo",
       "Reset Semua Kartu",
       "Reset Box Pasar",
       "Reset Pakan Ternak",
@@ -481,7 +472,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     title: "Copy Layout",
     tone: "lavender",
     thumb: "/township/buildings/main/cityhall_v1.webp",
-    items: ["Copy Layout Kota", "Copy Layout Zoo"],
+    items: ["Copy Layout Kota"],
   },
   {
     id: "akun",

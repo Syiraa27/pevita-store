@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AssetGalleryModal } from "./components/AssetGalleryModal";
 import { DigitalProductModal } from "./components/DigitalProductModal";
 import {
+  KineticBulletList,
   KineticChars,
   KineticCounter,
   KineticMediaReveal,
@@ -387,7 +388,6 @@ export function App() {
                   <KineticCounter
                     target={2574}
                     className="display-font block text-base font-extrabold text-[#9A2F4E]"
-                    triggerKey="m-assets"
                   />
                   <span className="block text-[10px] font-medium text-[#6B6973]">
                     Gambar Item
@@ -395,9 +395,8 @@ export function App() {
                 </div>
                 <div className="rounded-2xl border border-[#E4F0EA] bg-white px-2.5 py-2 text-center">
                   <KineticCounter
-                    target={22}
+                    target={TOWNSHIP_SERVICES.length}
                     className="display-font block text-base font-extrabold text-[#1D6347]"
-                    triggerKey="m-cats"
                   />
                   <span className="block text-[10px] font-medium text-[#6B6973]">
                     Layanan
@@ -407,7 +406,6 @@ export function App() {
                   <KineticCounter
                     target={5}
                     className="display-font block text-base font-extrabold text-[#324782]"
-                    triggerKey="m-apps"
                   />
                   <span className="block text-[10px] font-medium text-[#6B6973]">
                     App &amp; Script
@@ -559,9 +557,14 @@ export function App() {
 
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
-                                <h3 className="truncate text-sm font-extrabold text-[#1E1D24]">
-                                  {service.title}
-                                </h3>
+                                <KineticChars
+                                  as="h3"
+                                  text={service.title}
+                                  stagger={0.08}
+                                  delay={0.02}
+                                  className="truncate text-sm font-extrabold text-[#1E1D24]"
+                                  triggerKey={`srv-title-${service.id}`}
+                                />
                                 <button
                                   type="button"
                                   onClick={() => setActiveServiceModal(service)}
@@ -571,16 +574,11 @@ export function App() {
                                 </button>
                               </div>
 
-                              <ul className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#4A4754]">
-                                {service.items.map((item) => (
-                                  <li key={item} className="flex items-start gap-1.5">
-                                    <span
-                                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${tone.pillBg}`}
-                                    />
-                                    <span className="leading-snug">{item}</span>
-                                  </li>
-                                ))}
-                              </ul>
+                              <KineticBulletList
+                                items={service.items}
+                                dotClassName={tone.pillBg}
+                                className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#4A4754]"
+                              />
 
                               {service.galleries && service.galleries.length > 0 && (
                                 <div className="mt-2.5 flex flex-wrap gap-1.5">
