@@ -53,9 +53,13 @@ html[data-theme="dark"] {
 
 @layer base {
   html,
-  body {
-    max-width: 100%;
-    overflow-x: clip;
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
     background-color: var(--bg);
     color: var(--ink-body);
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;

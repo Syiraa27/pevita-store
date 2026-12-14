@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Moon,
   ReceiptText,
+  RotateCw,
   Search,
   ShoppingBag,
   Sun,
@@ -21,6 +22,7 @@ import { CartOrderView } from "./components/CartOrderView";
 import { CategoryDetailView } from "./components/CategoryDetailView";
 import { DigitalProductView } from "./components/DigitalProductView";
 import { ItemDetailView, type ItemDetailTarget } from "./components/ItemDetailView";
+import { PullToRefreshScroll } from "./components/PullToRefresh";
 import {
   BlueprintBackdrop,
   KineticChars,
@@ -176,10 +178,12 @@ export function App() {
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
 
   const [assets, setAssets] = useState<TownshipAssetMap | null>(null);
   const [loadingAssets, setLoadingAssets] = useState(false);
 
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
   const digitalRef = useRef<HTMLElement | null>(null);
   const catalogRef = useRef<HTMLElement | null>(null);
@@ -259,6 +263,9 @@ export function App() {
   useEffect(() => {
     if (activeView?.type === "category" || activeView?.type === "gallery") {
       setLastCategoryView(activeView);
+    }
+    if (activeView) {
+      scrollContainerRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
     }
   }, [activeView]);
 
@@ -341,7 +348,7 @@ export function App() {
   const navigateWithVeil = useCallback(
     (label: string, targetHash: string, nextView: ActiveView) => {
       runFrostedTransition(label, () => {
-        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        scrollContainerRef.current?.scrollTo({ top: 0, left: 0, behavior: "auto" });
         if (window.location.hash !== targetHash) {
           window.location.hash = targetHash;
         } else {
@@ -374,13 +381,20 @@ export function App() {
           } else if (sectionId === "township" && catalogRef.current) {
             catalogRef.current.scrollIntoView({ behavior: "auto" });
           } else {
-            window.scrollTo({ top: 0, behavior: "auto" });
+            scrollContainerRef.current?.scrollTo({ top: 0, behavior: "auto" });
           }
         });
       });
     },
     [runFrostedTransition],
   );
+
+  const handleManualRefresh = () => {
+    setManualRefreshing(true);
+    window.setTimeout(() => {
+      window.location.reload();
+    }, 180);
+  };
 
   const backFromItemDetail = useCallback(() => {
     if (lastCategoryView?.type === "category") {
@@ -732,33 +746,48 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-svh bg-[var(--bg)] text-[var(--ink-body)]">
-        <div className="mx-auto min-h-svh w-full max-w-[460px] overflow-x-clip">
-          <RemotionScrollBar />
+      <div className="fixed inset-0 flex justify-center overflow-hidden bg-[var(--bg)] text-[var(--ink-body)]">
+        <div className="relative flex h-full w-full max-w-[460px] flex-col overflow-hidden">
+          <RemotionScrollBar containerRef={scrollContainerRef} />
 
-          {/* Static Top Editorial Pill Header (stays cleanly at top, never floats/jumps over content) */}
-          <header className="relative z-20 px-3 pt-3 pb-1">
-            <div className="ed-pill-nav flex items-center justify-between gap-2 rounded-full px-3 py-1.5">
+          {/* Locked Top Editorial Pill Header (Chrome toolbar stays consistent everywhere) */}
+          <header className="relative z-20 shrink-0 px-3 pt-2.5 pb-1.5">
+            <div className="ed-pill-nav flex items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5">
               <button
                 type="button"
                 onClick={() => {
                   if (activeView) {
                     backToHome();
                   } else {
-                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    scrollContainerRef.current?.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
                   }
                 }}
-                className="flex min-w-0 items-center gap-2 pl-1 text-left"
+                className="flex min-w-0 items-center gap-1.5 pl-1.5 text-left"
               >
-                <span className="display-font text-base font-extrabold tracking-tight text-[var(--ink)]">
+                <span className="display-font text-[15px] font-extrabold tracking-tight text-[var(--ink)]">
                   pevita
                 </span>
-                <span className="mono-font rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10px] font-semibold text-[var(--lime-ink)]">
+                <span className="mono-font rounded-full bg-[var(--lime)] px-2 py-0.5 text-[9.5px] font-semibold text-[var(--lime-ink)]">
                   store
                 </span>
               </button>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleManualRefresh}
+                  aria-label="Muat ulang halaman"
+                  title="Refresh halaman"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
+                >
+                  <RotateCw
+                    className={`h-3.5 w-3.5 ${manualRefreshing ? "animate-spin" : ""}`}
+                  />
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -770,17 +799,17 @@ export function App() {
                     }
                   }}
                   aria-label="Produk favorit"
-                  className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition-transform active:scale-95 ${
+                  className={`relative flex h-8 w-8 items-center justify-center rounded-full border transition-transform active:scale-95 ${
                     onlyWishlist && !activeView
                       ? "border-[var(--cobalt)] bg-[var(--lime)] text-[var(--lime-ink)]"
                       : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink)]"
                   }`}
                 >
                   <Heart
-                    className={`h-4 w-4 ${onlyWishlist && !activeView ? "fill-current" : ""}`}
+                    className={`h-3.5 w-3.5 ${onlyWishlist && !activeView ? "fill-current" : ""}`}
                   />
                   {wishlist.length > 0 && (
-                    <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[9px] font-bold text-[var(--cobalt-ink)]">
+                    <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[8.5px] font-bold text-[var(--cobalt-ink)]">
                       {wishlist.length}
                     </span>
                   )}
@@ -794,12 +823,12 @@ export function App() {
                       ? "Ganti ke tema gelap"
                       : "Ganti ke tema terang"
                   }
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
                 >
                   {theme === "light" ? (
-                    <Moon className="h-4 w-4" />
+                    <Moon className="h-3.5 w-3.5" />
                   ) : (
-                    <Sun className="h-4 w-4" />
+                    <Sun className="h-3.5 w-3.5" />
                   )}
                 </button>
 
@@ -811,11 +840,11 @@ export function App() {
                     })
                   }
                   aria-label="Riwayat Invoice"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
+                  className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
                 >
-                  <ReceiptText className="h-4 w-4" />
+                  <ReceiptText className="h-3.5 w-3.5" />
                   {orders.length > 0 && (
-                    <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[9px] font-bold text-[var(--cobalt-ink)]">
+                    <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[8.5px] font-bold text-[var(--cobalt-ink)]">
                       {orders.length}
                     </span>
                   )}
@@ -828,7 +857,7 @@ export function App() {
                       type: "cart",
                     })
                   }
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--lime)] px-3 text-xs font-bold text-[var(--lime-ink)] active:scale-95"
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-[var(--lime)] px-2.5 text-[11px] font-bold text-[var(--lime-ink)] active:scale-95"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
                   <span>{cartTotalCount}</span>
@@ -836,6 +865,9 @@ export function App() {
               </div>
             </div>
           </header>
+
+          {/* Locked-Viewport Scroll Area with Custom Touch Pull-to-Refresh */}
+          <PullToRefreshScroll scrollRef={scrollContainerRef}>
 
           {/* Hash-Routed Pages */}
           {activeView?.type === "item" && resolvedItemTarget ? (
@@ -1051,6 +1083,12 @@ export function App() {
               selectedAssets={selectedAssets}
               orders={orders}
               onBack={() => backToHome("township")}
+              onScrollTop={() =>
+                scrollContainerRef.current?.scrollTo({
+                  top: 0,
+                  behavior: "smooth",
+                })
+              }
               onUpdateDraftQty={handleUpdateDraftQty}
               onUpdateAssetQty={handleUpdateAssetQty}
               onRemoveDraft={(id) =>
@@ -1717,6 +1755,7 @@ export function App() {
               </main>
             </>
           )}
+          </PullToRefreshScroll>
         </div>
       </div>
 

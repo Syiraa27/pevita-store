@@ -29,6 +29,7 @@ interface CartOrderViewProps {
   selectedAssets: SelectedAssetEntry[];
   orders: OrderRecord[];
   onBack: () => void;
+  onScrollTop?: () => void;
   onUpdateDraftQty: (id: string, nextQuantity: number) => void;
   onUpdateAssetQty: (path: string, nextQuantity: number) => void;
   onRemoveDraft: (id: string) => void;
@@ -82,6 +83,7 @@ export function CartOrderView({
   selectedAssets,
   orders,
   onBack,
+  onScrollTop,
   onUpdateDraftQty,
   onUpdateAssetQty,
   onRemoveDraft,
@@ -699,6 +701,7 @@ export function CartOrderView({
               <button
                 type="button"
                 onClick={() => {
+                  onScrollTop?.();
                   window.scrollTo({ top: 0, behavior: "smooth" });
                   setCheckoutStep("checkout");
                 }}
