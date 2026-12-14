@@ -37,7 +37,7 @@ export const ASSET_GALLERY_CARDS: Array<{
     title: "Skin",
     subtitle: "Helipad, Kereta, Bandara, dll",
     count: 309,
-    thumb: "/township/skin/Helipad/Skin_HelicopterPlace_Birthday_2025.webp",
+    thumb: "/township/skin/Helipad/skin_helicopterplace_birthday_2025.webp",
     tone: "mint",
   },
   {
@@ -45,7 +45,7 @@ export const ASSET_GALLERY_CARDS: Array<{
     title: "Gedung & Rumah",
     subtitle: "Rumah, Pabrik, Komunitas",
     count: 217,
-    thumb: "/township/buildings/community/Archery_Range.webp",
+    thumb: "/township/buildings/community/archery_range.webp",
     tone: "butter",
   },
   {
@@ -53,7 +53,7 @@ export const ASSET_GALLERY_CARDS: Array<{
     title: "Stiker Chat",
     subtitle: "Koleksi Stiker Co-op",
     count: 104,
-    thumb: "/township/stickers/bubblegum_cow.webp",
+    thumb: "/township/stickers/sp1.webp",
     tone: "rose",
   },
   {
@@ -85,7 +85,7 @@ export const ASSET_GALLERY_CARDS: Array<{
     title: "Dompet & Market",
     subtitle: "Coin, Cash, Gems, BFF",
     count: 12,
-    thumb: "/township/ui_assets/currency/02_township_cash.png",
+    thumb: "/township/ui_assets/currency/Cash.webp",
     tone: "mint",
   },
 ];
@@ -95,7 +95,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "dompet",
     title: "Dompet",
     tone: "butter",
-    thumb: "/township/ui_assets/currency/01_coin_gold.png",
+    thumb: "/township/ui_assets/currency/Coin.webp",
     items: [
       "Coin",
       "Dollar (TCash)",
@@ -192,7 +192,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "dekorasi-skin-stiker",
     title: "Dekorasi, Skin & Stiker",
     tone: "lavender",
-    thumb: "/township/stickers/bubblegum_cow.webp",
+    thumb: "/township/stickers/sp1.webp",
     items: ["All Dekorasi", "All Skin", "All Stiker", "Bandar Luar Angkasa"],
     galleries: [
       { label: "994 Dekorasi", group: "decoration" },
@@ -243,7 +243,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "duplikat-gedung",
     title: "Duplikat Gedung & Pabrik",
     tone: "rose",
-    thumb: "/township/buildings/factory/Bakery.webp",
+    thumb: "/township/buildings/factory/bakery.webp",
     items: ["Gedung Utama", "Kandang", "Pabrik", "Rumah & Komunitas"],
     galleries: [
       { label: "Lihat Pabrik", group: "buildings", sub: "factory" },
@@ -322,7 +322,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "delete-copy-akun",
     title: "Delete Building, Copy Layout & Akun",
     tone: "lavender",
-    thumb: "/township/buildings/house/Cottage.webp",
+    thumb: "/township/buildings/house/house10.webp",
     items: [
       "Delete: Semua / Kandang / Pabrik / Komunitas / Perumahan / Ladang / Dekorasi",
       "Copy Layout Kota & Copy Layout Zoo",
