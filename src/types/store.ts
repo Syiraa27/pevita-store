@@ -3,16 +3,23 @@ export type MainTab = "township" | "workspace" | "script";
 export type PastelTone = "rose" | "mint" | "butter" | "lavender";
 
 export type AssetGroupId =
+  | "currency"
+  | "market"
+  | "statistic"
+  | "perks"
+  | "lab"
+  | "token"
+  | "kupon_booster"
+  | "bahan_bangunan"
+  | "tambang"
+  | "puzzle_booster"
   | "decoration"
   | "profile"
   | "barn"
   | "skin"
   | "buildings"
   | "stickers"
-  | "items"
-  | "perks_stats"
-  | "achievements"
-  | "ui_assets";
+  | "achievements";
 
 export interface AssetItem {
   /** Public URL path */

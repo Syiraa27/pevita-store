@@ -85,7 +85,7 @@ export function AssetGalleryModal({
             <p className="tabular-nums text-[11px] text-[#6B6973]">
               {loadingAssets
                 ? "Memuat daftar gambar..."
-                : `${filteredItems.length.toLocaleString("id-ID")} item tersedia — ketuk gambar untuk detail`}
+                : `${filteredItems.length.toLocaleString("id-ID")} item. Ketuk gambar untuk detail.`}
             </p>
           </div>
           <button

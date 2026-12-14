@@ -507,7 +507,7 @@ export function App() {
                   Sewa Aplikasi Pevita Workspace
                 </h2>
                 <p className="text-[11px] text-[#6B6973]">
-                  Pilih durasi sewa sesuai kebutuhanmu — aktivasi cepat oleh admin.
+                  Pilih durasi sewa sesuai kebutuhanmu.
                 </p>
               </div>
 

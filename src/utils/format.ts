@@ -30,7 +30,7 @@ export function buildWhatsAppOrderUrl(order: OrderRecord): string {
     ``,
     `*Daftar Item:*`,
     ...order.items.map((item, idx) => {
-      const priceText = item.subtotal > 0 ? ` — ${formatRupiah(item.subtotal)}` : "";
+      const priceText = item.subtotal > 0 ? ` (${formatRupiah(item.subtotal)})` : "";
       const secondary = item.targetSecondary ? ` (${item.targetSecondary})` : "";
       return `${idx + 1}. *${item.productName}* [${item.variantLabel}] ×${item.quantity}${priceText}\n   Tujuan/Detail: ${item.targetPrimary}${secondary}`;
     }),
