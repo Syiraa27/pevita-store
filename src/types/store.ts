@@ -1,12 +1,51 @@
-export type CategoryId =
-  | "all"
-  | "workspace"
-  | "script"
-  | "token-coin"
-  | "skin"
-  | "voucher";
+export type MainTab = "township" | "workspace" | "script";
 
-export type QuickFilterId = "none" | "new" | "bestseller" | "sale";
+export type PastelTone = "rose" | "mint" | "butter" | "lavender";
+
+export type AssetGroupId =
+  | "decoration"
+  | "profile"
+  | "barn"
+  | "skin"
+  | "buildings"
+  | "stickers"
+  | "items"
+  | "perks_stats"
+  | "achievements"
+  | "ui_assets";
+
+export interface AssetItem {
+  /** Public URL path */
+  p: string;
+  /** Human-friendly name */
+  n: string;
+  /** File code / stem */
+  c: string;
+  /** Sub-folder */
+  s: string;
+}
+
+export interface AssetGroupData {
+  subs: string[];
+  items: AssetItem[];
+}
+
+export type TownshipAssetMap = Record<AssetGroupId, AssetGroupData>;
+
+export interface GalleryLink {
+  label: string;
+  group: AssetGroupId;
+  sub?: string;
+}
+
+export interface TownshipServiceCategory {
+  id: string;
+  title: string;
+  tone: PastelTone;
+  thumb: string;
+  items: string[];
+  galleries?: GalleryLink[];
+}
 
 export interface ProductVariant {
   id: string;
@@ -15,14 +54,12 @@ export interface ProductVariant {
   originalPrice?: number;
 }
 
-export interface Product {
+export interface DigitalProduct {
   id: string;
   name: string;
-  category: Exclude<CategoryId, "all">;
+  category: "workspace" | "script";
   badge?: string;
   image: string;
-  rating: number;
-  soldCount: number;
   price: number;
   originalPrice?: number;
   shortDesc: string;
@@ -31,19 +68,22 @@ export interface Product {
   secondaryLabel?: string;
   secondaryPlaceholder?: string;
   variants: ProductVariant[];
-  isNew?: boolean;
-  isBestSeller?: boolean;
-  onSale?: boolean;
   deliveryType: string;
 }
 
-export interface CartItem {
-  key: string;
-  product: Product;
-  variant: ProductVariant;
+export interface SelectedAssetEntry {
+  group: AssetGroupId;
+  item: AssetItem;
+}
+
+export interface OrderDraftItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  image?: string;
+  price?: number;
   quantity: number;
-  targetPrimary: string;
-  targetSecondary: string;
+  targetInfo?: string;
 }
 
 export interface OrderRecord {
@@ -61,5 +101,5 @@ export interface OrderRecord {
   paymentMethodName: string;
   buyerContact: string;
   note?: string;
-  status: "Menunggu Pembayaran" | "Diproses" | "Selesai";
+  status: "Menunggu Konfirmasi Admin" | "Diproses" | "Selesai";
 }

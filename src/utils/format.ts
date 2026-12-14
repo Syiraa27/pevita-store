@@ -2,6 +2,7 @@ import { STORE_CONFIG } from "../config/store";
 import type { OrderRecord } from "../types/store";
 
 export function formatRupiah(amount: number): string {
+  if (amount <= 0) return "Konfirmasi Admin";
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
@@ -21,24 +22,24 @@ export function generateOrderId(): string {
 
 export function buildWhatsAppOrderUrl(order: OrderRecord): string {
   const lines = [
-    `Halo Admin *${STORE_CONFIG.brandName}*, saya mau konfirmasi pesanan:`,
+    `Halo Admin *${STORE_CONFIG.brandName}*, saya mau order:`,
     ``,
     `*Order ID:* ${order.orderId}`,
     `*Metode Bayar:* ${order.paymentMethodName}`,
     `*Kontak Pembeli:* ${order.buyerContact}`,
     ``,
-    `*Detail Item:*`,
+    `*Daftar Item:*`,
     ...order.items.map((item, idx) => {
+      const priceText = item.subtotal > 0 ? ` — ${formatRupiah(item.subtotal)}` : "";
       const secondary = item.targetSecondary ? ` (${item.targetSecondary})` : "";
-      return `${idx + 1}. ${item.productName} - ${item.variantLabel} x${item.quantity} = ${formatRupiah(item.subtotal)}\n   Tujuan: ${item.targetPrimary}${secondary}`;
+      return `${idx + 1}. *${item.productName}* [${item.variantLabel}] ×${item.quantity}${priceText}\n   Tujuan/Detail: ${item.targetPrimary}${secondary}`;
     }),
     ``,
-    `*Total Bayar:* ${formatRupiah(order.totalAmount)}`,
+    order.totalAmount > 0 ? `*Estimasi Total:* ${formatRupiah(order.totalAmount)}` : `*Total:* Mohon info total harga ya min`,
     order.note ? `*Catatan:* ${order.note}` : "",
     ``,
-    `Mohon info/proses lebih lanjut ya, terima kasih!`,
+    `Terima kasih!`,
   ].filter((line) => line !== "");
 
-  const encoded = encodeURIComponent(lines.join("\n"));
-  return `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encoded}`;
+  return `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
