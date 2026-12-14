@@ -73,7 +73,9 @@ type ActiveView =
 
 const TOWNSHIP_ITEM_IDS = new Set([
   "dompet",
+  "golden-pass",
   "kupon",
+  "laboratorium",
   "token",
   "puzzle",
   "lumbung",
@@ -85,12 +87,13 @@ const TOWNSHIP_KOTA_IDS = new Set([
   "perluasan",
   "duplikat-gedung",
   "delete-building",
-  "copy-layout",
 ]);
 const TOWNSHIP_PROFIL_IDS = new Set([
   "profil",
+  "perks-buff",
   "statistik",
   "coop-frame",
+  "achievement-hall",
   "spesial",
 ]);
 
