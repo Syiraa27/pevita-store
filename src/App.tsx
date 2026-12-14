@@ -35,7 +35,10 @@ import {
 } from "./components/KineticText";
 import { STORE_CONFIG } from "./config/store";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "./data/products";
-import { TOWNSHIP_SERVICES } from "./data/townshipServices";
+import {
+  TOWNSHIP_SERVICES,
+  getServiceOptionThumb,
+} from "./data/townshipServices";
 import type {
   AssetGroupId,
   AssetItem,
@@ -621,7 +624,7 @@ export function App() {
         id: itemId,
         title: service.title,
         subtitle: itemLabel,
-        image: service.thumb,
+        image: getServiceOptionThumb(service, itemLabel),
         quantity: Math.max(1, quantity),
       };
       if (idx >= 0) {
@@ -648,7 +651,7 @@ export function App() {
           id: `ts-${service.id}-${label}`,
           title: service.title,
           subtitle: label,
-          image: service.thumb,
+          image: getServiceOptionThumb(service, label),
           quantity: 1,
         }));
       return [...prev, ...additions];

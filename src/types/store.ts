@@ -51,6 +51,7 @@ export interface TownshipServiceCategory {
   tone: PastelTone;
   thumb: string;
   items: string[];
+  itemThumbs?: Record<string, string>;
   galleries?: GalleryLink[];
 }
 

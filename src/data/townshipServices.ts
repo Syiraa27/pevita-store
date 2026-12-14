@@ -355,12 +355,8 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "speed",
     title: "Speed",
     tone: "lavender",
-    thumb: "/township/items/boostspeeduptrains.webp",
+    thumb: "/township/buildings/main/industry_academy.webp",
     items: ["Speed Factory", "Speed Island", "Speed Train"],
-    galleries: [
-      { label: "Lihat Booster Speed", group: "kupon_booster", sub: "Booster" },
-      { label: "Lihat Kupon Lab", group: "lab" },
-    ],
   },
   {
     id: "uplevel",
@@ -433,7 +429,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "reset",
     title: "Reset",
     tone: "mint",
-    thumb: "/township/items/boostclanhelprequest.webp",
+    thumb: "/township/items/tnt_land.webp",
     items: [
       "Reset Coin & Tcash",
       "Reset Barn Inventory",
@@ -452,6 +448,24 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Reset Box Pasar",
       "Reset Score Pesawat",
     ],
+    itemThumbs: {
+      "Reset Coin & Tcash": "/township/ui_assets/currency/Coin.webp",
+      "Reset Barn Inventory": "/township/barn/apple.webp",
+      "Reset Barn Capacity": "/township/buildings/main/barn.webp",
+      "Reset All Alat Konstruksi": "/township/items/brick.webp",
+      "Reset All Kupon": "/township/items/couponloadtrainairport.webp",
+      "Reset Dekorasi": "/township/decoration/altar_of_bastet.webp",
+      "Reset Puzzle": "/township/items/m3rainbowball.webp",
+      "Reset Buff Laboratorium": "/township/perks_stats/lab/01_2x_crops_double_farm.webp",
+      "Reset Skin": "/township/skin/Helipad/skin_helicopterplace_birthday_2025.webp",
+      "Reset Gedung Komunitas": "/township/buildings/community/archery_range.webp",
+      "Reset Perumahan Warga": "/township/buildings/house/house10.webp",
+      "Reset Ladang": "/township/buildings/factory/cropfield.webp",
+      "Reset Kedalaman Tambang": "/township/buildings/main/digging.webp",
+      "Reset Semua Kartu": "/township/perks_stats/token/08_star_card_token.webp",
+      "Reset Box Pasar": "/township/ui_assets/market/market_slot.png",
+      "Reset Score Pesawat": "/township/buildings/main/airport.webp",
+    },
   },
   {
     id: "duplikat-gedung",
@@ -500,3 +514,14 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     ],
   },
 ];
+
+export function getServiceOptionThumb(
+  service?: TownshipServiceCategory | null,
+  optionLabel?: string,
+): string {
+  if (!service) return "";
+  if (optionLabel && service.itemThumbs?.[optionLabel]) {
+    return service.itemThumbs[optionLabel];
+  }
+  return service.thumb;
+}

@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { getServiceOptionThumb } from "../data/townshipServices";
 import type {
   AssetGroupId,
   AssetItem,
@@ -73,7 +74,7 @@ export function ItemDetailView({
   const itemImage =
     target.kind === "asset"
       ? (target.item?.p ?? "")
-      : (target.service?.thumb ?? "");
+      : getServiceOptionThumb(target.service, target.optionLabel);
 
   const itemSubLabel =
     target.kind === "asset"

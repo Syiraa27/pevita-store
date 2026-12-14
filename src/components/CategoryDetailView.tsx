@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { getServiceOptionThumb } from "../data/townshipServices";
 import type {
   AssetGroupId,
   AssetItem,
@@ -593,9 +594,9 @@ export function CategoryDetailView({
                       className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]"
                       aria-label={`Buka detail ${label}`}
                     >
-                      {service?.thumb && (
+                      {getServiceOptionThumb(service, label) && (
                         <img
-                          src={service.thumb}
+                          src={getServiceOptionThumb(service, label)}
                           alt={label}
                           className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
                         />
