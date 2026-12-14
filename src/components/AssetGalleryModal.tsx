@@ -142,7 +142,7 @@ export function AssetGalleryModal({
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex h-[86%] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+        className="relative flex h-[85svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 

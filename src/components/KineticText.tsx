@@ -454,14 +454,8 @@ export function KineticTypewriter({
   );
 }
 
-export function RemotionScrollBar({
-  containerRef,
-}: {
-  containerRef?: React.RefObject<HTMLElement | null>;
-}) {
-  const { scrollYProgress } = useScroll(
-    containerRef ? { container: containerRef } : undefined,
-  );
+export function RemotionScrollBar() {
+  const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
     damping: 26,

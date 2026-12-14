@@ -195,7 +195,7 @@ export function OrderDrawerModal({
         initial={{ y: 32, opacity: 0.92 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
-        className="w-full max-w-[460px] h-[86%] bg-[#F6F6F2] rounded-t-3xl flex flex-col overflow-hidden shadow-xl border-t border-black/10"
+        className="w-full max-w-[460px] h-[85svh] bg-[#F6F6F2] rounded-t-3xl flex flex-col overflow-hidden shadow-xl border-t border-black/10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 bg-black/15 rounded-full mx-auto mt-2.5 shrink-0" />
