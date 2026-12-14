@@ -129,6 +129,7 @@ export function App() {
     group: AssetGroupId;
     sub?: string;
     related?: GalleryLink[];
+    sourceService?: TownshipServiceCategory;
   }>({
     isOpen: false,
     title: "Dekorasi",
@@ -251,34 +252,26 @@ export function App() {
 
   useEffect(() => {
     if (!isAnyModalOpen) return;
-    const scrollY = window.scrollY;
     const html = document.documentElement;
     const body = document.body;
-    const prevBehavior = html.style.scrollBehavior;
-    html.style.scrollBehavior = "auto";
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.left = "0";
-    body.style.right = "0";
-    body.style.width = "100%";
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    html.style.overflow = "hidden";
     body.style.overflow = "hidden";
 
     return () => {
-      body.style.position = "";
-      body.style.top = "";
-      body.style.left = "";
-      body.style.right = "";
-      body.style.width = "";
-      body.style.overflow = "";
-      window.scrollTo(0, scrollY);
-      html.style.scrollBehavior = prevBehavior;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
     };
   }, [isAnyModalOpen]);
 
-  const selectedEntryByPath = useMemo(
-    () => new Map(selectedAssets.map((e) => [e.item.p, e])),
-    [selectedAssets],
-  );
+  const selectedEntryByPath = useMemo(() => {
+    const map = new Map<string, SelectedAssetEntry>();
+    for (const e of selectedAssets) {
+      if (!e.packId) map.set(e.item.p, e);
+    }
+    return map;
+  }, [selectedAssets]);
 
   const allCards = useMemo<UnifiedCatalogCard[]>(() => {
     const digitalCards: UnifiedCatalogCard[] = WORKSPACE_AND_SCRIPT_PRODUCTS.map((p) => ({
@@ -301,7 +294,7 @@ export function App() {
       badge: s.galleries ? `${s.items.length} Item + Foto` : `${s.items.length} Item`,
       title: s.title,
       subtitle: s.items.slice(0, 2).join(", "),
-      priceText: s.galleries ? "Lihat Item / Order" : "Order via WA",
+      priceText: s.galleries ? "Bisa lihat foto & qty" : "Pilih item & qty",
       image: s.thumb,
       service: s,
     }));
@@ -371,13 +364,18 @@ export function App() {
     return out;
   }, [allCards, recommendOffset]);
 
-  const openGallery = (link: GalleryLink, related?: GalleryLink[]) => {
+  const openGallery = (
+    link: GalleryLink,
+    related?: GalleryLink[],
+    sourceService?: TownshipServiceCategory,
+  ) => {
     setGalleryState({
       isOpen: true,
       title: link.label,
       group: link.group,
       sub: link.sub,
       related,
+      sourceService,
     });
   };
 
@@ -394,7 +392,7 @@ export function App() {
     modeLabel?: string,
   ) => {
     setSelectedAssets((prev) => {
-      const idx = prev.findIndex((e) => e.item.p === item.p);
+      const idx = prev.findIndex((e) => !e.packId && e.item.p === item.p);
       const nextEntry: SelectedAssetEntry = {
         group,
         item,
@@ -410,10 +408,44 @@ export function App() {
     });
   };
 
+  const handleToggleAllCategory = (
+    packId: string,
+    group: AssetGroupId,
+    label: string,
+    sub: string,
+    sampleThumb: string,
+    count: number,
+  ) => {
+    setSelectedAssets((prev) => {
+      if (prev.some((e) => e.packId === packId)) {
+        return prev.filter((e) => e.packId !== packId);
+      }
+      const nextEntry: SelectedAssetEntry = {
+        group,
+        packId,
+        item: {
+          p: sampleThumb,
+          n: sub !== "Semua" ? `Semua ${label} (${sub})` : `Semua ${label}`,
+          c: "ALL",
+          s: sub,
+        },
+        quantity: count,
+        modeLabel: `All ${count.toLocaleString("id-ID")} Item`,
+      };
+      return [...prev, nextEntry];
+    });
+  };
+
+  const handleRemoveAsset = (pathOrPackId: string) => {
+    setSelectedAssets((prev) =>
+      prev.filter((e) => (e.packId ?? e.item.p) !== pathOrPackId),
+    );
+  };
+
   const handleUpdateAssetQty = (path: string, delta: number) => {
     setSelectedAssets((prev) =>
       prev.flatMap((entry) => {
-        if (entry.item.p !== path) return [entry];
+        if (entry.packId || entry.item.p !== path) return [entry];
         const nextQty = entry.quantity + delta;
         if (nextQty <= 0) return [];
         return [{ ...entry, quantity: nextQty, modeLabel: undefined }];
@@ -487,6 +519,16 @@ export function App() {
     const primaryGallery =
       card.kind === "township" ? card.service.galleries?.[0] : undefined;
 
+    const openCard = () => {
+      if (card.kind === "digital") {
+        setActiveDigitalModal(card.product);
+      } else if (primaryGallery) {
+        openGallery(primaryGallery, card.service.galleries, card.service);
+      } else {
+        setActiveServiceModal(card.service);
+      }
+    };
+
     return (
       <KineticSequenceItem
         key={card.id}
@@ -498,15 +540,7 @@ export function App() {
           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F1F1EC]">
             <button
               type="button"
-              onClick={() => {
-                if (card.kind === "digital") {
-                  setActiveDigitalModal(card.product);
-                } else if (primaryGallery) {
-                  openGallery(primaryGallery, card.service.galleries);
-                } else {
-                  setActiveServiceModal(card.service);
-                }
-              }}
+              onClick={openCard}
               className="relative block h-full w-full"
               aria-label={`Lihat ${card.title}`}
             >
@@ -526,65 +560,57 @@ export function App() {
               type="button"
               onClick={() => handleToggleWishlist(card.id)}
               aria-label={isSaved ? "Hapus favorit" : "Simpan favorit"}
-              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#373D35]"
+              className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#373D35] active:scale-95"
             >
               <Heart
-                className={`h-3.5 w-3.5 ${
+                className={`h-4 w-4 ${
                   isSaved ? "fill-[#2F4F24] text-[#2F4F24]" : "text-[#4E544C]"
                 }`}
               />
             </button>
           </div>
 
-          <div className="mt-2.5 flex min-w-0 flex-1 flex-col">
-            <h3 className="line-clamp-1 text-xs font-extrabold text-[#1B2019]">
-              {card.title}
-            </h3>
-            <p className="mt-0.5 line-clamp-1 text-[10px] text-[#62685F]">
-              {card.subtitle}
-            </p>
+          <div className="mt-2.5 flex min-w-0 flex-1 flex-col justify-between">
+            <div>
+              <button
+                type="button"
+                onClick={openCard}
+                className="block w-full text-left"
+              >
+                <h3 className="line-clamp-1 text-xs font-extrabold text-[#1B2019]">
+                  {card.title}
+                </h3>
+                <p className="mt-0.5 line-clamp-1 text-[10.5px] text-[#62685F]">
+                  {card.subtitle}
+                </p>
+              </button>
 
-            <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-xs font-extrabold text-[#1B2019]">
-                {card.priceText}
-              </span>
-              {card.kind === "digital" && card.originalPriceText && (
-                <span className="text-[10px] text-[#888E84] line-through">
-                  {card.originalPriceText}
-                </span>
+              {card.kind === "digital" ? (
+                <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-xs font-extrabold text-[#2F4F24]">
+                    {card.priceText}
+                  </span>
+                  {card.originalPriceText && (
+                    <span className="text-[10px] text-[#888E84] line-through">
+                      {card.originalPriceText}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-[10.5px] font-medium text-[#575D54]">
+                  {card.priceText}
+                </p>
               )}
             </div>
 
-            <div className="mt-2.5 grid grid-cols-2 gap-1.5 pt-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  if (card.kind === "digital") {
-                    setActiveDigitalModal(card.product);
-                  } else if (primaryGallery) {
-                    openGallery(primaryGallery, card.service.galleries);
-                  } else {
-                    setActiveServiceModal(card.service);
-                  }
-                }}
-                className="h-8 rounded-full border border-[#D4D7CE] bg-white px-2 text-[11px] font-semibold text-[#1B2019] active:bg-[#F1F1EC]"
-              >
-                {primaryGallery ? "Lihat Item" : "Detail"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (card.kind === "digital") {
-                    setActiveDigitalModal(card.product);
-                  } else {
-                    setActiveServiceModal(card.service);
-                  }
-                }}
-                className="h-8 rounded-full bg-[#2F4F24] px-2 text-[11px] font-semibold text-white active:scale-[0.98]"
-              >
-                Order
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openCard}
+              className="mt-2.5 flex h-10 w-full items-center justify-center gap-1 rounded-full bg-[#2F4F24] px-3 text-xs font-semibold text-white active:scale-[0.98] transition-transform"
+            >
+              <span>{card.kind === "digital" ? "Pilih Paket" : "Pilih Item"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </article>
       </KineticSequenceItem>
@@ -593,11 +619,7 @@ export function App() {
 
   return (
     <div className="min-h-dvh bg-[#ECEEE7]">
-      <div
-        className={`mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-[#F6F6F2] text-[#1B2019] ${
-          cartTotalCount > 0 ? "pb-32" : "pb-20"
-        }`}
-      >
+      <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-clip bg-[#F6F6F2] pb-24 text-[#1B2019]">
         <RemotionScrollBar />
 
         <header className="sticky top-0 z-40 border-b border-[#E5E6DF] bg-[#F6F6F2]/95 px-4 py-2.5 backdrop-blur-sm">
@@ -677,7 +699,7 @@ export function App() {
         </header>
 
         <main>
-          <section className="bg-gradient-to-b from-[#EAECE4] to-[#F6F6F2] px-4 pb-11 pt-4">
+          <section className="bg-gradient-to-b from-[#EAECE4] to-[#F6F6F2] px-4 pb-5 pt-4">
             <KineticTypewriter
               phrases={HERO_PHRASES}
               className="mono-font text-[11px] font-medium text-[#575D54]"
@@ -736,7 +758,7 @@ export function App() {
           <section
             ref={catalogRef}
             aria-label="Katalog utama"
-            className="relative z-10 mx-3 -mt-6 rounded-3xl border border-[#E5E6DF] bg-white p-3.5 shadow-xs"
+            className="mx-4 mt-1 rounded-3xl border border-[#E5E6DF] bg-white p-3.5"
           >
             <div className="flex items-center justify-between gap-2">
               <KineticChars
@@ -946,7 +968,7 @@ export function App() {
                       key={page}
                       type="button"
                       onClick={() => setCurrentPage(page)}
-                      className={`tabular-nums flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                      className={`tabular-nums flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-colors ${
                         page === safePage
                           ? "bg-[#E4EDE0] text-[#243F1B]"
                           : "text-[#62685F]"
@@ -1221,7 +1243,7 @@ export function App() {
 
         <nav
           aria-label="Navigasi bawah"
-          className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[460px] -translate-x-1/2 grid-cols-4 border-t border-[#E5E6DF] bg-white/95 py-1.5 backdrop-blur-sm"
+          className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[460px] -translate-x-1/2 grid-cols-4 border-t border-[#E5E6DF] bg-white/95 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
         >
           <button
             type="button"
@@ -1271,25 +1293,6 @@ export function App() {
           </button>
         </nav>
 
-        {cartTotalCount > 0 && !isAnyModalOpen && (
-          <div className="fixed bottom-[62px] left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 px-3">
-            <button
-              type="button"
-              onClick={() => setDrawerMode("cart")}
-              className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#243F1B]/15 bg-[#2F4F24] px-4 py-2.5 text-white shadow-lg active:scale-[0.99] transition-transform"
-            >
-              <span className="inline-flex items-center gap-2 text-xs font-bold">
-                <ShoppingBag className="h-4 w-4" />
-                <span>{cartTotalCount} item di keranjang</span>
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
-                Lihat
-                <ArrowRight className="h-3 w-3" />
-              </span>
-            </button>
-          </div>
-        )}
-
         <AssetGalleryModal
           isOpen={galleryState.isOpen}
           title={galleryState.title}
@@ -1301,9 +1304,17 @@ export function App() {
           selectedAssets={selectedAssets}
           onClose={() => setGalleryState((s) => ({ ...s, isOpen: false }))}
           onSaveAssetQty={handleSaveAssetQty}
-          onRemoveAsset={(path) =>
-            setSelectedAssets((prev) => prev.filter((e) => e.item.p !== path))
+          onToggleAllCategory={handleToggleAllCategory}
+          onOpenOptions={
+            galleryState.sourceService
+              ? () => {
+                  const svc = galleryState.sourceService!;
+                  setGalleryState((s) => ({ ...s, isOpen: false }));
+                  setActiveServiceModal(svc);
+                }
+              : undefined
           }
+          onRemoveAsset={handleRemoveAsset}
           onOpenCart={() => {
             setGalleryState((s) => ({ ...s, isOpen: false }));
             setDrawerMode("cart");
@@ -1318,8 +1329,9 @@ export function App() {
             setDrawerMode("cart");
           }}
           onOpenGallery={(link, allLinks) => {
+            const svc = activeServiceModal ?? undefined;
             setActiveServiceModal(null);
-            openGallery(link, allLinks);
+            openGallery(link, allLinks, svc);
           }}
         />
 
@@ -1343,9 +1355,7 @@ export function App() {
           onRemoveDraft={(id) =>
             setDraftItems((prev) => prev.filter((item) => item.id !== id))
           }
-          onRemoveAsset={(path) =>
-            setSelectedAssets((prev) => prev.filter((e) => e.item.p !== path))
-          }
+          onRemoveAsset={handleRemoveAsset}
           onClearAllDrafts={() => {
             setDraftItems([]);
             setSelectedAssets([]);

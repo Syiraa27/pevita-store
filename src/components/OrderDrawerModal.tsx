@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -199,11 +200,14 @@ export function OrderDrawerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-[460px] max-h-[90dvh] bg-[#F6F6F2] rounded-t-[28px] flex flex-col overflow-hidden shadow-2xl border-t border-black/10"
+      <motion.div
+        initial={{ y: 32, opacity: 0.92 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 360, damping: 32 }}
+        className="w-full max-w-[460px] h-[86svh] bg-[#F6F6F2] rounded-t-3xl flex flex-col overflow-hidden shadow-xl border-t border-black/10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 bg-black/15 rounded-full mx-auto mt-2.5 shrink-0" />
@@ -267,7 +271,7 @@ export function OrderDrawerModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-3">
           {mode === "cart" && checkoutStep === "cart" && (
             <>
               {totalLineCount === 0 ? (
@@ -378,9 +382,10 @@ export function OrderDrawerModal({
 
                   {selectedAssets.map((entry) => {
                     const step = entry.group === "currency" ? 10_000 : 1;
+                    const assetKey = entry.packId ?? entry.item.p;
                     return (
                       <div
-                        key={entry.item.p}
+                        key={assetKey}
                         className="bg-white rounded-2xl p-3 border border-black/5 flex items-center gap-3"
                       >
                         <div className="w-12 h-12 rounded-xl bg-[#F6F6F2] shrink-0 flex items-center justify-center p-1 border border-black/5">
@@ -407,13 +412,13 @@ export function OrderDrawerModal({
                         <div className="flex flex-col items-end gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => onRemoveAsset(entry.item.p)}
+                            onClick={() => onRemoveAsset(assetKey)}
                             aria-label={`Hapus ${entry.item.n}`}
                             className="text-[#9A9D93] hover:text-[#B33A2B] p-1"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
-                          {!entry.modeLabel && (
+                          {!entry.modeLabel && !entry.packId && (
                             <div className="inline-flex items-center bg-[#F1F1EC] rounded-full p-0.5">
                               <button
                                 type="button"
@@ -657,7 +662,7 @@ export function OrderDrawerModal({
 
         {/* Sticky Footer */}
         {mode === "cart" && totalLineCount > 0 && (
-          <div className="px-4 py-3.5 bg-white border-t border-black/8 shrink-0">
+          <div className="px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-black/8 shrink-0">
             {checkoutStep === "cart" ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -694,7 +699,7 @@ export function OrderDrawerModal({
             )}
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

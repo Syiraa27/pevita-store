@@ -1,4 +1,5 @@
-import { Minus, Plus, Search, Trash2, X } from "lucide-react";
+import { motion } from "framer-motion";
+import { Check, CheckCheck, ListChecks, Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type {
   AssetGroupId,
@@ -24,7 +25,16 @@ interface AssetGalleryModalProps {
     quantity: number,
     modeLabel?: string,
   ) => void;
-  onRemoveAsset: (path: string) => void;
+  onToggleAllCategory: (
+    packId: string,
+    group: AssetGroupId,
+    label: string,
+    sub: string,
+    sampleThumb: string,
+    count: number,
+  ) => void;
+  onOpenOptions?: () => void;
+  onRemoveAsset: (pathOrPackId: string) => void;
   onOpenCart: () => void;
 }
 
@@ -85,6 +95,8 @@ export function AssetGalleryModal({
   selectedAssets,
   onClose,
   onSaveAssetQty,
+  onToggleAllCategory,
+  onOpenOptions,
   onRemoveAsset,
   onOpenCart,
 }: AssetGalleryModalProps) {
@@ -111,10 +123,18 @@ export function AssetGalleryModal({
   const selectedMap = useMemo(() => {
     const m = new Map<string, SelectedAssetEntry>();
     for (const entry of selectedAssets) {
-      m.set(entry.item.p, entry);
+      if (!entry.packId) {
+        m.set(entry.item.p, entry);
+      }
     }
     return m;
   }, [selectedAssets]);
+
+  const currentPackId = `all:${activeGroup}:${activeSub}`;
+  const isAllCategorySelected = useMemo(
+    () => selectedAssets.some((e) => e.packId === currentPackId),
+    [selectedAssets, currentPackId],
+  );
 
   const openDetail = (item: AssetItem) => {
     const existing = selectedMap.get(item.p);
@@ -153,11 +173,18 @@ export function AssetGalleryModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Galeri ${activeTitle}`}
+      onClick={onClose}
     >
-      <div className="relative flex h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
+      <motion.div
+        initial={{ y: 32, opacity: 0.92 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 360, damping: 32 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex h-[86svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+      >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
-        <div className="flex items-center justify-between gap-2 border-b border-[#E5E6DF] px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E5E6DF] px-4 py-3">
           <div className="min-w-0">
             <h2 className="truncate text-base font-extrabold text-[#1B2019]">
               {activeTitle}
@@ -168,17 +195,29 @@ export function AssetGalleryModal({
                 : `${filteredItems.length.toLocaleString("id-ID")} item. Ketuk gambar untuk atur jumlah.`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup galeri"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenOptions && (
+              <button
+                type="button"
+                onClick={onOpenOptions}
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#D4D7CE] bg-[#F6F6F2] px-3 text-[11px] font-semibold text-[#1B2019] active:scale-95"
+              >
+                <ListChecks className="h-3.5 w-3.5 text-[#2F4F24]" />
+                Opsi Lain
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup galeri"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35] active:scale-95"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-2 border-b border-[#E5E6DF] px-4 py-2.5">
+        <div className="shrink-0 space-y-2 border-b border-[#E5E6DF] px-4 py-2.5">
           {relatedGalleries && relatedGalleries.length > 1 && (
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
               {relatedGalleries.map((g) => {
@@ -234,7 +273,7 @@ export function AssetGalleryModal({
                       setActiveSub(sub);
                       setLimit(BATCH_SIZE);
                     }}
-                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition-colors ${
                       active
                         ? "bg-[#2F4F24] text-white"
                         : "bg-[#F1F1EC] text-[#4E544C]"
@@ -244,6 +283,39 @@ export function AssetGalleryModal({
                   </button>
                 );
               })}
+            </div>
+          )}
+
+          {!loadingAssets && filteredItems.length > 0 && (
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="tabular-nums text-[11px] font-semibold text-[#575D54]">
+                {isAllCategorySelected
+                  ? `Semua ${filteredItems.length.toLocaleString("id-ID")} item ditandai`
+                  : `${filteredItems.length.toLocaleString("id-ID")} item tersedia`}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onToggleAllCategory(
+                    currentPackId,
+                    activeGroup,
+                    activeTitle,
+                    activeSub,
+                    filteredItems[0].p,
+                    filteredItems.length,
+                  )
+                }
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-colors active:scale-[0.97] ${
+                  isAllCategorySelected
+                    ? "border-[#2F4F24] bg-[#2F4F24] text-white"
+                    : "border-[#2F4F24]/25 bg-[#E4EDE0] text-[#243F1B]"
+                }`}
+              >
+                <CheckCheck className="h-3.5 w-3.5" />
+                {isAllCategorySelected
+                  ? "Semua Ditandai · Batal"
+                  : `Tandai Semua (${filteredItems.length.toLocaleString("id-ID")})`}
+              </button>
             </div>
           )}
         </div>
@@ -270,11 +342,12 @@ export function AssetGalleryModal({
               <div className="grid grid-cols-3 gap-2">
                 {visibleItems.map((item) => {
                   const selected = selectedMap.get(item.p);
+                  const marked = Boolean(selected) || isAllCategorySelected;
                   return (
                     <div
                       key={item.p}
                       className={`relative flex min-w-0 flex-col rounded-2xl border bg-white p-1.5 transition-colors ${
-                        selected
+                        marked
                           ? "border-[#2F4F24] ring-1 ring-[#2F4F24]/25"
                           : "border-[#E5E6DF]"
                       }`}
@@ -297,13 +370,15 @@ export function AssetGalleryModal({
                         onClick={() => openDetail(item)}
                         aria-label={`Atur jumlah ${item.n}`}
                         className={`tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 text-[10px] font-bold ${
-                          selected
+                          marked
                             ? "border-[#2F4F24] bg-[#2F4F24] text-white"
                             : "border-[#D4D7CE] bg-white/95 text-[#4E544C]"
                         }`}
                       >
                         {selected ? (
                           formatShortQty(selected.quantity, selected.modeLabel)
+                        ) : isAllCategorySelected ? (
+                          <Check className="h-3 w-3" />
                         ) : (
                           <Plus className="h-3.5 w-3.5" />
                         )}
@@ -339,10 +414,10 @@ export function AssetGalleryModal({
         </div>
 
         {selectedAssets.length > 0 && !previewItem && (
-          <div className="flex items-center justify-between gap-3 border-t border-[#E5E6DF] bg-white px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#E5E6DF] bg-white px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
             <div className="min-w-0">
               <p className="tabular-nums text-xs font-bold text-[#1B2019]">
-                {selectedAssets.length} item di keranjang
+                {selectedAssets.length} item/paket di keranjang
               </p>
               <p className="truncate text-[10px] text-[#62685F]">
                 Belum ada tagihan. Atur dulu di keranjang.
@@ -354,7 +429,7 @@ export function AssetGalleryModal({
                 onClose();
                 onOpenCart();
               }}
-              className="shrink-0 rounded-full bg-[#2F4F24] px-4 py-2 text-xs font-semibold text-white active:scale-[0.98]"
+              className="h-10 shrink-0 rounded-full bg-[#2F4F24] px-4 text-xs font-semibold text-white active:scale-[0.98]"
             >
               Lihat Keranjang
             </button>
@@ -499,7 +574,7 @@ export function AssetGalleryModal({
             </div>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

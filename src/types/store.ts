@@ -83,6 +83,7 @@ export interface SelectedAssetEntry {
   item: AssetItem;
   quantity: number;
   modeLabel?: string;
+  packId?: string;
 }
 
 export interface OrderDraftItem {

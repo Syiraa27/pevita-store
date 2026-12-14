@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { DigitalProduct, OrderDraftItem } from "../types/store";
@@ -64,11 +65,18 @@ export function DigitalProductModal({
       role="dialog"
       aria-modal="true"
       aria-label={product.name}
+      onClick={onClose}
     >
-      <div className="max-h-[88dvh] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-6">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D8DBD1]" />
+      <motion.div
+        initial={{ y: 32, opacity: 0.92 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 360, damping: 32 }}
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-[86svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+      >
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
-        <div className="flex items-start justify-between gap-3 border-b border-[#E5E6DF] pb-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5E6DF] px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
               <img
@@ -91,18 +99,22 @@ export function DigitalProductModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35] active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-3.5 space-y-3.5">
-          <div>
+        <form
+          id="digital-product-form"
+          onSubmit={handleSubmit}
+          className="flex-1 space-y-3.5 overflow-y-auto overscroll-contain bg-[#F6F6F2] p-4"
+        >
+          <div className="rounded-2xl border border-[#E5E6DF] bg-white p-3.5">
             <label className="block text-[11px] font-bold uppercase tracking-wide text-[#62685F]">
               1. Pilih Paket
             </label>
-            <div className="mt-1.5 space-y-1.5">
+            <div className="mt-2 space-y-2">
               {product.variants.map((v) => {
                 const active = v.id === variant.id;
                 return (
@@ -110,10 +122,10 @@ export function DigitalProductModal({
                     key={v.id}
                     type="button"
                     onClick={() => setVariantId(v.id)}
-                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
+                    className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-colors active:scale-[0.99] ${
                       active
-                        ? "border-[#2F4F24] bg-[#E4EDE0]/55"
-                        : "border-[#E5E6DF] bg-white"
+                        ? "border-[#2F4F24] bg-[#E4EDE0]/65"
+                        : "border-[#E5E6DF] bg-[#F6F6F2]"
                     }`}
                   >
                     <span className="text-xs font-semibold text-[#1B2019]">{v.label}</span>
@@ -126,48 +138,62 @@ export function DigitalProductModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#1B2019]">
-              2. {product.targetLabel} <span className="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
-              value={targetPrimary}
-              onChange={(e) => setTargetPrimary(e.target.value)}
-              placeholder={product.targetPlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          {product.secondaryLabel && (
+          <div className="space-y-3 rounded-2xl border border-[#E5E6DF] bg-white p-3.5">
             <div>
               <label className="block text-xs font-semibold text-[#1B2019]">
-                {product.secondaryLabel}
+                2. {product.targetLabel} <span className="text-red-600">*</span>
               </label>
               <input
                 type="text"
-                value={targetSecondary}
-                onChange={(e) => setTargetSecondary(e.target.value)}
-                placeholder={product.secondaryPlaceholder ?? ""}
-                className="mt-1 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
+                value={targetPrimary}
+                onChange={(e) => setTargetPrimary(e.target.value)}
+                placeholder={product.targetPlaceholder}
+                className="mt-1.5 h-11 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
               />
             </div>
-          )}
 
-          <div className="flex items-center justify-between border-t border-[#E5E6DF] pt-3">
+            {product.secondaryLabel && (
+              <div>
+                <label className="block text-xs font-semibold text-[#1B2019]">
+                  {product.secondaryLabel}
+                </label>
+                <input
+                  type="text"
+                  value={targetSecondary}
+                  onChange={(e) => setTargetSecondary(e.target.value)}
+                  placeholder={product.secondaryPlaceholder ?? ""}
+                  className="mt-1.5 h-11 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {errorMsg && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+              {errorMsg}
+            </p>
+          )}
+        </form>
+
+        <div className="shrink-0 border-t border-[#E5E6DF] bg-white px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <div className="mb-2.5 flex items-center justify-between">
             <div className="flex items-center rounded-full border border-[#D4D7CE] bg-[#F6F6F2]">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="h-9 w-9 text-sm font-bold text-[#1B2019]"
+                aria-label="Kurangi jumlah"
+                className="flex h-10 w-10 items-center justify-center text-sm font-bold text-[#1B2019]"
               >
                 −
               </button>
-              <span className="tabular-nums px-2.5 text-xs font-bold">{quantity}</span>
+              <span className="tabular-nums min-w-[28px] text-center text-xs font-bold">
+                {quantity}
+              </span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => q + 1)}
-                className="h-9 w-9 text-sm font-bold text-[#1B2019]"
+                aria-label="Tambah jumlah"
+                className="flex h-10 w-10 items-center justify-center text-sm font-bold text-[#1B2019]"
               >
                 +
               </button>
@@ -181,20 +207,15 @@ export function DigitalProductModal({
             </div>
           </div>
 
-          {errorMsg && (
-            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-              {errorMsg}
-            </p>
-          )}
-
           <button
             type="submit"
-            className="h-11 w-full rounded-full bg-[#2F4F24] text-xs font-semibold text-white active:scale-[0.98]"
+            form="digital-product-form"
+            className="h-11 w-full rounded-full bg-[#2F4F24] text-xs font-semibold text-white active:scale-[0.98] transition-transform"
           >
-            Tambahkan ke Daftar Order
+            + Masuk Keranjang
           </button>
-        </form>
-      </div>
+        </div>
+      </motion.div>
     </div>
   );
 }

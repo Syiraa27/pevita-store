@@ -300,9 +300,9 @@ export function KineticMediaReveal({
 
 export function KineticSequenceItem({
   index = 0,
-  baseDelay = 0.03,
-  stagger = 0.05,
-  y = 18,
+  baseDelay = 0.02,
+  stagger = 0.03,
+  y = 8,
   immediate = false,
   className = "",
   triggerKey = "",
@@ -324,9 +324,9 @@ export function KineticSequenceItem({
       <motion.div
         key={triggerKey || undefined}
         className={className}
-        initial={{ opacity: 0, y, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.44, delay, ease: REMOTION_EASE }}
+        initial={{ opacity: 0, y }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, delay, ease: REMOTION_EASE }}
       >
         {children}
       </motion.div>
@@ -337,10 +337,10 @@ export function KineticSequenceItem({
     <motion.div
       key={triggerKey || undefined}
       className={className}
-      initial={{ opacity: 0, y, scale: 0.98 }}
-      whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.44, delay: 0.02, ease: REMOTION_EASE }}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: "some" }}
+      transition={{ duration: 0.26, delay: 0.02, ease: REMOTION_EASE }}
     >
       {children}
     </motion.div>
