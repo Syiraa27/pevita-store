@@ -27,7 +27,7 @@ import { OrderDrawerModal } from "./components/OrderDrawerModal";
 import { TownshipOrderModal } from "./components/TownshipOrderModal";
 import { STORE_CONFIG } from "./config/store";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "./data/products";
-import { ASSET_GALLERY_CARDS, TOWNSHIP_SERVICES } from "./data/townshipServices";
+import { TOWNSHIP_SERVICES } from "./data/townshipServices";
 import type {
   AssetGroupId,
   AssetItem,
@@ -41,7 +41,37 @@ import type {
 } from "./types/store";
 import { formatRupiah } from "./utils/format";
 
-type FilterGroup = "all" | "township" | "workspace" | "script";
+type FilterGroup = "all" | "item" | "kota" | "profil" | "jasa" | "digital";
+
+const TOWNSHIP_ITEM_IDS = new Set([
+  "dompet",
+  "kupon",
+  "token",
+  "puzzle",
+  "lumbung",
+  "konstruksi",
+  "pertambangan",
+]);
+const TOWNSHIP_KOTA_IDS = new Set([
+  "dekorasi-skin-stiker",
+  "perluasan",
+  "duplikat-gedung",
+  "delete-building",
+  "copy-layout",
+]);
+const TOWNSHIP_PROFIL_IDS = new Set([
+  "profil",
+  "statistik",
+  "coop-frame",
+  "spesial",
+]);
+
+function getTownshipFilterGroup(id: string): FilterGroup {
+  if (TOWNSHIP_ITEM_IDS.has(id)) return "item";
+  if (TOWNSHIP_KOTA_IDS.has(id)) return "kota";
+  if (TOWNSHIP_PROFIL_IDS.has(id)) return "profil";
+  return "jasa";
+}
 
 type UnifiedCatalogCard =
   | {
@@ -69,7 +99,7 @@ type UnifiedCatalogCard =
     };
 
 const DRAFT_KEY = "pevita_draft_v2";
-const ASSETS_SEL_KEY = "pevita_selected_assets_v2";
+const ASSETS_SEL_KEY = "pevita_selected_assets_v3";
 const ORDERS_KEY = "pevita_orders_v2";
 const WISHLIST_KEY = "pevita_wishlist_v3";
 const PAGE_SIZE = 6;
@@ -98,6 +128,7 @@ export function App() {
     title: string;
     group: AssetGroupId;
     sub?: string;
+    related?: GalleryLink[];
   }>({
     isOpen: false,
     title: "Dekorasi",
@@ -138,7 +169,15 @@ export function App() {
   const [selectedAssets, setSelectedAssets] = useState<SelectedAssetEntry[]>(() => {
     try {
       const raw = localStorage.getItem(ASSETS_SEL_KEY);
-      return raw ? (JSON.parse(raw) as SelectedAssetEntry[]) : [];
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as SelectedAssetEntry[];
+      return parsed.map((entry) => ({
+        ...entry,
+        quantity:
+          typeof entry.quantity === "number" && entry.quantity > 0
+            ? entry.quantity
+            : 1,
+      }));
     } catch {
       return [];
     }
@@ -236,8 +275,8 @@ export function App() {
     };
   }, [isAnyModalOpen]);
 
-  const selectedPaths = useMemo(
-    () => new Set(selectedAssets.map((e) => e.item.p)),
+  const selectedEntryByPath = useMemo(
+    () => new Map(selectedAssets.map((e) => [e.item.p, e])),
     [selectedAssets],
   );
 
@@ -262,7 +301,7 @@ export function App() {
       badge: s.galleries ? `${s.items.length} Item + Foto` : `${s.items.length} Item`,
       title: s.title,
       subtitle: s.items.slice(0, 2).join(", "),
-      priceText: s.galleries ? "Lihat Galeri / Order" : "Order via WA",
+      priceText: s.galleries ? "Lihat Item / Order" : "Order via WA",
       image: s.thumb,
       service: s,
     }));
@@ -273,7 +312,13 @@ export function App() {
   const filteredCards = useMemo(() => {
     const q = appliedSearch.trim().toLowerCase();
     return allCards.filter((card) => {
-      if (filterGroup !== "all" && card.group !== filterGroup) return false;
+      if (filterGroup !== "all") {
+        if (filterGroup === "digital") {
+          if (card.kind !== "digital") return false;
+        } else if (card.kind !== "township" || getTownshipFilterGroup(card.service.id) !== filterGroup) {
+          return false;
+        }
+      }
       if (onlyWishlist && !wishlist.includes(card.id)) return false;
       if (q) {
         if (card.kind === "digital") {
@@ -326,12 +371,13 @@ export function App() {
     return out;
   }, [allCards, recommendOffset]);
 
-  const openGallery = (link: GalleryLink) => {
+  const openGallery = (link: GalleryLink, related?: GalleryLink[]) => {
     setGalleryState({
       isOpen: true,
       title: link.label,
       group: link.group,
       sub: link.sub,
+      related,
     });
   };
 
@@ -341,11 +387,70 @@ export function App() {
     );
   };
 
-  const handleToggleAsset = (group: AssetGroupId, item: AssetItem) => {
+  const handleSaveAssetQty = (
+    group: AssetGroupId,
+    item: AssetItem,
+    quantity: number,
+    modeLabel?: string,
+  ) => {
     setSelectedAssets((prev) => {
-      const exists = prev.some((e) => e.item.p === item.p);
-      if (exists) return prev.filter((e) => e.item.p !== item.p);
-      return [...prev, { group, item }];
+      const idx = prev.findIndex((e) => e.item.p === item.p);
+      const nextEntry: SelectedAssetEntry = {
+        group,
+        item,
+        quantity: Math.max(1, quantity),
+        modeLabel,
+      };
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = nextEntry;
+        return copy;
+      }
+      return [...prev, nextEntry];
+    });
+  };
+
+  const handleUpdateAssetQty = (path: string, delta: number) => {
+    setSelectedAssets((prev) =>
+      prev.flatMap((entry) => {
+        if (entry.item.p !== path) return [entry];
+        const nextQty = entry.quantity + delta;
+        if (nextQty <= 0) return [];
+        return [{ ...entry, quantity: nextQty, modeLabel: undefined }];
+      }),
+    );
+  };
+
+  const handleUpdateDraftQty = (id: string, delta: number) => {
+    setDraftItems((prev) =>
+      prev.flatMap((item) => {
+        if (item.id !== id) return [item];
+        const nextQty = item.quantity + delta;
+        if (nextQty <= 0) return [];
+        return [{ ...item, quantity: nextQty }];
+      }),
+    );
+  };
+
+  const handleMergeDraftItems = (incoming: OrderDraftItem[]) => {
+    setDraftItems((prev) => {
+      const next = [...prev];
+      for (const item of incoming) {
+        const existingIdx = next.findIndex(
+          (d) =>
+            d.id === item.id &&
+            (d.targetInfo ?? "") === (item.targetInfo ?? ""),
+        );
+        if (existingIdx >= 0) {
+          next[existingIdx] = {
+            ...next[existingIdx],
+            quantity: next[existingIdx].quantity + item.quantity,
+          };
+        } else {
+          next.push(item);
+        }
+      }
+      return next;
     });
   };
 
@@ -397,7 +502,7 @@ export function App() {
                 if (card.kind === "digital") {
                   setActiveDigitalModal(card.product);
                 } else if (primaryGallery) {
-                  openGallery(primaryGallery);
+                  openGallery(primaryGallery, card.service.galleries);
                 } else {
                   setActiveServiceModal(card.service);
                 }
@@ -457,7 +562,7 @@ export function App() {
                   if (card.kind === "digital") {
                     setActiveDigitalModal(card.product);
                   } else if (primaryGallery) {
-                    openGallery(primaryGallery);
+                    openGallery(primaryGallery, card.service.galleries);
                   } else {
                     setActiveServiceModal(card.service);
                   }
@@ -488,7 +593,11 @@ export function App() {
 
   return (
     <div className="min-h-dvh bg-[#ECEEE7]">
-      <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-[#F6F6F2] pb-20 text-[#1B2019]">
+      <div
+        className={`mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-[#F6F6F2] text-[#1B2019] ${
+          cartTotalCount > 0 ? "pb-32" : "pb-20"
+        }`}
+      >
         <RemotionScrollBar />
 
         <header className="sticky top-0 z-40 border-b border-[#E5E6DF] bg-[#F6F6F2]/95 px-4 py-2.5 backdrop-blur-sm">
@@ -678,23 +787,37 @@ export function App() {
                 {[
                   { id: "all" as const, label: "Semua", count: allCards.length },
                   {
-                    id: "township" as const,
-                    label: "Township",
-                    count: TOWNSHIP_SERVICES.length,
-                  },
-                  {
-                    id: "workspace" as const,
-                    label: "Sewa App",
-                    count: WORKSPACE_AND_SCRIPT_PRODUCTS.filter(
-                      (p) => p.category === "workspace",
+                    id: "item" as const,
+                    label: "Item & Kupon",
+                    count: TOWNSHIP_SERVICES.filter(
+                      (s) => getTownshipFilterGroup(s.id) === "item",
                     ).length,
                   },
                   {
-                    id: "script" as const,
-                    label: "Script GG",
-                    count: WORKSPACE_AND_SCRIPT_PRODUCTS.filter(
-                      (p) => p.category === "script",
+                    id: "kota" as const,
+                    label: "Kota & Dekorasi",
+                    count: TOWNSHIP_SERVICES.filter(
+                      (s) => getTownshipFilterGroup(s.id) === "kota",
                     ).length,
+                  },
+                  {
+                    id: "profil" as const,
+                    label: "Profil & Stiker",
+                    count: TOWNSHIP_SERVICES.filter(
+                      (s) => getTownshipFilterGroup(s.id) === "profil",
+                    ).length,
+                  },
+                  {
+                    id: "jasa" as const,
+                    label: "Jasa & Paket",
+                    count: TOWNSHIP_SERVICES.filter(
+                      (s) => getTownshipFilterGroup(s.id) === "jasa",
+                    ).length,
+                  },
+                  {
+                    id: "digital" as const,
+                    label: "Sewa & Script",
+                    count: WORKSPACE_AND_SCRIPT_PRODUCTS.length,
                   },
                 ].map((tab) => {
                   const active = filterGroup === tab.id && !onlyWishlist;
@@ -735,22 +858,33 @@ export function App() {
                   <span className="text-[11px] font-bold text-[#243F1B]">
                     Gambar Item Cocok ({matchedDirectAssets.length})
                   </span>
-                  <span className="text-[10px] text-[#62685F]">Ketuk untuk pilih</span>
+                  <span className="text-[10px] text-[#62685F]">Ketuk atur jumlah</span>
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {matchedDirectAssets.map(({ group, item }) => {
-                    const selected = selectedPaths.has(item.p);
+                    const entry = selectedEntryByPath.get(item.p);
                     return (
                       <button
                         key={item.p}
                         type="button"
-                        onClick={() => handleToggleAsset(group, item)}
-                        className={`flex flex-col items-center rounded-xl border bg-white p-1.5 text-center ${
-                          selected
+                        onClick={() =>
+                          openGallery({
+                            label: item.n,
+                            group,
+                            sub: item.s || undefined,
+                          })
+                        }
+                        className={`relative flex flex-col items-center rounded-xl border bg-white p-1.5 text-center ${
+                          entry
                             ? "border-[#2F4F24] ring-1 ring-[#2F4F24]/25"
                             : "border-[#E5E6DF]"
                         }`}
                       >
+                        {entry && (
+                          <span className="absolute right-1 top-1 z-10 rounded-full bg-[#2F4F24] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            {entry.modeLabel ?? `×${entry.quantity}`}
+                          </span>
+                        )}
                         <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F1F1EC]">
                           <img
                             src={item.p}
@@ -837,55 +971,65 @@ export function App() {
           </section>
 
           <section className="mt-6 px-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
                 <KineticChars
                   as="h2"
-                  text="Galeri"
-                  italicText="Item Visual"
+                  text="Sewa App &"
+                  italicText="Script GG"
                   className="display-font text-base font-extrabold text-[#1B2019]"
-                  triggerKey="sec-galeri"
+                  triggerKey="sec-workspace"
                 />
                 <p className="text-[11px] text-[#62685F]">
-                  Ketuk untuk buka pop-up detail 2.574 gambar item
+                  Akses cepat sewa Pevita Workspace &amp; script siap pakai
                 </p>
               </div>
-              <span className="tabular-nums rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-bold text-[#243F1B]">
-                17 Folder
-              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterGroup("digital");
+                  setOnlyWishlist(false);
+                  setCurrentPage(1);
+                  scrollToCatalog();
+                }}
+                className="tabular-nums shrink-0 rounded-full bg-[#E4EDE0] px-2.5 py-1 text-[10px] font-bold text-[#243F1B]"
+              >
+                {WORKSPACE_AND_SCRIPT_PRODUCTS.length} Paket
+              </button>
             </div>
 
             <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto pb-1">
-              {ASSET_GALLERY_CARDS.map((card) => (
+              {WORKSPACE_AND_SCRIPT_PRODUCTS.map((product) => (
                 <button
-                  key={card.group}
+                  key={product.id}
                   type="button"
-                  onClick={() =>
-                    openGallery({ label: card.title, group: card.group, sub: card.sub })
-                  }
-                  className="flex w-32 shrink-0 flex-col rounded-2xl border border-[#E5E6DF] bg-white p-2.5 text-left active:scale-[0.98]"
+                  onClick={() => setActiveDigitalModal(product)}
+                  className="flex w-40 shrink-0 flex-col rounded-2xl border border-[#E5E6DF] bg-white p-2.5 text-left active:scale-[0.98]"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="tabular-nums rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[10px] font-bold text-[#243F1B]">
-                      {card.count}
+                    <span className="rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[9.5px] font-bold text-[#243F1B]">
+                      {product.category === "workspace" ? "Sewa App" : "Script GG"}
                     </span>
                     <ChevronRight className="h-3.5 w-3.5 text-[#62685F]" />
                   </div>
 
                   <div className="relative my-2 h-16 w-full overflow-hidden rounded-xl bg-[#F1F1EC]">
                     <img
-                      src={card.thumb}
-                      alt={card.title}
+                      src={product.image}
+                      alt={product.name}
                       loading="lazy"
                       className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
                     />
                   </div>
 
                   <span className="truncate text-xs font-extrabold text-[#1B2019]">
-                    {card.title}
+                    {product.name}
                   </span>
-                  <span className="truncate text-[10px] text-[#62685F]">
-                    {card.subtitle}
+                  <span className="mt-0.5 truncate text-[10px] text-[#62685F]">
+                    {product.deliveryType}
+                  </span>
+                  <span className="mt-1.5 text-xs font-extrabold text-[#2F4F24] tabular-nums">
+                    {formatRupiah(product.price)}
                   </span>
                 </button>
               ))}
@@ -1002,7 +1146,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setFilterGroup("township");
+                        setFilterGroup("item");
                         setCurrentPage(1);
                         scrollToCatalog();
                       }}
@@ -1014,7 +1158,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setFilterGroup("workspace");
+                        setFilterGroup("digital");
                         setCurrentPage(1);
                         scrollToCatalog();
                       }}
@@ -1026,7 +1170,7 @@ export function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setFilterGroup("script");
+                        setFilterGroup("digital");
                         setCurrentPage(1);
                         scrollToCatalog();
                       }}
@@ -1127,34 +1271,63 @@ export function App() {
           </button>
         </nav>
 
+        {cartTotalCount > 0 && !isAnyModalOpen && (
+          <div className="fixed bottom-[62px] left-1/2 z-30 w-full max-w-[460px] -translate-x-1/2 px-3">
+            <button
+              type="button"
+              onClick={() => setDrawerMode("cart")}
+              className="flex w-full items-center justify-between gap-2 rounded-2xl border border-[#243F1B]/15 bg-[#2F4F24] px-4 py-2.5 text-white shadow-lg active:scale-[0.99] transition-transform"
+            >
+              <span className="inline-flex items-center gap-2 text-xs font-bold">
+                <ShoppingBag className="h-4 w-4" />
+                <span>{cartTotalCount} item di keranjang</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
+                Lihat
+                <ArrowRight className="h-3 w-3" />
+              </span>
+            </button>
+          </div>
+        )}
+
         <AssetGalleryModal
           isOpen={galleryState.isOpen}
           title={galleryState.title}
           initialGroup={galleryState.group}
           initialSub={galleryState.sub}
+          relatedGalleries={galleryState.related}
           assets={assets}
           loadingAssets={loadingAssets}
-          selectedPaths={selectedPaths}
+          selectedAssets={selectedAssets}
           onClose={() => setGalleryState((s) => ({ ...s, isOpen: false }))}
-          onToggleSelect={handleToggleAsset}
-          onOpenOrderDrawer={() => setDrawerMode("cart")}
+          onSaveAssetQty={handleSaveAssetQty}
+          onRemoveAsset={(path) =>
+            setSelectedAssets((prev) => prev.filter((e) => e.item.p !== path))
+          }
+          onOpenCart={() => {
+            setGalleryState((s) => ({ ...s, isOpen: false }));
+            setDrawerMode("cart");
+          }}
         />
 
         <TownshipOrderModal
           service={activeServiceModal}
           onClose={() => setActiveServiceModal(null)}
           onAddItems={(items) => {
-            setDraftItems((prev) => [...prev, ...items]);
+            handleMergeDraftItems(items);
             setDrawerMode("cart");
           }}
-          onOpenGallery={openGallery}
+          onOpenGallery={(link, allLinks) => {
+            setActiveServiceModal(null);
+            openGallery(link, allLinks);
+          }}
         />
 
         <DigitalProductModal
           product={activeDigitalModal}
           onClose={() => setActiveDigitalModal(null)}
           onAddDraft={(item) => {
-            setDraftItems((prev) => [...prev, item]);
+            handleMergeDraftItems([item]);
             setDrawerMode("cart");
           }}
         />
@@ -1165,6 +1338,8 @@ export function App() {
           selectedAssets={selectedAssets}
           orders={orders}
           onClose={() => setDrawerMode(null)}
+          onUpdateDraftQty={handleUpdateDraftQty}
+          onUpdateAssetQty={handleUpdateAssetQty}
           onRemoveDraft={(id) =>
             setDraftItems((prev) => prev.filter((item) => item.id !== id))
           }

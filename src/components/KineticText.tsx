@@ -131,7 +131,7 @@ export function KineticChars({
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.25 }}
+      viewport={{ once: true, amount: 0.15 }}
     >
       {hasPlain && renderMaskedWords(text, "p")}
       {hasPlain && hasItalic && " "}
@@ -201,7 +201,7 @@ export function KineticWordStream({
       variants={containerVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.15 }}
     >
       {inner}
     </Tag>
@@ -233,7 +233,7 @@ export function KineticBulletList({
       variants={listVariants}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 0.18 }}
+      viewport={{ once: true, amount: 0.12 }}
     >
       {items.map((item) => (
         <motion.li
@@ -284,7 +284,7 @@ export function KineticMediaReveal({
       className={className}
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: false, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{
         type: "spring",
         stiffness: 185,
@@ -339,7 +339,7 @@ export function KineticSequenceItem({
       className={className}
       initial={{ opacity: 0, y, scale: 0.98 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: false, amount: 0.12 }}
+      viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.44, delay: 0.02, ease: REMOTION_EASE }}
     >
       {children}

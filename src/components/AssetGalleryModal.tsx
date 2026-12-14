@@ -1,49 +1,127 @@
-import { Check, Plus, Search, X } from "lucide-react";
+import { Minus, Plus, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import type { AssetGroupId, AssetItem, TownshipAssetMap } from "../types/store";
+import type {
+  AssetGroupId,
+  AssetItem,
+  GalleryLink,
+  SelectedAssetEntry,
+  TownshipAssetMap,
+} from "../types/store";
 
 interface AssetGalleryModalProps {
   isOpen: boolean;
   title: string;
   initialGroup: AssetGroupId;
   initialSub?: string;
+  relatedGalleries?: GalleryLink[];
   assets: TownshipAssetMap | null;
   loadingAssets: boolean;
-  selectedPaths: Set<string>;
+  selectedAssets: SelectedAssetEntry[];
   onClose: () => void;
-  onToggleSelect: (group: AssetGroupId, item: AssetItem) => void;
-  onOpenOrderDrawer: () => void;
+  onSaveAssetQty: (
+    group: AssetGroupId,
+    item: AssetItem,
+    quantity: number,
+    modeLabel?: string,
+  ) => void;
+  onRemoveAsset: (path: string) => void;
+  onOpenCart: () => void;
 }
 
 const BATCH_SIZE = 60;
+
+const UNLOCK_GROUPS = new Set<AssetGroupId>([
+  "profile",
+  "skin",
+  "decoration",
+  "stickers",
+  "achievements",
+  "buildings",
+  "statistic",
+  "perks",
+  "market",
+]);
+
+function getPresets(group: AssetGroupId): Array<{ label: string; qty: number; modeLabel?: string }> {
+  if (group === "currency") {
+    return [
+      { label: "10rb", qty: 10000 },
+      { label: "100rb", qty: 100000 },
+      { label: "500rb", qty: 500000 },
+      { label: "1 Jt", qty: 1000000 },
+    ];
+  }
+  if (UNLOCK_GROUPS.has(group)) {
+    return [
+      { label: "×1", qty: 1 },
+      { label: "×5", qty: 5 },
+      { label: "×10", qty: 10 },
+      { label: "All Unlock", qty: 1, modeLabel: "All Unlock" },
+    ];
+  }
+  return [
+    { label: "×1", qty: 1 },
+    { label: "×10", qty: 10 },
+    { label: "×50", qty: 50 },
+    { label: "×100", qty: 100 },
+  ];
+}
+
+function formatShortQty(qty: number, modeLabel?: string): string {
+  if (modeLabel) return "All";
+  if (qty >= 1000000) return `${Math.round(qty / 100000) / 10}Jt`;
+  if (qty >= 1000) return `${Math.round(qty / 100) / 10}rb`;
+  return `×${qty}`;
+}
 
 export function AssetGalleryModal({
   isOpen,
   title,
   initialGroup,
   initialSub,
+  relatedGalleries,
   assets,
   loadingAssets,
-  selectedPaths,
+  selectedAssets,
   onClose,
-  onToggleSelect,
-  onOpenOrderDrawer,
+  onSaveAssetQty,
+  onRemoveAsset,
+  onOpenCart,
 }: AssetGalleryModalProps) {
   const [activeGroup, setActiveGroup] = useState<AssetGroupId>(initialGroup);
+  const [activeTitle, setActiveTitle] = useState<string>(title);
   const [activeSub, setActiveSub] = useState<string>(initialSub ?? "Semua");
   const [query, setQuery] = useState<string>("");
   const [limit, setLimit] = useState<number>(BATCH_SIZE);
   const [previewItem, setPreviewItem] = useState<AssetItem | null>(null);
+  const [qtyInput, setQtyInput] = useState<number>(1);
+  const [modeLabel, setModeLabel] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     if (isOpen) {
       setActiveGroup(initialGroup);
+      setActiveTitle(title);
       setActiveSub(initialSub ?? "Semua");
       setQuery("");
       setLimit(BATCH_SIZE);
       setPreviewItem(null);
     }
-  }, [isOpen, initialGroup, initialSub]);
+  }, [isOpen, initialGroup, initialSub, title]);
+
+  const selectedMap = useMemo(() => {
+    const m = new Map<string, SelectedAssetEntry>();
+    for (const entry of selectedAssets) {
+      m.set(entry.item.p, entry);
+    }
+    return m;
+  }, [selectedAssets]);
+
+  const openDetail = (item: AssetItem) => {
+    const existing = selectedMap.get(item.p);
+    setPreviewItem(item);
+    setQtyInput(existing ? existing.quantity : activeGroup === "currency" ? 100000 : 1);
+    setModeLabel(existing?.modeLabel);
+  };
 
   const groupData = assets?.[activeGroup];
 
@@ -67,25 +145,27 @@ export function AssetGalleryModal({
 
   const visibleItems = filteredItems.slice(0, limit);
   const hasMore = visibleItems.length < filteredItems.length;
-  const selectedCount = selectedPaths.size;
+  const presets = getPresets(activeGroup);
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
       role="dialog"
       aria-modal="true"
-      aria-label={`Galeri ${title}`}
+      aria-label={`Galeri ${activeTitle}`}
     >
       <div className="relative flex h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
         <div className="flex items-center justify-between gap-2 border-b border-[#E5E6DF] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-extrabold text-[#1B2019]">{title}</h2>
+            <h2 className="truncate text-base font-extrabold text-[#1B2019]">
+              {activeTitle}
+            </h2>
             <p className="tabular-nums text-[11px] text-[#62685F]">
               {loadingAssets
                 ? "Memuat daftar gambar..."
-                : `${filteredItems.length.toLocaleString("id-ID")} item. Ketuk gambar untuk detail.`}
+                : `${filteredItems.length.toLocaleString("id-ID")} item. Ketuk gambar untuk atur jumlah.`}
             </p>
           </div>
           <button
@@ -99,6 +179,35 @@ export function AssetGalleryModal({
         </div>
 
         <div className="space-y-2 border-b border-[#E5E6DF] px-4 py-2.5">
+          {relatedGalleries && relatedGalleries.length > 1 && (
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+              {relatedGalleries.map((g) => {
+                const active =
+                  g.group === activeGroup && (g.sub ?? "Semua") === activeSub;
+                return (
+                  <button
+                    key={`${g.group}-${g.sub ?? ""}-${g.label}`}
+                    type="button"
+                    onClick={() => {
+                      setActiveGroup(g.group);
+                      setActiveTitle(g.label);
+                      setActiveSub(g.sub ?? "Semua");
+                      setLimit(BATCH_SIZE);
+                      setPreviewItem(null);
+                    }}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      active
+                        ? "border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
+                        : "border-[#E5E6DF] bg-white text-[#4E544C]"
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888E84]" />
             <input
@@ -145,14 +254,14 @@ export function AssetGalleryModal({
               {Array.from({ length: 9 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="aspect-square animate-pulse rounded-2xl bg-[#EFECEF]"
+                  className="aspect-square animate-pulse rounded-2xl bg-[#E8EAE3]"
                 />
               ))}
             </div>
           ) : visibleItems.length === 0 ? (
-            <div className="rounded-2xl border border-[#ECEAEF] bg-white p-8 text-center">
-              <p className="text-xs font-bold text-[#1E1D24]">Item tidak ditemukan</p>
-              <p className="mt-1 text-[11px] text-[#6B6973]">
+            <div className="rounded-2xl border border-[#E5E6DF] bg-white p-8 text-center">
+              <p className="text-xs font-bold text-[#1B2019]">Item tidak ditemukan</p>
+              <p className="mt-1 text-[11px] text-[#62685F]">
                 Coba kata kunci lain atau pilih tab &quot;Semua&quot;.
               </p>
             </div>
@@ -160,19 +269,19 @@ export function AssetGalleryModal({
             <>
               <div className="grid grid-cols-3 gap-2">
                 {visibleItems.map((item) => {
-                  const isSelected = selectedPaths.has(item.p);
+                  const selected = selectedMap.get(item.p);
                   return (
                     <div
                       key={item.p}
                       className={`relative flex min-w-0 flex-col rounded-2xl border bg-white p-1.5 transition-colors ${
-                        isSelected
+                        selected
                           ? "border-[#2F4F24] ring-1 ring-[#2F4F24]/25"
                           : "border-[#E5E6DF]"
                       }`}
                     >
                       <button
                         type="button"
-                        onClick={() => setPreviewItem(item)}
+                        onClick={() => openDetail(item)}
                         className="relative block aspect-square w-full overflow-hidden rounded-xl bg-[#F1F1EC]"
                       >
                         <img
@@ -185,16 +294,16 @@ export function AssetGalleryModal({
 
                       <button
                         type="button"
-                        onClick={() => onToggleSelect(activeGroup, item)}
-                        aria-label={isSelected ? `Batalkan ${item.n}` : `Pilih ${item.n}`}
-                        className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border text-xs ${
-                          isSelected
+                        onClick={() => openDetail(item)}
+                        aria-label={`Atur jumlah ${item.n}`}
+                        className={`tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 text-[10px] font-bold ${
+                          selected
                             ? "border-[#2F4F24] bg-[#2F4F24] text-white"
                             : "border-[#D4D7CE] bg-white/95 text-[#4E544C]"
                         }`}
                       >
-                        {isSelected ? (
-                          <Check className="h-3.5 w-3.5" />
+                        {selected ? (
+                          formatShortQty(selected.quantity, selected.modeLabel)
                         ) : (
                           <Plus className="h-3.5 w-3.5" />
                         )}
@@ -202,7 +311,7 @@ export function AssetGalleryModal({
 
                       <button
                         type="button"
-                        onClick={() => setPreviewItem(item)}
+                        onClick={() => openDetail(item)}
                         className="mt-1.5 flex h-7 w-full items-start px-0.5 text-left"
                       >
                         <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#1B2019]">
@@ -219,7 +328,7 @@ export function AssetGalleryModal({
                   <button
                     type="button"
                     onClick={() => setLimit((l) => l + BATCH_SIZE)}
-                    className="rounded-full border border-[#E2DCE7] bg-white px-5 py-2 text-xs font-semibold text-[#1E1D24]"
+                    className="rounded-full border border-[#D4D7CE] bg-white px-5 py-2 text-xs font-semibold text-[#1B2019]"
                   >
                     Tampilkan lebih banyak ({filteredItems.length - visibleItems.length} lagi)
                   </button>
@@ -229,25 +338,25 @@ export function AssetGalleryModal({
           )}
         </div>
 
-        {selectedCount > 0 && (
+        {selectedAssets.length > 0 && !previewItem && (
           <div className="flex items-center justify-between gap-3 border-t border-[#E5E6DF] bg-white px-4 py-3">
             <div className="min-w-0">
               <p className="tabular-nums text-xs font-bold text-[#1B2019]">
-                {selectedCount} item dipilih
+                {selectedAssets.length} item di keranjang
               </p>
               <p className="truncate text-[10px] text-[#62685F]">
-                Siap dimasukkan ke daftar pesanan WA
+                Belum ada tagihan. Atur dulu di keranjang.
               </p>
             </div>
             <button
               type="button"
               onClick={() => {
                 onClose();
-                onOpenOrderDrawer();
+                onOpenCart();
               }}
               className="shrink-0 rounded-full bg-[#2F4F24] px-4 py-2 text-xs font-semibold text-white active:scale-[0.98]"
             >
-              Lanjut Order
+              Lihat Keranjang
             </button>
           </div>
         )}
@@ -264,13 +373,13 @@ export function AssetGalleryModal({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="inline-block rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-bold text-[#243F1B]">
-                    {previewItem.s === "Semua" ? activeGroup : previewItem.s}
+                    {previewItem.s === "Semua" ? activeTitle : previewItem.s}
                   </span>
                   <h3 className="mt-1.5 text-base font-extrabold text-[#1B2019]">
                     {previewItem.n}
                   </h3>
                   <p className="mt-0.5 text-[11px] text-[#62685F]">
-                    Kode aset: <code className="text-[#1B2019]">{previewItem.c}</code>
+                    Kode: <code className="text-[#1B2019]">{previewItem.c}</code>
                   </p>
                 </div>
                 <button
@@ -283,7 +392,7 @@ export function AssetGalleryModal({
                 </button>
               </div>
 
-              <div className="relative mt-3 h-52 w-full overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
+              <div className="relative mt-3 h-44 w-full overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
                 <img
                   src={previewItem.p}
                   alt={previewItem.n}
@@ -291,19 +400,100 @@ export function AssetGalleryModal({
                 />
               </div>
 
-              <div className="mt-3.5 flex gap-2">
+              <div className="mt-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1B2019]">Jumlah (Qty)</span>
+                  <div className="flex items-center rounded-full border border-[#D4D7CE] bg-[#F6F6F2] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModeLabel(undefined);
+                        setQtyInput((q) => Math.max(1, q - (activeGroup === "currency" ? 10000 : 1)));
+                      }}
+                      aria-label="Kurangi jumlah"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      value={qtyInput}
+                      onChange={(e) => {
+                        setModeLabel(undefined);
+                        const val = parseInt(e.target.value, 10);
+                        setQtyInput(Number.isFinite(val) && val > 0 ? val : 1);
+                      }}
+                      className="tabular-nums w-20 bg-transparent text-center text-xs font-extrabold text-[#1B2019] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setModeLabel(undefined);
+                        setQtyInput((q) => q + (activeGroup === "currency" ? 10000 : 1));
+                      }}
+                      aria-label="Tambah jumlah"
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {presets.map((preset) => {
+                    const active =
+                      preset.modeLabel
+                        ? modeLabel === preset.modeLabel
+                        : !modeLabel && qtyInput === preset.qty;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => {
+                          setQtyInput(preset.qty);
+                          setModeLabel(preset.modeLabel);
+                        }}
+                        className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                          active
+                            ? "border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
+                            : "border-[#E5E6DF] bg-[#F6F6F2] text-[#4E544C]"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-3.5 flex items-center gap-2">
+                {selectedMap.has(previewItem.p) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRemoveAsset(previewItem.p);
+                      setPreviewItem(null);
+                    }}
+                    aria-label="Hapus dari keranjang"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => onToggleSelect(activeGroup, previewItem)}
-                  className={`flex-1 rounded-full py-2.5 text-xs font-semibold transition-colors ${
-                    selectedPaths.has(previewItem.p)
-                      ? "border border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
-                      : "bg-[#2F4F24] text-white"
-                  }`}
+                  onClick={() => {
+                    onSaveAssetQty(activeGroup, previewItem, qtyInput, modeLabel);
+                    setPreviewItem(null);
+                  }}
+                  className="h-11 flex-1 rounded-full bg-[#2F4F24] px-4 text-xs font-semibold text-white active:scale-[0.98]"
                 >
-                  {selectedPaths.has(previewItem.p)
-                    ? "Sudah Dipilih (Batalkan)"
-                    : "+ Pilih Item Ini ke Order"}
+                  {selectedMap.has(previewItem.p)
+                    ? `Perbarui di Keranjang (${modeLabel ?? `×${qtyInput.toLocaleString("id-ID")}`})`
+                    : `+ Masuk Keranjang (${modeLabel ?? `×${qtyInput.toLocaleString("id-ID")}`})`}
                 </button>
               </div>
             </div>

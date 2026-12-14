@@ -1,5 +1,15 @@
-import { ExternalLink, ReceiptText, ShoppingBag, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardList,
+  ExternalLink,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { PAYMENT_METHODS, STORE_CONFIG } from "../config/store";
 import type {
   AssetGroupId,
@@ -7,7 +17,11 @@ import type {
   OrderRecord,
   SelectedAssetEntry,
 } from "../types/store";
-import { buildWhatsAppOrderUrl, formatRupiah, generateOrderId } from "../utils/format";
+import {
+  buildWhatsAppOrderUrl,
+  formatRupiah,
+  generateOrderId,
+} from "../utils/format";
 
 interface OrderDrawerModalProps {
   mode: "cart" | "orders" | null;
@@ -15,11 +29,63 @@ interface OrderDrawerModalProps {
   selectedAssets: SelectedAssetEntry[];
   orders: OrderRecord[];
   onClose: () => void;
+  onUpdateDraftQty: (id: string, delta: number) => void;
+  onUpdateAssetQty: (path: string, delta: number) => void;
   onRemoveDraft: (id: string) => void;
   onRemoveAsset: (path: string) => void;
   onClearAllDrafts: () => void;
   onCreateOrder: (order: OrderRecord) => void;
   onSwitchMode: (mode: "cart" | "orders") => void;
+}
+
+const GROUP_LABELS: Record<AssetGroupId, string> = {
+  currency: "Dompet & Currency",
+  market: "Pasar & Dealer",
+  statistic: "Statistik Profil",
+  perks: "Buff & Perks",
+  lab: "Laboratorium",
+  token: "Token Event",
+  kupon_booster: "Kupon & Booster",
+  bahan_bangunan: "Bahan Bangunan",
+  tambang: "Pertambangan",
+  puzzle_booster: "Puzzle & Booster",
+  decoration: "Dekorasi",
+  profile: "Profil & Frame",
+  barn: "Isi Lumbung",
+  skin: "Skin",
+  buildings: "Gedung Utama",
+  stickers: "Stiker",
+  achievements: "Prestasi",
+};
+
+function formatAssetQty(entry: SelectedAssetEntry): string {
+  if (entry.modeLabel) return entry.modeLabel;
+  if (entry.quantity >= 1_000_000) {
+    const val = (entry.quantity / 1_000_000).toFixed(
+      entry.quantity % 1_000_000 === 0 ? 0 : 1,
+    );
+    return `${val} Jt`;
+  }
+  if (entry.quantity >= 10_000) {
+    const val = (entry.quantity / 1_000).toFixed(
+      entry.quantity % 1_000 === 0 ? 0 : 1,
+    );
+    return `${val}rb`;
+  }
+  return `×${entry.quantity.toLocaleString("id-ID")}`;
+}
+
+function formatDateTime(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
 }
 
 export function OrderDrawerModal({
@@ -28,386 +94,605 @@ export function OrderDrawerModal({
   selectedAssets,
   orders,
   onClose,
+  onUpdateDraftQty,
+  onUpdateAssetQty,
   onRemoveDraft,
   onRemoveAsset,
   onClearAllDrafts,
   onCreateOrder,
   onSwitchMode,
 }: OrderDrawerModalProps) {
+  const [checkoutStep, setCheckoutStep] = useState<"cart" | "checkout">("cart");
+  const [townshipTarget, setTownshipTarget] = useState("");
   const [buyerContact, setBuyerContact] = useState("");
-  const [townAccount, setTownAccount] = useState("");
-  const [note, setNote] = useState("");
   const [paymentId, setPaymentId] = useState<string>(PAYMENT_METHODS[0].id);
-  const [searchOrderId, setSearchOrderId] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
+  const [note, setNote] = useState("");
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    if (mode !== null) {
+      setCheckoutStep("cart");
+      setFormError("");
+    }
+  }, [mode]);
+
+  const totalLineCount = draftItems.length + selectedAssets.length;
+  const fixedPriceTotal = useMemo(
+    () =>
+      draftItems.reduce(
+        (sum, item) => sum + (item.price ? item.price * item.quantity : 0),
+        0,
+      ),
+    [draftItems],
+  );
+  const hasCustomPriceItems = useMemo(
+    () =>
+      selectedAssets.length > 0 ||
+      draftItems.some((item) => !item.price || item.price <= 0),
+    [draftItems, selectedAssets],
+  );
+  const needsTownshipTarget = useMemo(
+    () =>
+      selectedAssets.length > 0 ||
+      draftItems.some((item) => !item.targetInfo?.trim()),
+    [draftItems, selectedAssets],
+  );
 
   if (!mode) return null;
 
-  const totalCount = draftItems.length + selectedAssets.length;
-  const totalAmount = draftItems.reduce(
-    (sum, item) => sum + (item.price ?? 0) * item.quantity,
-    0,
-  );
   const selectedPayment =
     PAYMENT_METHODS.find((m) => m.id === paymentId) ?? PAYMENT_METHODS[0];
 
-  const handleCheckout = (e: React.FormEvent) => {
+  const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (totalCount === 0) return;
+    if (totalLineCount === 0) {
+      setFormError("Keranjang masih kosong.");
+      return;
+    }
+    if (needsTownshipTarget && !townshipTarget.trim()) {
+      setFormError("Isi Nama Kota atau Kode Invite Township terlebih dahulu.");
+      return;
+    }
     if (!buyerContact.trim()) {
-      setErrorMsg("Masukkan nomor WhatsApp atau username Telegram kamu.");
+      setFormError("Isi nomor WhatsApp kamu agar admin bisa menghubungi.");
       return;
     }
-    if (selectedAssets.length > 0 && !townAccount.trim()) {
-      setErrorMsg("Masukkan Nama Kota / Kode Invite Township untuk item pilihanmu.");
-      return;
-    }
-    setErrorMsg("");
 
-    const groupedByCategory: Record<string, string[]> = {};
-    for (const entry of selectedAssets) {
-      const g: AssetGroupId = entry.group;
-      if (!groupedByCategory[g]) groupedByCategory[g] = [];
-      groupedByCategory[g].push(`${entry.item.n} (${entry.item.c})`);
-    }
+    const orderItems: OrderRecord["items"] = [
+      ...draftItems.map((item) => ({
+        productName: item.title,
+        variantLabel: item.subtitle,
+        quantity: item.quantity,
+        subtotal: item.price ? item.price * item.quantity : 0,
+        targetPrimary: item.targetInfo?.trim() || townshipTarget.trim() || "-",
+      })),
+      ...selectedAssets.map((entry) => ({
+        productName: entry.item.n,
+        variantLabel: `${GROUP_LABELS[entry.group]}${entry.modeLabel ? ` (${entry.modeLabel})` : ""}`,
+        quantity: entry.modeLabel ? 1 : entry.quantity,
+        subtotal: 0,
+        targetPrimary: townshipTarget.trim() || "-",
+      })),
+    ];
 
-    const assetOrderItems = Object.entries(groupedByCategory).map(([grp, list]) => ({
-      productName: `Township Asset (${grp})`,
-      variantLabel: list.join(", "),
-      quantity: list.length,
-      subtotal: 0,
-      targetPrimary: townAccount.trim(),
-    }));
-
-    const draftOrderItems = draftItems.map((item) => ({
-      productName: item.title,
-      variantLabel: item.subtitle,
-      quantity: item.quantity,
-      subtotal: (item.price ?? 0) * item.quantity,
-      targetPrimary: item.targetInfo || townAccount.trim() || "-",
-    }));
-
-    const order: OrderRecord = {
+    const newOrder: OrderRecord = {
       orderId: generateOrderId(),
       createdAt: new Date().toISOString(),
-      items: [...draftOrderItems, ...assetOrderItems],
-      totalAmount,
+      items: orderItems,
+      totalAmount: fixedPriceTotal,
       paymentMethodName: selectedPayment.name,
       buyerContact: buyerContact.trim(),
       note: note.trim() || undefined,
       status: "Menunggu Konfirmasi Admin",
     };
 
-    onCreateOrder(order);
+    onCreateOrder(newOrder);
     onClearAllDrafts();
     setNote("");
+    setFormError("");
+    setCheckoutStep("cart");
+
+    const waUrl = buildWhatsAppOrderUrl(newOrder);
+    window.open(waUrl, "_blank", "noopener,noreferrer");
     onSwitchMode("orders");
   };
 
-  const filteredOrders = orders.filter((order) => {
-    const q = searchOrderId.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      order.orderId.toLowerCase().includes(q) ||
-      order.buyerContact.toLowerCase().includes(q)
-    );
-  });
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Daftar Order & Riwayat"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+      onClick={onClose}
     >
-      <div className="flex max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#D8DBD1]" />
+      <div
+        className="w-full max-w-[460px] max-h-[90dvh] bg-[#F6F6F2] rounded-t-[28px] flex flex-col overflow-hidden shadow-2xl border-t border-black/10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1 bg-black/15 rounded-full mx-auto mt-2.5 shrink-0" />
 
-        <div className="flex items-center justify-between border-b border-[#E5E6DF] px-4 py-3">
-          <div className="flex items-center gap-1.5">
+        {/* Header */}
+        <div className="px-4 pt-3 pb-3 bg-white border-b border-black/6 shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            {mode === "cart" && checkoutStep === "checkout" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckoutStep("cart");
+                  setFormError("");
+                }}
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2F4F24] bg-[#E4EDE0] px-3 py-2 rounded-full active:scale-95 transition-transform"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Kembali ke Keranjang
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 bg-[#F1F1EC] p-1 rounded-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCheckoutStep("cart");
+                    onSwitchMode("cart");
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+                    mode === "cart"
+                      ? "bg-[#2F4F24] text-white"
+                      : "text-[#5A5D54]"
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  Keranjang ({totalLineCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSwitchMode("orders")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+                    mode === "orders"
+                      ? "bg-[#2F4F24] text-white"
+                      : "text-[#5A5D54]"
+                  }`}
+                >
+                  <ClipboardList className="w-3.5 h-3.5" />
+                  Invoice ({orders.length})
+                </button>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => onSwitchMode("cart")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                mode === "cart"
-                  ? "bg-[#E4EDE0] text-[#243F1B]"
-                  : "text-[#62685F]"
-              }`}
+              onClick={onClose}
+              aria-label="Tutup panel"
+              className="w-9 h-9 rounded-full bg-[#F1F1EC] flex items-center justify-center text-[#181A16] active:scale-95"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              Keranjang ({totalCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => onSwitchMode("orders")}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                mode === "orders"
-                  ? "bg-[#E4EDE0] text-[#243F1B]"
-                  : "text-[#62685F]"
-              }`}
-            >
-              <ReceiptText className="h-3.5 w-3.5" />
-              Riwayat ({orders.length})
+              <X className="w-4 h-4" />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
-          {mode === "cart" ? (
-            totalCount === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E4EDE0] text-[#243F1B]">
-                  <ShoppingBag className="h-5 w-5" />
-                </div>
-                <p className="mt-2.5 text-sm font-bold text-[#1B2019]">
-                  Keranjang masih kosong
-                </p>
-                <p className="mt-1 max-w-xs text-xs text-[#62685F]">
-                  Pilih produk dari katalog atau tandai item gambar dari galeri Township.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {draftItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-start gap-3 rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-3"
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+          {mode === "cart" && checkoutStep === "cart" && (
+            <>
+              {totalLineCount === 0 ? (
+                <div className="bg-white rounded-3xl p-7 text-center border border-black/5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#E4EDE0] text-[#2F4F24] flex items-center justify-center mx-auto mb-3">
+                    <ShoppingBag className="w-6 h-6" />
+                  </div>
+                  <p className="text-[15px] font-bold text-[#181A16]">
+                    Keranjang masih kosong
+                  </p>
+                  <p className="text-[12px] text-[#6B6F65] mt-1 leading-relaxed">
+                    Ketuk kategori Township, Sewa App, atau Script GG lalu
+                    tentukan jumlah item yang ingin dipesan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="mt-4 px-5 py-2.5 rounded-full bg-[#2F4F24] text-white text-[13px] font-semibold"
                   >
-                    {item.image && (
-                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#E5E6DF] bg-white">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                        />
+                    Pilih Produk
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="bg-[#E4EDE0]/75 border border-[#2F4F24]/15 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <p className="text-[11.5px] text-[#223A1A] leading-snug">
+                      Invoice belum dibuat. Atur item dan jumlahnya dulu sebelum
+                      lanjut checkout.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onClearAllDrafts}
+                      className="text-[11px] font-semibold text-[#8A3B2E] shrink-0 underline underline-offset-2"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+
+                  {draftItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-2xl p-3 border border-black/5 flex items-center gap-3"
+                    >
+                      <div className="w-12 h-12 rounded-xl bg-[#F6F6F2] shrink-0 flex items-center justify-center overflow-hidden border border-black/5">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="w-10 h-10 object-contain"
+                          />
+                        ) : (
+                          <ShoppingBag className="w-5 h-5 text-[#2F4F24]" />
+                        )}
                       </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-xs font-bold text-[#1B2019]">
-                            {item.title}
-                          </h3>
-                          <p className="text-[11px] text-[#62685F]">{item.subtitle}</p>
-                        </div>
+
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] font-bold text-[#181A16] truncate">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-[#6B6F65] truncate">
+                          {item.subtitle}
+                        </p>
+                        {item.targetInfo && (
+                          <p className="text-[10.5px] text-[#2F4F24] font-medium mt-0.5 truncate">
+                            Akun: {item.targetInfo}
+                          </p>
+                        )}
+                        <p className="text-[12px] font-semibold text-[#181A16] mt-1">
+                          {item.price && item.price > 0
+                            ? formatRupiah(item.price * item.quantity)
+                            : "Harga konfirmasi admin"}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => onRemoveDraft(item.id)}
-                          aria-label="Hapus item"
-                          className="text-[#888E84]"
+                          aria-label={`Hapus ${item.title}`}
+                          className="text-[#9A9D93] hover:text-[#B33A2B] p-1"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
+                        <div className="inline-flex items-center bg-[#F1F1EC] rounded-full p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateDraftQty(item.id, -1)}
+                            aria-label="Kurangi jumlah"
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="min-w-[26px] text-center text-[12px] font-bold text-[#181A16]">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateDraftQty(item.id, 1)}
+                            aria-label="Tambah jumlah"
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      {item.targetInfo && (
-                        <p className="mt-1 truncate text-[10px] text-[#62685F]">
-                          Tujuan: <span className="text-[#1B2019]">{item.targetInfo}</span>
-                        </p>
-                      )}
-                      <p className="mt-1 tabular-nums text-xs font-bold text-[#2F4F24]">
-                        {item.price
-                          ? `${formatRupiah(item.price * item.quantity)} (×${item.quantity})`
-                          : "Harga dikonfirmasi via WA"}
-                      </p>
                     </div>
-                  </div>
-                ))}
+                  ))}
 
-                {selectedAssets.length > 0 && (
-                  <div className="rounded-2xl border border-[#D3DEC9] bg-[#E4EDE0]/40 p-3">
-                    <p className="text-[11px] font-bold text-[#243F1B]">
-                      Item Gambar Dipilih ({selectedAssets.length})
-                    </p>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      {selectedAssets.map((entry) => (
-                        <div
-                          key={entry.item.p}
-                          className="flex items-center gap-2 rounded-xl border border-[#E5E6DF] bg-white p-1.5"
-                        >
+                  {selectedAssets.map((entry) => {
+                    const step = entry.group === "currency" ? 10_000 : 1;
+                    return (
+                      <div
+                        key={entry.item.p}
+                        className="bg-white rounded-2xl p-3 border border-black/5 flex items-center gap-3"
+                      >
+                        <div className="w-12 h-12 rounded-xl bg-[#F6F6F2] shrink-0 flex items-center justify-center p-1 border border-black/5">
                           <img
                             src={entry.item.p}
                             alt={entry.item.n}
-                            className="h-9 w-9 shrink-0 rounded-lg bg-[#F1F1EC] p-1 object-contain"
+                            className="w-full h-full object-contain"
                           />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[10px] font-bold text-[#1B2019]">
-                              {entry.item.n}
-                            </p>
-                            <p className="truncate text-[9px] text-[#62685F]">
-                              {entry.item.c}
-                            </p>
-                          </div>
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[13px] font-bold text-[#181A16] truncate">
+                            {entry.item.n}
+                          </p>
+                          <p className="text-[11px] text-[#6B6F65] truncate">
+                            {GROUP_LABELS[entry.group]}
+                            {entry.item.s ? ` · ${entry.item.s}` : ""}
+                          </p>
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#E4EDE0] text-[#2F4F24] text-[10.5px] font-bold">
+                            {formatAssetQty(entry)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2 shrink-0">
                           <button
                             type="button"
                             onClick={() => onRemoveAsset(entry.item.p)}
-                            aria-label="Hapus pilihan"
-                            className="text-[#888E84]"
+                            aria-label={`Hapus ${entry.item.n}`}
+                            className="text-[#9A9D93] hover:text-[#B33A2B] p-1"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
+                          {!entry.modeLabel && (
+                            <div className="inline-flex items-center bg-[#F1F1EC] rounded-full p-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateAssetQty(entry.item.p, -step)
+                                }
+                                aria-label="Kurangi jumlah item"
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="min-w-[34px] px-1 text-center text-[11.5px] font-bold text-[#181A16]">
+                                {formatAssetQty(entry)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onUpdateAssetQty(entry.item.p, step)
+                                }
+                                aria-label="Tambah jumlah item"
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </>
+          )}
+
+          {mode === "cart" && checkoutStep === "checkout" && (
+            <form
+              id="pevita-checkout-form"
+              onSubmit={handleCheckoutSubmit}
+              className="space-y-3"
+            >
+              <div className="bg-white rounded-2xl p-3.5 border border-black/5">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="text-[#6B6F65]">Total Item Dipilih</span>
+                  <span className="font-bold text-[#181A16]">
+                    {totalLineCount} item
+                  </span>
+                </div>
+                {fixedPriceTotal > 0 && (
+                  <div className="flex items-center justify-between text-[12.5px] mt-1.5 pt-1.5 border-t border-black/5">
+                    <span className="text-[#6B6F65]">Subtotal Produk</span>
+                    <span className="font-bold text-[#2F4F24]">
+                      {formatRupiah(fixedPriceTotal)}
+                    </span>
                   </div>
                 )}
               </div>
-            )
-          ) : (
-            <div className="space-y-3">
-              <input
-                type="text"
-                value={searchOrderId}
-                onChange={(e) => setSearchOrderId(e.target.value)}
-                placeholder="Cari Order ID (PVT-...) atau kontak..."
-                className="w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
-              />
 
-              {filteredOrders.length === 0 ? (
-                <div className="rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-5 text-center">
-                  <p className="text-xs font-bold text-[#1B2019]">Belum ada riwayat order</p>
-                  <p className="mt-1 text-[11px] text-[#62685F]">
-                    Pesanan yang kamu buat tersimpan di browser HP ini.
+              {needsTownshipTarget && (
+                <div className="bg-white rounded-2xl p-3.5 border border-black/5">
+                  <label className="block text-[12px] font-bold text-[#181A16] mb-1.5">
+                    Nama Kota / Kode Invite Township *
+                  </label>
+                  <input
+                    type="text"
+                    value={townshipTarget}
+                    onChange={(e) => setTownshipTarget(e.target.value)}
+                    placeholder="Contoh: Kota Pevita / #ABC123"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F6F6F2] border border-black/8 text-[13px] text-[#181A16] placeholder:text-[#8E9286] focus:outline-none focus:border-[#2F4F24]"
+                  />
+                </div>
+              )}
+
+              <div className="bg-white rounded-2xl p-3.5 border border-black/5">
+                <label className="block text-[12px] font-bold text-[#181A16] mb-1.5">
+                  Nomor WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  value={buyerContact}
+                  onChange={(e) => setBuyerContact(e.target.value)}
+                  placeholder="Contoh: 08968849xxxx"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F6F6F2] border border-black/8 text-[13px] text-[#181A16] placeholder:text-[#8E9286] focus:outline-none focus:border-[#2F4F24]"
+                />
+              </div>
+
+              <div className="bg-white rounded-2xl p-3.5 border border-black/5 space-y-2">
+                <label className="block text-[12px] font-bold text-[#181A16]">
+                  Metode Pembayaran
+                </label>
+                <div className="space-y-2">
+                  {PAYMENT_METHODS.map((method) => {
+                    const active = paymentId === method.id;
+                    return (
+                      <button
+                        key={method.id}
+                        type="button"
+                        onClick={() => setPaymentId(method.id)}
+                        className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
+                          active
+                            ? "bg-[#E4EDE0]/60 border-[#2F4F24]"
+                            : "bg-[#F6F6F2] border-transparent"
+                        }`}
+                      >
+                        <p className="text-[12.5px] font-bold text-[#181A16]">
+                          {method.name}
+                        </p>
+                        <p className="text-[11px] text-[#6B6F65]">
+                          {method.note}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {paymentId === "qris" && (
+                  <div className="pt-2 flex flex-col items-center bg-[#F6F6F2] rounded-xl p-3">
+                    <img
+                      src={STORE_CONFIG.qrisImage}
+                      alt="QRIS Pevita Store"
+                      className="w-40 h-40 object-contain rounded-lg bg-white p-1.5 border border-black/5"
+                    />
+                    <p className="text-[11px] text-[#5A5D54] mt-2 text-center">
+                      Scan QRIS lalu kirim bukti bayar ke WA admin.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-2xl p-3.5 border border-black/5">
+                <label className="block text-[12px] font-bold text-[#181A16] mb-1.5">
+                  Catatan Tambahan (Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Contoh: minta diproses sore atau tambahan detail item..."
+                  className="w-full p-3 rounded-xl bg-[#F6F6F2] border border-black/8 text-[13px] text-[#181A16] placeholder:text-[#8E9286] focus:outline-none focus:border-[#2F4F24] resize-none"
+                />
+              </div>
+
+              {formError && (
+                <p className="text-[12px] font-semibold text-[#B33A2B] bg-[#FCECE9] px-3.5 py-2.5 rounded-xl">
+                  {formError}
+                </p>
+              )}
+            </form>
+          )}
+
+          {mode === "orders" && (
+            <>
+              {orders.length === 0 ? (
+                <div className="bg-white rounded-3xl p-7 text-center border border-black/5">
+                  <div className="w-12 h-12 rounded-2xl bg-[#F1F1EC] text-[#5A5D54] flex items-center justify-center mx-auto mb-3">
+                    <ClipboardList className="w-6 h-6" />
+                  </div>
+                  <p className="text-[15px] font-bold text-[#181A16]">
+                    Belum ada invoice tersimpan
+                  </p>
+                  <p className="text-[12px] text-[#6B6F65] mt-1">
+                    Invoice baru otomatis muncul di sini setelah kamu tekan
+                    Buat Invoice saat checkout.
                   </p>
                 </div>
               ) : (
-                filteredOrders.map((order) => (
+                orders.map((order) => (
                   <div
                     key={order.orderId}
-                    className="space-y-2 rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-3.5"
+                    className="bg-white rounded-2xl p-4 border border-black/6 space-y-2.5"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="tabular-nums text-xs font-extrabold text-[#1B2019]">
-                        {order.orderId}
-                      </span>
-                      <span className="rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-semibold text-[#243F1B]">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[13px] font-bold text-[#181A16]">
+                          {order.orderId}
+                        </p>
+                        <p className="text-[11px] text-[#6B6F65]">
+                          {formatDateTime(order.createdAt)} ·{" "}
+                          {order.paymentMethodName}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E4EDE0] text-[#2F4F24] text-[10.5px] font-semibold shrink-0">
+                        <CheckCircle2 className="w-3 h-3" />
                         {order.status}
                       </span>
                     </div>
 
-                    <div className="space-y-1 border-t border-[#E5E6DF] pt-2 text-[11px] text-[#4E544C]">
+                    <div className="bg-[#F6F6F2] rounded-xl p-2.5 space-y-1.5">
                       {order.items.map((item, idx) => (
-                        <div key={idx}>
-                          <div className="flex justify-between gap-2 font-semibold text-[#1B2019]">
-                            <span className="truncate">{item.productName}</span>
-                            {item.subtotal > 0 && (
-                              <span className="tabular-nums shrink-0">
-                                {formatRupiah(item.subtotal)}
+                        <div
+                          key={`${order.orderId}-${idx}`}
+                          className="flex items-start justify-between gap-2 text-[11.5px]"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#181A16] truncate">
+                              {item.productName}{" "}
+                              <span className="text-[#2F4F24]">
+                                ({item.quantity.toLocaleString("id-ID")}×)
                               </span>
-                            )}
+                            </p>
+                            <p className="text-[10.5px] text-[#6B6F65] truncate">
+                              {item.variantLabel} · {item.targetPrimary}
+                            </p>
                           </div>
-                          <p className="line-clamp-2 text-[10px] text-[#62685F]">
-                            {item.variantLabel}
-                          </p>
+                          <span className="font-semibold text-[#181A16] shrink-0">
+                            {item.subtotal > 0
+                              ? formatRupiah(item.subtotal)
+                              : "Konfirmasi"}
+                          </span>
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-[#E5E6DF] pt-2">
-                      <span className="tabular-nums text-xs font-extrabold text-[#2F4F24]">
-                        {order.totalAmount > 0
-                          ? formatRupiah(order.totalAmount)
-                          : "Konfirmasi Harga"}
-                      </span>
+                    <div className="flex items-center justify-between pt-1">
+                      <div>
+                        <p className="text-[10.5px] text-[#6B6F65]">
+                          Total Tercatat
+                        </p>
+                        <p className="text-[13px] font-bold text-[#181A16]">
+                          {order.totalAmount > 0
+                            ? formatRupiah(order.totalAmount)
+                            : "Konfirmasi Admin WA"}
+                        </p>
+                      </div>
                       <a
                         href={buildWhatsAppOrderUrl(order)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#2F4F24] px-3 py-1.5 text-[11px] font-semibold text-white"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2F4F24] text-white text-[12px] font-semibold active:scale-95"
                       >
-                        Kirim ke WhatsApp
-                        <ExternalLink className="h-3 w-3" />
+                        Kirim ke WA
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   </div>
                 ))
               )}
-
-              <p className="text-[11px] text-[#62685F]">
-                WhatsApp Admin:{" "}
-                <a
-                  href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#2F4F24] underline"
-                >
-                  {STORE_CONFIG.whatsappDisplay}
-                </a>
-              </p>
-            </div>
+            </>
           )}
         </div>
 
-        {mode === "cart" && totalCount > 0 && (
-          <form
-            onSubmit={handleCheckout}
-            className="space-y-2 border-t border-[#E5E6DF] bg-[#F6F6F2] p-4"
-          >
-            {selectedAssets.length > 0 && (
-              <input
-                type="text"
-                value={townAccount}
-                onChange={(e) => setTownAccount(e.target.value)}
-                placeholder="Nama Kota / Kode Invite Township *"
-                className="w-full rounded-xl border border-[#D4D7CE] bg-white px-3 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
-              />
-            )}
-
-            <input
-              type="text"
-              value={buyerContact}
-              onChange={(e) => setBuyerContact(e.target.value)}
-              placeholder="Nomor WhatsApp kamu (misal 0896xxxx) *"
-              className="w-full rounded-xl border border-[#D4D7CE] bg-white px-3 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={paymentId}
-                onChange={(e) => setPaymentId(e.target.value)}
-                className="rounded-xl border border-[#D4D7CE] bg-white px-2.5 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
-              >
-                {PAYMENT_METHODS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Catatan (opsional)"
-                className="rounded-xl border border-[#D4D7CE] bg-white px-2.5 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
-              />
-            </div>
-
-            {errorMsg && <p className="text-[11px] font-medium text-red-600">{errorMsg}</p>}
-
-            <div className="flex items-center justify-between pt-1">
-              <div className="tabular-nums">
-                <span className="block text-[10px] text-[#62685F]">Estimasi Total</span>
-                <span className="text-sm font-extrabold text-[#1B2019]">
-                  {totalAmount > 0 ? formatRupiah(totalAmount) : "Konfirmasi Admin"}
-                </span>
+        {/* Sticky Footer */}
+        {mode === "cart" && totalLineCount > 0 && (
+          <div className="px-4 py-3.5 bg-white border-t border-black/8 shrink-0">
+            {checkoutStep === "cart" ? (
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] text-[#6B6F65]">
+                    {fixedPriceTotal > 0
+                      ? "Estimasi produk tetap"
+                      : `${totalLineCount} item siap checkout`}
+                  </p>
+                  <p className="text-[14px] font-bold text-[#181A16] truncate">
+                    {fixedPriceTotal > 0
+                      ? formatRupiah(fixedPriceTotal)
+                      : "Konfirmasi harga di WA"}
+                    {fixedPriceTotal > 0 && hasCustomPriceItems
+                      ? " + Custom"
+                      : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutStep("checkout")}
+                  className="px-4 py-3 rounded-full bg-[#2F4F24] text-white text-[13px] font-bold shrink-0 active:scale-95 transition-transform"
+                >
+                  Lanjut Checkout ({totalLineCount})
+                </button>
               </div>
+            ) : (
               <button
                 type="submit"
-                className="h-10 rounded-full bg-[#2F4F24] px-5 text-xs font-semibold text-white active:scale-[0.98]"
+                form="pevita-checkout-form"
+                className="w-full py-3.5 rounded-full bg-[#2F4F24] text-white text-[13.5px] font-bold active:scale-[0.98] transition-transform"
               >
-                Buat Invoice &amp; WA
+                Buat Invoice &amp; Kirim WA
               </button>
-            </div>
-          </form>
+            )}
+          </div>
         )}
       </div>
     </div>

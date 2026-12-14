@@ -81,6 +81,8 @@ export interface DigitalProduct {
 export interface SelectedAssetEntry {
   group: AssetGroupId;
   item: AssetItem;
+  quantity: number;
+  modeLabel?: string;
 }
 
 export interface OrderDraftItem {
