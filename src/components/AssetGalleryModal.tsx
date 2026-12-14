@@ -40,48 +40,11 @@ interface AssetGalleryModalProps {
 
 const BATCH_SIZE = 60;
 
-const UNLOCK_GROUPS = new Set<AssetGroupId>([
-  "profile",
-  "skin",
-  "decoration",
-  "stickers",
-  "achievements",
-  "buildings",
-  "statistic",
-  "perks",
-  "market",
-]);
-
-function getPresets(group: AssetGroupId): Array<{ label: string; qty: number; modeLabel?: string }> {
-  if (group === "currency") {
-    return [
-      { label: "10rb", qty: 10000 },
-      { label: "100rb", qty: 100000 },
-      { label: "500rb", qty: 500000 },
-      { label: "1 Jt", qty: 1000000 },
-    ];
-  }
-  if (UNLOCK_GROUPS.has(group)) {
-    return [
-      { label: "×1", qty: 1 },
-      { label: "×5", qty: 5 },
-      { label: "×10", qty: 10 },
-      { label: "All Unlock", qty: 1, modeLabel: "All Unlock" },
-    ];
-  }
-  return [
-    { label: "×1", qty: 1 },
-    { label: "×10", qty: 10 },
-    { label: "×50", qty: 50 },
-    { label: "×100", qty: 100 },
-  ];
-}
+const QTY_PRESETS = [1, 5, 10, 100, 500, 1000] as const;
 
 function formatShortQty(qty: number, modeLabel?: string): string {
   if (modeLabel) return "All";
-  if (qty >= 1000000) return `${Math.round(qty / 100000) / 10}Jt`;
-  if (qty >= 1000) return `${Math.round(qty / 100) / 10}rb`;
-  return `×${qty}`;
+  return `×${qty.toLocaleString("id-ID")}`;
 }
 
 export function AssetGalleryModal({
@@ -139,7 +102,7 @@ export function AssetGalleryModal({
   const openDetail = (item: AssetItem) => {
     const existing = selectedMap.get(item.p);
     setPreviewItem(item);
-    setQtyInput(existing ? existing.quantity : activeGroup === "currency" ? 100000 : 1);
+    setQtyInput(existing ? existing.quantity : 1);
     setModeLabel(existing?.modeLabel);
   };
 
@@ -165,11 +128,10 @@ export function AssetGalleryModal({
 
   const visibleItems = filteredItems.slice(0, limit);
   const hasMore = visibleItems.length < filteredItems.length;
-  const presets = getPresets(activeGroup);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-md overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Galeri ${activeTitle}`}
@@ -180,7 +142,7 @@ export function AssetGalleryModal({
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex h-[86svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+        className="relative flex h-[86%] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
@@ -438,11 +400,11 @@ export function AssetGalleryModal({
 
         {previewItem && (
           <div
-            className="absolute inset-0 z-10 flex items-end justify-center bg-black/45 p-3"
+            className="absolute inset-0 z-20 flex items-end justify-center bg-black/35 backdrop-blur-md p-3"
             onClick={() => setPreviewItem(null)}
           >
             <div
-              className="w-full rounded-3xl border border-[#E5E6DF] bg-white p-4 shadow-lg"
+              className="w-full rounded-3xl border border-[#E5E6DF] bg-white p-4 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-2">
@@ -477,16 +439,18 @@ export function AssetGalleryModal({
 
               <div className="mt-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#1B2019]">Jumlah (Qty)</span>
+                  <span className="text-xs font-bold text-[#1B2019]">
+                    Jumlah Custom (Qty)
+                  </span>
                   <div className="flex items-center rounded-full border border-[#D4D7CE] bg-[#F6F6F2] p-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setModeLabel(undefined);
-                        setQtyInput((q) => Math.max(1, q - (activeGroup === "currency" ? 10000 : 1)));
+                        setQtyInput((q) => Math.max(1, q - 1));
                       }}
                       aria-label="Kurangi jumlah"
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -506,37 +470,34 @@ export function AssetGalleryModal({
                       type="button"
                       onClick={() => {
                         setModeLabel(undefined);
-                        setQtyInput((q) => q + (activeGroup === "currency" ? 10000 : 1));
+                        setQtyInput((q) => q + 1);
                       }}
                       aria-label="Tambah jumlah"
-                      className="flex h-8 w-8 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {presets.map((preset) => {
-                    const active =
-                      preset.modeLabel
-                        ? modeLabel === preset.modeLabel
-                        : !modeLabel && qtyInput === preset.qty;
+                <div className="grid grid-cols-3 gap-1.5">
+                  {QTY_PRESETS.map((presetQty) => {
+                    const active = !modeLabel && qtyInput === presetQty;
                     return (
                       <button
-                        key={preset.label}
+                        key={presetQty}
                         type="button"
                         onClick={() => {
-                          setQtyInput(preset.qty);
-                          setModeLabel(preset.modeLabel);
+                          setQtyInput(presetQty);
+                          setModeLabel(undefined);
                         }}
-                        className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                        className={`tabular-nums h-9 rounded-full border text-xs font-semibold transition-colors ${
                           active
                             ? "border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
                             : "border-[#E5E6DF] bg-[#F6F6F2] text-[#4E544C]"
                         }`}
                       >
-                        {preset.label}
+                        {presetQty.toLocaleString("id-ID")}
                       </button>
                     );
                   })}

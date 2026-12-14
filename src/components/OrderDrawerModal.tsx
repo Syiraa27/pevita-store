@@ -30,8 +30,8 @@ interface OrderDrawerModalProps {
   selectedAssets: SelectedAssetEntry[];
   orders: OrderRecord[];
   onClose: () => void;
-  onUpdateDraftQty: (id: string, delta: number) => void;
-  onUpdateAssetQty: (path: string, delta: number) => void;
+  onUpdateDraftQty: (id: string, nextQuantity: number) => void;
+  onUpdateAssetQty: (path: string, nextQuantity: number) => void;
   onRemoveDraft: (id: string) => void;
   onRemoveAsset: (path: string) => void;
   onClearAllDrafts: () => void;
@@ -61,18 +61,6 @@ const GROUP_LABELS: Record<AssetGroupId, string> = {
 
 function formatAssetQty(entry: SelectedAssetEntry): string {
   if (entry.modeLabel) return entry.modeLabel;
-  if (entry.quantity >= 1_000_000) {
-    const val = (entry.quantity / 1_000_000).toFixed(
-      entry.quantity % 1_000_000 === 0 ? 0 : 1,
-    );
-    return `${val} Jt`;
-  }
-  if (entry.quantity >= 10_000) {
-    const val = (entry.quantity / 1_000).toFixed(
-      entry.quantity % 1_000 === 0 ? 0 : 1,
-    );
-    return `${val}rb`;
-  }
   return `×${entry.quantity.toLocaleString("id-ID")}`;
 }
 
@@ -200,14 +188,14 @@ export function OrderDrawerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-md overscroll-none"
       onClick={onClose}
     >
       <motion.div
         initial={{ y: 32, opacity: 0.92 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
-        className="w-full max-w-[460px] h-[86svh] bg-[#F6F6F2] rounded-t-3xl flex flex-col overflow-hidden shadow-xl border-t border-black/10"
+        className="w-full max-w-[460px] h-[86%] bg-[#F6F6F2] rounded-t-3xl flex flex-col overflow-hidden shadow-xl border-t border-black/10"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-1 bg-black/15 rounded-full mx-auto mt-2.5 shrink-0" />
@@ -358,18 +346,30 @@ export function OrderDrawerModal({
                         <div className="inline-flex items-center bg-[#F1F1EC] rounded-full p-0.5">
                           <button
                             type="button"
-                            onClick={() => onUpdateDraftQty(item.id, -1)}
+                            onClick={() => onUpdateDraftQty(item.id, item.quantity - 1)}
                             aria-label="Kurangi jumlah"
                             className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="min-w-[26px] text-center text-[12px] font-bold text-[#181A16]">
-                            {item.quantity}
-                          </span>
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value, 10);
+                              onUpdateDraftQty(
+                                item.id,
+                                Number.isFinite(val) && val > 0 ? val : 1,
+                              );
+                            }}
+                            aria-label={`Jumlah ${item.title}`}
+                            className="tabular-nums w-12 bg-transparent text-center text-[12px] font-bold text-[#181A16] focus:outline-none"
+                          />
                           <button
                             type="button"
-                            onClick={() => onUpdateDraftQty(item.id, 1)}
+                            onClick={() => onUpdateDraftQty(item.id, item.quantity + 1)}
                             aria-label="Tambah jumlah"
                             className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
                           >
@@ -381,7 +381,6 @@ export function OrderDrawerModal({
                   ))}
 
                   {selectedAssets.map((entry) => {
-                    const step = entry.group === "currency" ? 10_000 : 1;
                     const assetKey = entry.packId ?? entry.item.p;
                     return (
                       <div
@@ -423,20 +422,32 @@ export function OrderDrawerModal({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  onUpdateAssetQty(entry.item.p, -step)
+                                  onUpdateAssetQty(entry.item.p, entry.quantity - 1)
                                 }
                                 aria-label="Kurangi jumlah item"
                                 className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
-                              <span className="min-w-[34px] px-1 text-center text-[11.5px] font-bold text-[#181A16]">
-                                {formatAssetQty(entry)}
-                              </span>
+                              <input
+                                type="number"
+                                inputMode="numeric"
+                                min={1}
+                                value={entry.quantity}
+                                onChange={(e) => {
+                                  const val = parseInt(e.target.value, 10);
+                                  onUpdateAssetQty(
+                                    entry.item.p,
+                                    Number.isFinite(val) && val > 0 ? val : 1,
+                                  );
+                                }}
+                                aria-label={`Jumlah ${entry.item.n}`}
+                                className="tabular-nums w-12 bg-transparent text-center text-[11.5px] font-bold text-[#181A16] focus:outline-none"
+                              />
                               <button
                                 type="button"
                                 onClick={() =>
-                                  onUpdateAssetQty(entry.item.p, step)
+                                  onUpdateAssetQty(entry.item.p, entry.quantity + 1)
                                 }
                                 aria-label="Tambah jumlah item"
                                 className="w-7 h-7 rounded-full flex items-center justify-center text-[#181A16] active:bg-white"

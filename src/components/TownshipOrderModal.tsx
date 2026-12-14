@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, CheckCheck, Images, Minus, Plus, X } from "lucide-react";
+import { Check, CheckCheck, Images, Minus, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { GalleryLink, OrderDraftItem, TownshipServiceCategory } from "../types/store";
 
@@ -10,6 +10,8 @@ interface TownshipOrderModalProps {
   onOpenGallery: (link: GalleryLink, allLinks?: GalleryLink[]) => void;
 }
 
+const QTY_PRESETS = [1, 5, 10, 100, 500, 1000] as const;
+
 export function TownshipOrderModal({
   service,
   onClose,
@@ -17,16 +19,25 @@ export function TownshipOrderModal({
   onOpenGallery,
 }: TownshipOrderModalProps) {
   const [selectedMap, setSelectedMap] = useState<Record<string, number>>({});
+  const [editingItem, setEditingItem] = useState<string | null>(null);
+  const [qtyInput, setQtyInput] = useState<number>(1);
 
   useEffect(() => {
     if (service) {
       setSelectedMap({});
+      setEditingItem(null);
+      setQtyInput(1);
     }
   }, [service]);
 
   if (!service) return null;
 
-  const toggleItem = (label: string) => {
+  const openItemEditor = (label: string) => {
+    setEditingItem(label);
+    setQtyInput(selectedMap[label] ?? 1);
+  };
+
+  const quickToggleItem = (label: string) => {
     setSelectedMap((prev) => {
       if (prev[label]) {
         const next = { ...prev };
@@ -37,16 +48,23 @@ export function TownshipOrderModal({
     });
   };
 
-  const updateQty = (label: string, delta: number) => {
+  const saveEditingItem = () => {
+    if (!editingItem) return;
+    setSelectedMap((prev) => ({
+      ...prev,
+      [editingItem]: Math.max(1, qtyInput),
+    }));
+    setEditingItem(null);
+  };
+
+  const removeEditingItem = () => {
+    if (!editingItem) return;
     setSelectedMap((prev) => {
-      const nextQty = (prev[label] ?? 1) + delta;
-      if (nextQty <= 0) {
-        const next = { ...prev };
-        delete next[label];
-        return next;
-      }
-      return { ...prev, [label]: nextQty };
+      const next = { ...prev };
+      delete next[editingItem];
+      return next;
     });
+    setEditingItem(null);
   };
 
   const selectedEntries = Object.entries(selectedMap);
@@ -61,7 +79,8 @@ export function TownshipOrderModal({
     }
     const next: Record<string, number> = {};
     for (const label of service.items) {
-      next[label] = selectedMap[label] && selectedMap[label] > 0 ? selectedMap[label] : 1;
+      next[label] =
+        selectedMap[label] && selectedMap[label] > 0 ? selectedMap[label] : 1;
     }
     setSelectedMap(next);
   };
@@ -81,7 +100,7 @@ export function TownshipOrderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-md overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Pilih ${service.title}`}
@@ -92,7 +111,7 @@ export function TownshipOrderModal({
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[86svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+        className="relative flex h-[86%] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
@@ -184,66 +203,47 @@ export function TownshipOrderModal({
                       : "border-[#E5E6DF]"
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggleItem(item)}
-                    className="flex min-h-[44px] items-start justify-between gap-2 text-left active:scale-[0.98]"
-                  >
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-[#F1F1EC]">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openItemEditor(item)}
+                      className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-[#F1F1EC]"
+                      aria-label={`Atur jumlah ${item}`}
+                    >
                       <img
                         src={service.thumb}
                         alt={item}
                         className="absolute inset-0 m-auto max-h-[75%] max-w-[75%] object-contain"
                       />
-                    </div>
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => quickToggleItem(item)}
+                      aria-label={active ? `Hapus ${item}` : `Tandai ${item}`}
+                      className={`flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 text-[10px] font-bold transition-colors ${
                         active
                           ? "border-[#2F4F24] bg-[#2F4F24] text-white"
-                          : "border-[#D4D7CE] bg-white"
+                          : "border-[#D4D7CE] bg-white text-[#62685F]"
                       }`}
                     >
-                      {active ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5 text-[#62685F]" />
-                      )}
-                    </span>
-                  </button>
+                      {active ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={() => toggleItem(item)}
+                    onClick={() => openItemEditor(item)}
                     className="mt-2 text-left"
                   >
                     <span className="line-clamp-2 text-xs font-bold leading-snug text-[#1B2019]">
                       {item}
                     </span>
+                    <span className="mt-1 inline-block text-[10.5px] font-semibold text-[#2F4F24]">
+                      {active
+                        ? `Qty: ${qty.toLocaleString("id-ID")} · Ketuk ubah`
+                        : "Ketuk atur jumlah"}
+                    </span>
                   </button>
-
-                  {active && (
-                    <div className="mt-2.5 flex items-center justify-between rounded-full border border-[#D4D7CE] bg-[#F6F6F2] px-1 py-0.5">
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item, -1)}
-                        aria-label="Kurangi"
-                        className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2019]"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <span className="tabular-nums text-[11px] font-extrabold text-[#243F1B]">
-                        ×{qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateQty(item, 1)}
-                        aria-label="Tambah"
-                        className="flex h-7 w-7 items-center justify-center rounded-full text-[#1B2019]"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -259,9 +259,126 @@ export function TownshipOrderModal({
           >
             {selectedEntries.length > 0
               ? `+ Masuk Keranjang (${selectedEntries.length} Item)`
-              : "Ketuk Kartu Item atau Tandai Semua"}
+              : "Ketuk Item atau Tandai Semua"}
           </button>
         </div>
+
+        {editingItem && (
+          <div
+            className="absolute inset-0 z-20 flex items-end justify-center bg-black/35 backdrop-blur-md p-3"
+            onClick={() => setEditingItem(null)}
+          >
+            <div
+              className="w-full rounded-3xl border border-[#E5E6DF] bg-white p-4 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
+                    <img
+                      src={service.thumb}
+                      alt={editingItem}
+                      className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="inline-block rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[10px] font-bold text-[#243F1B]">
+                      {service.title}
+                    </span>
+                    <h3 className="mt-1 truncate text-sm font-extrabold text-[#1B2019]">
+                      {editingItem}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingItem(null)}
+                  aria-label="Tutup pengatur jumlah"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1B2019]">
+                    Jumlah Custom (Qty)
+                  </span>
+                  <div className="flex items-center rounded-full border border-[#D4D7CE] bg-[#F6F6F2] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setQtyInput((q) => Math.max(1, q - 1))}
+                      aria-label="Kurangi jumlah"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      value={qtyInput}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setQtyInput(Number.isFinite(val) && val > 0 ? val : 1);
+                      }}
+                      className="tabular-nums w-20 bg-transparent text-center text-xs font-extrabold text-[#1B2019] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setQtyInput((q) => q + 1)}
+                      aria-label="Tambah jumlah"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-[#1B2019] active:bg-[#E5E6DF]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {QTY_PRESETS.map((presetQty) => {
+                    const active = qtyInput === presetQty;
+                    return (
+                      <button
+                        key={presetQty}
+                        type="button"
+                        onClick={() => setQtyInput(presetQty)}
+                        className={`tabular-nums h-9 rounded-full border text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
+                            : "border-[#E5E6DF] bg-[#F6F6F2] text-[#4E544C]"
+                        }`}
+                      >
+                        {presetQty.toLocaleString("id-ID")}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2">
+                {Boolean(selectedMap[editingItem]) && (
+                  <button
+                    type="button"
+                    onClick={removeEditingItem}
+                    aria-label="Hapus item"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={saveEditingItem}
+                  className="h-11 flex-1 rounded-full bg-[#2F4F24] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                >
+                  Simpan ({qtyInput.toLocaleString("id-ID")}×)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </motion.div>
     </div>
   );

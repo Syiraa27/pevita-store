@@ -146,6 +146,7 @@ export function App() {
   const [subscriberContact, setSubscriberContact] = useState("");
   const [subscribeNotice, setSubscribeNotice] = useState("");
 
+  const mainScrollRef = useRef<HTMLElement | null>(null);
   const catalogRef = useRef<HTMLElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -243,27 +244,6 @@ export function App() {
       // ignore
     }
   }, [orders]);
-
-  const isAnyModalOpen =
-    galleryState.isOpen ||
-    activeServiceModal !== null ||
-    activeDigitalModal !== null ||
-    drawerMode !== null;
-
-  useEffect(() => {
-    if (!isAnyModalOpen) return;
-    const html = document.documentElement;
-    const body = document.body;
-    const prevHtmlOverflow = html.style.overflow;
-    const prevBodyOverflow = body.style.overflow;
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-
-    return () => {
-      html.style.overflow = prevHtmlOverflow;
-      body.style.overflow = prevBodyOverflow;
-    };
-  }, [isAnyModalOpen]);
 
   const selectedEntryByPath = useMemo(() => {
     const map = new Map<string, SelectedAssetEntry>();
@@ -442,24 +422,22 @@ export function App() {
     );
   };
 
-  const handleUpdateAssetQty = (path: string, delta: number) => {
+  const handleUpdateAssetQty = (path: string, nextQuantity: number) => {
     setSelectedAssets((prev) =>
       prev.flatMap((entry) => {
         if (entry.packId || entry.item.p !== path) return [entry];
-        const nextQty = entry.quantity + delta;
-        if (nextQty <= 0) return [];
-        return [{ ...entry, quantity: nextQty, modeLabel: undefined }];
+        if (nextQuantity <= 0) return [];
+        return [{ ...entry, quantity: nextQuantity, modeLabel: undefined }];
       }),
     );
   };
 
-  const handleUpdateDraftQty = (id: string, delta: number) => {
+  const handleUpdateDraftQty = (id: string, nextQuantity: number) => {
     setDraftItems((prev) =>
       prev.flatMap((item) => {
         if (item.id !== id) return [item];
-        const nextQty = item.quantity + delta;
-        if (nextQty <= 0) return [];
-        return [{ ...item, quantity: nextQty }];
+        if (nextQuantity <= 0) return [];
+        return [{ ...item, quantity: nextQuantity }];
       }),
     );
   };
@@ -493,7 +471,7 @@ export function App() {
 
   const handleGoHome = () => {
     setActiveBottomTab("home");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleFocusSearch = () => {
@@ -618,11 +596,11 @@ export function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#ECEEE7]">
-      <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-clip bg-[#F6F6F2] pb-24 text-[#1B2019]">
-        <RemotionScrollBar />
+    <div className="fixed inset-0 flex justify-center overflow-hidden bg-[#ECEEE7]">
+      <div className="relative flex h-full w-full max-w-[460px] flex-col overflow-hidden bg-[#F6F6F2] text-[#1B2019]">
+        <RemotionScrollBar containerRef={mainScrollRef} />
 
-        <header className="sticky top-0 z-40 border-b border-[#E5E6DF] bg-[#F6F6F2]/95 px-4 py-2.5 backdrop-blur-sm">
+        <header className="z-30 shrink-0 border-b border-[#E5E6DF] bg-[#F6F6F2] px-4 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -698,7 +676,10 @@ export function App() {
           </div>
         </header>
 
-        <main>
+        <main
+          ref={mainScrollRef}
+          className="flex-1 overflow-y-auto overscroll-y-contain"
+        >
           <section className="bg-gradient-to-b from-[#EAECE4] to-[#F6F6F2] px-4 pb-5 pt-4">
             <KineticTypewriter
               phrases={HERO_PHRASES}
@@ -1243,7 +1224,7 @@ export function App() {
 
         <nav
           aria-label="Navigasi bawah"
-          className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[460px] -translate-x-1/2 grid-cols-4 border-t border-[#E5E6DF] bg-white/95 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+          className="z-30 grid w-full shrink-0 grid-cols-4 border-t border-[#E5E6DF] bg-white pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))]"
         >
           <button
             type="button"

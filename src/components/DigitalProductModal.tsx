@@ -61,7 +61,7 @@ export function DigitalProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-md overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={product.name}
@@ -72,7 +72,7 @@ export function DigitalProductModal({
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 32 }}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-[86svh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
+        className="flex h-[86%] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white shadow-xl"
       >
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
