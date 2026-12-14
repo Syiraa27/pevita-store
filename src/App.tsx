@@ -13,6 +13,15 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { AssetGalleryModal } from "./components/AssetGalleryModal";
 import { DigitalProductModal } from "./components/DigitalProductModal";
+import {
+  KineticChars,
+  KineticCounter,
+  KineticMediaReveal,
+  KineticSequenceItem,
+  KineticTypewriter,
+  KineticWordStream,
+  RemotionScrollBar,
+} from "./components/KineticText";
 import { OrderDrawerModal } from "./components/OrderDrawerModal";
 import { TownshipOrderModal } from "./components/TownshipOrderModal";
 import { STORE_CONFIG } from "./config/store";
@@ -36,6 +45,13 @@ import { PASTEL_STYLES } from "./utils/tones";
 const DRAFT_KEY = "pevita_draft_v2";
 const ASSETS_SEL_KEY = "pevita_selected_assets_v2";
 const ORDERS_KEY = "pevita_orders_v2";
+
+const HERO_PHRASES = [
+  "Township · 2.574 Aset Gambar",
+  "Sewa Aplikasi Pevita Workspace",
+  "Koleksi Script GG & Add-on",
+  "Order Cepat via WhatsApp",
+];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<MainTab>("township");
@@ -244,23 +260,26 @@ export function App() {
   };
 
   const cartTotalCount = draftItems.length + selectedAssets.length;
+  const showHero = searchQuery.trim() === "";
 
   return (
     <div className="min-h-dvh bg-[#F4F1F5]">
       <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-white pb-20 text-[#1E1D24]">
+        <RemotionScrollBar />
+
         <header className="sticky top-0 z-40 border-b border-[#EFECEF] bg-white/95 px-4 py-3 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE8EE] text-sm font-extrabold text-[#9A2F4E]">
+              <span className="display-font flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE8EE] text-sm font-extrabold text-[#9A2F4E]">
                 P
               </span>
               <div className="min-w-0 leading-tight">
-                <h1 className="truncate text-sm font-extrabold text-[#1E1D24]">
+                <span className="display-font block truncate text-sm font-extrabold text-[#1E1D24]">
                   {STORE_CONFIG.brandName}
-                </h1>
-                <p className="truncate text-[11px] text-[#6B6973]">
+                </span>
+                <span className="mono-font block truncate text-[10px] text-[#6B6973]">
                   {STORE_CONFIG.domain}
-                </p>
+                </span>
               </div>
             </div>
 
@@ -311,9 +330,7 @@ export function App() {
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-colors ${
-                    active
-                      ? "bg-white text-[#9A2F4E] shadow-xs"
-                      : "text-[#6B6973]"
+                    active ? "bg-white text-[#9A2F4E] shadow-xs" : "text-[#6B6973]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -325,13 +342,88 @@ export function App() {
         </header>
 
         <main className="px-4 pt-3.5">
+          {showHero && (
+            <section className="mb-5 rounded-3xl border border-[#F2E6EA] bg-gradient-to-b from-[#FFF9FB] to-[#FAF8FC] p-3.5">
+              <div className="px-0.5">
+                <KineticTypewriter
+                  phrases={HERO_PHRASES}
+                  className="mono-font text-[11px] font-medium text-[#6B6973]"
+                />
+
+                <KineticChars
+                  as="h1"
+                  immediate
+                  delay={0.05}
+                  stagger={0.075}
+                  text="Pevita"
+                  italicText="Store."
+                  className="display-font mt-1.5 text-[28px] font-extrabold leading-[1.06] tracking-tight text-[#1E1D24]"
+                  triggerKey={`hero-title-${activeTab}`}
+                />
+
+                <KineticWordStream
+                  as="p"
+                  immediate
+                  delay={0.18}
+                  stagger={0.032}
+                  className="mt-1.5 text-xs leading-relaxed text-[#5B5866]"
+                  text="Layanan Township lengkap, sewa aplikasi Pevita Workspace, dan koleksi Script GG dalam satu katalog mobile."
+                  triggerKey={`hero-desc-${activeTab}`}
+                />
+              </div>
+
+              <KineticMediaReveal immediate delay={0.14} className="mt-3">
+                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#EFEAEF] bg-[#FFF8FA]">
+                  <img
+                    src="/images/pevita-hero-brand.webp"
+                    alt="Pevita Store Digital Showcase"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </KineticMediaReveal>
+
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-2xl border border-[#F1E8EC] bg-white px-2.5 py-2 text-center">
+                  <KineticCounter
+                    target={2574}
+                    className="display-font block text-base font-extrabold text-[#9A2F4E]"
+                    triggerKey="m-assets"
+                  />
+                  <span className="block text-[10px] font-medium text-[#6B6973]">
+                    Gambar Item
+                  </span>
+                </div>
+                <div className="rounded-2xl border border-[#E4F0EA] bg-white px-2.5 py-2 text-center">
+                  <KineticCounter
+                    target={22}
+                    className="display-font block text-base font-extrabold text-[#1D6347]"
+                    triggerKey="m-cats"
+                  />
+                  <span className="block text-[10px] font-medium text-[#6B6973]">
+                    Layanan
+                  </span>
+                </div>
+                <div className="rounded-2xl border border-[#E6E9F5] bg-white px-2.5 py-2 text-center">
+                  <KineticCounter
+                    target={5}
+                    className="display-font block text-base font-extrabold text-[#324782]"
+                    triggerKey="m-apps"
+                  />
+                  <span className="block text-[10px] font-medium text-[#6B6973]">
+                    App &amp; Script
+                  </span>
+                </div>
+              </div>
+            </section>
+          )}
+
           {matchedDirectAssets.length > 0 && activeTab === "township" && (
             <section className="mb-4 rounded-2xl border border-[#F4DCE3] bg-[#FFF8FA] p-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-extrabold text-[#9A2F4E]">
                   Hasil Gambar Item ({matchedDirectAssets.length})
                 </h2>
-                <span className="text-[10px] text-[#6B6973]">Ketuk + untuk pilih</span>
+                <span className="text-[10px] text-[#6B6973]">Ketuk untuk pilih</span>
               </div>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {matchedDirectAssets.map(({ group, item }) => {
@@ -342,7 +434,9 @@ export function App() {
                       type="button"
                       onClick={() => handleToggleAsset(group, item)}
                       className={`flex flex-col items-center rounded-xl border bg-white p-2 text-center ${
-                        selected ? "border-[#D8647D] ring-1 ring-[#D8647D]/30" : "border-[#EFECEF]"
+                        selected
+                          ? "border-[#D8647D] ring-1 ring-[#D8647D]/30"
+                          : "border-[#EFECEF]"
                       }`}
                     >
                       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#FAF9FB]">
@@ -368,9 +462,13 @@ export function App() {
               <section>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-extrabold text-[#1E1D24]">
-                      Galeri Gambar Item
-                    </h2>
+                    <KineticChars
+                      as="h2"
+                      text="Galeri"
+                      italicText="Gambar Item"
+                      className="display-font text-base font-extrabold text-[#1E1D24]"
+                      triggerKey="sec-galeri"
+                    />
                     <p className="text-[11px] text-[#6B6973]">
                       Ketuk kategori untuk buka pop-up detail tiap gambar
                     </p>
@@ -388,7 +486,7 @@ export function App() {
                         key={card.group}
                         type="button"
                         onClick={() =>
-                          openGallery({ label: card.title, group: card.group })
+                          openGallery({ label: card.title, group: card.group, sub: card.sub })
                         }
                         className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left active:scale-[0.98] ${tone.bg} ${tone.border}`}
                       >
@@ -424,75 +522,85 @@ export function App() {
 
               <section>
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-[#1E1D24]">
-                    Daftar Layanan Township
-                  </h2>
+                  <KineticChars
+                    as="h2"
+                    text="Daftar Layanan"
+                    italicText="Township"
+                    className="display-font text-base font-extrabold text-[#1E1D24]"
+                    triggerKey="sec-layanan"
+                  />
                   <span className="tabular-nums text-[11px] text-[#6B6973]">
                     {filteredServices.length} kategori
                   </span>
                 </div>
 
                 <div className="mt-2.5 space-y-2.5">
-                  {filteredServices.map((service) => {
+                  {filteredServices.map((service, idx) => {
                     const tone = PASTEL_STYLES[service.tone];
                     return (
-                      <article
+                      <KineticSequenceItem
                         key={service.id}
-                        className={`rounded-2xl border p-3.5 ${tone.bg} ${tone.border}`}
+                        index={idx}
+                        immediate={idx < 2}
+                        triggerKey={`srv-${service.id}`}
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#ECEAEF] bg-white">
-                            <img
-                              src={service.thumb}
-                              alt={service.title}
-                              loading="lazy"
-                              className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
-                            />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="truncate text-sm font-extrabold text-[#1E1D24]">
-                                {service.title}
-                              </h3>
-                              <button
-                                type="button"
-                                onClick={() => setActiveServiceModal(service)}
-                                className="shrink-0 rounded-full bg-[#D8647D] px-3 py-1 text-[11px] font-semibold text-white active:scale-[0.97]"
-                              >
-                                Order
-                              </button>
+                        <article
+                          className={`rounded-2xl border p-3.5 ${tone.bg} ${tone.border}`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#ECEAEF] bg-white">
+                              <img
+                                src={service.thumb}
+                                alt={service.title}
+                                loading="lazy"
+                                className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
+                              />
                             </div>
 
-                            <ul className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#4A4754]">
-                              {service.items.map((item) => (
-                                <li key={item} className="flex items-start gap-1.5">
-                                  <span
-                                    className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${tone.pillBg}`}
-                                  />
-                                  <span className="leading-snug">{item}</span>
-                                </li>
-                              ))}
-                            </ul>
-
-                            {service.galleries && service.galleries.length > 0 && (
-                              <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                {service.galleries.map((link) => (
-                                  <button
-                                    key={`${link.group}-${link.sub ?? ""}`}
-                                    type="button"
-                                    onClick={() => openGallery(link)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[#E5DFE8] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1D24]"
-                                  >
-                                    <Images className="h-3 w-3 text-[#D8647D]" />
-                                    {link.label}
-                                  </button>
-                                ))}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <h3 className="truncate text-sm font-extrabold text-[#1E1D24]">
+                                  {service.title}
+                                </h3>
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveServiceModal(service)}
+                                  className="shrink-0 rounded-full bg-[#D8647D] px-3 py-1 text-[11px] font-semibold text-white active:scale-[0.97]"
+                                >
+                                  Order
+                                </button>
                               </div>
-                            )}
+
+                              <ul className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#4A4754]">
+                                {service.items.map((item) => (
+                                  <li key={item} className="flex items-start gap-1.5">
+                                    <span
+                                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${tone.pillBg}`}
+                                    />
+                                    <span className="leading-snug">{item}</span>
+                                  </li>
+                                ))}
+                              </ul>
+
+                              {service.galleries && service.galleries.length > 0 && (
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {service.galleries.map((link) => (
+                                    <button
+                                      key={`${link.group}-${link.sub ?? ""}-${link.label}`}
+                                      type="button"
+                                      onClick={() => openGallery(link)}
+                                      className="inline-flex items-center gap-1 rounded-full border border-[#E5DFE8] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1D24] active:scale-[0.97]"
+                                    >
+                                      <Images className="h-3 w-3 text-[#D8647D]" />
+                                      {link.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </article>
+                        </article>
+                      </KineticSequenceItem>
                     );
                   })}
                 </div>
@@ -503,65 +611,78 @@ export function App() {
           {activeTab === "workspace" && (
             <section className="space-y-3">
               <div>
-                <h2 className="text-sm font-extrabold text-[#1E1D24]">
-                  Sewa Aplikasi Pevita Workspace
-                </h2>
-                <p className="text-[11px] text-[#6B6973]">
-                  Pilih durasi sewa sesuai kebutuhanmu.
-                </p>
+                <KineticChars
+                  as="h2"
+                  immediate
+                  text="Sewa Aplikasi"
+                  italicText="Pevita Workspace"
+                  className="display-font text-base font-extrabold text-[#1E1D24]"
+                  triggerKey="tab-ws"
+                />
+                <KineticWordStream
+                  as="p"
+                  immediate
+                  text="Pilih durasi sewa sesuai kebutuhanmu."
+                  className="text-[11px] text-[#6B6973]"
+                  triggerKey="tab-ws-sub"
+                />
               </div>
 
-              {workspaceProducts.map((product) => (
-                <article
+              {workspaceProducts.map((product, idx) => (
+                <KineticSequenceItem
                   key={product.id}
-                  className="flex items-center gap-3 rounded-2xl border border-[#D7EDE2] bg-[#F7FCF9] p-3.5"
+                  index={idx}
+                  immediate
+                  triggerKey={`ws-${product.id}`}
                 >
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#E4F4EC] bg-white p-2">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {product.badge && (
-                        <span className="rounded-full bg-[#E4F4EC] px-2 py-0.5 text-[10px] font-bold text-[#1D6347]">
-                          {product.badge}
-                        </span>
-                      )}
-                      <span className="text-[10px] text-[#6B6973]">
-                        {product.deliveryType}
-                      </span>
+                  <article className="flex items-center gap-3 rounded-2xl border border-[#D7EDE2] bg-[#F7FCF9] p-3.5">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#E4F4EC] bg-white">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                      />
                     </div>
-                    <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
-                      {product.name}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
-                      {product.shortDesc}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="tabular-nums">
-                        <span className="text-sm font-extrabold text-[#1E1D24]">
-                          {formatRupiah(product.price)}
-                        </span>
-                        {product.originalPrice && (
-                          <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
-                            {formatRupiah(product.originalPrice)}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {product.badge && (
+                          <span className="rounded-full bg-[#E4F4EC] px-2 py-0.5 text-[10px] font-bold text-[#1D6347]">
+                            {product.badge}
                           </span>
                         )}
+                        <span className="text-[10px] text-[#6B6973]">
+                          {product.deliveryType}
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveDigitalModal(product)}
-                        className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Pilih Paket
-                      </button>
+                      <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
+                        {product.name}
+                      </h3>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
+                        {product.shortDesc}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="tabular-nums">
+                          <span className="text-sm font-extrabold text-[#1E1D24]">
+                            {formatRupiah(product.price)}
+                          </span>
+                          {product.originalPrice && (
+                            <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
+                              {formatRupiah(product.originalPrice)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDigitalModal(product)}
+                          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Pilih Paket
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </KineticSequenceItem>
               ))}
             </section>
           )}
@@ -569,65 +690,78 @@ export function App() {
           {activeTab === "script" && (
             <section className="space-y-3">
               <div>
-                <h2 className="text-sm font-extrabold text-[#1E1D24]">
-                  Koleksi Script GG
-                </h2>
-                <p className="text-[11px] text-[#6B6973]">
-                  Script terawat beserta panduan penggunaan lengkap.
-                </p>
+                <KineticChars
+                  as="h2"
+                  immediate
+                  text="Koleksi"
+                  italicText="Script GG"
+                  className="display-font text-base font-extrabold text-[#1E1D24]"
+                  triggerKey="tab-sc"
+                />
+                <KineticWordStream
+                  as="p"
+                  immediate
+                  text="Script terawat beserta panduan penggunaan lengkap."
+                  className="text-[11px] text-[#6B6973]"
+                  triggerKey="tab-sc-sub"
+                />
               </div>
 
-              {scriptProducts.map((product) => (
-                <article
+              {scriptProducts.map((product, idx) => (
+                <KineticSequenceItem
                   key={product.id}
-                  className="flex items-center gap-3 rounded-2xl border border-[#DFE3F4] bg-[#F8F9FE] p-3.5"
+                  index={idx}
+                  immediate
+                  triggerKey={`sc-${product.id}`}
                 >
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#EAEFFC] bg-white p-2">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {product.badge && (
-                        <span className="rounded-full bg-[#EAEFFC] px-2 py-0.5 text-[10px] font-bold text-[#324782]">
-                          {product.badge}
-                        </span>
-                      )}
-                      <span className="text-[10px] text-[#6B6973]">
-                        {product.deliveryType}
-                      </span>
+                  <article className="flex items-center gap-3 rounded-2xl border border-[#DFE3F4] bg-[#F8F9FE] p-3.5">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#EAEFFC] bg-white">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                      />
                     </div>
-                    <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
-                      {product.name}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
-                      {product.shortDesc}
-                    </p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="tabular-nums">
-                        <span className="text-sm font-extrabold text-[#1E1D24]">
-                          {formatRupiah(product.price)}
-                        </span>
-                        {product.originalPrice && (
-                          <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
-                            {formatRupiah(product.originalPrice)}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {product.badge && (
+                          <span className="rounded-full bg-[#EAEFFC] px-2 py-0.5 text-[10px] font-bold text-[#324782]">
+                            {product.badge}
                           </span>
                         )}
+                        <span className="text-[10px] text-[#6B6973]">
+                          {product.deliveryType}
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setActiveDigitalModal(product)}
-                        className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Pilih Lisensi
-                      </button>
+                      <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
+                        {product.name}
+                      </h3>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
+                        {product.shortDesc}
+                      </p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <div className="tabular-nums">
+                          <span className="text-sm font-extrabold text-[#1E1D24]">
+                            {formatRupiah(product.price)}
+                          </span>
+                          {product.originalPrice && (
+                            <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
+                              {formatRupiah(product.originalPrice)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveDigitalModal(product)}
+                          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Pilih Lisensi
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </article>
+                  </article>
+                </KineticSequenceItem>
               ))}
             </section>
           )}
