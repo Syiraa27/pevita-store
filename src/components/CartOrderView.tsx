@@ -188,7 +188,7 @@ export function CartOrderView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="px-4 pb-28 pt-3"
+      className="px-4 pb-10 pt-3"
     >
       {/* Top Breadcrumb Row */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
@@ -676,11 +676,11 @@ export function CartOrderView({
         )}
       </div>
 
-      {/* Fixed Editorial Bottom CTA when Cart has items */}
+      {/* Inline Editorial Bottom CTA (in normal flow, never overlaps QRIS or jumps on scroll) */}
       {mode === "cart" && totalLineCount > 0 && (
-        <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[428px] -translate-x-1/2 px-2">
+        <div className="mt-5">
           {checkoutStep === "cart" ? (
-            <div className="ed-pill-nav flex items-center justify-between gap-3 rounded-full p-2 pl-4">
+            <div className="ed-card flex items-center justify-between gap-3 rounded-full p-2 pl-4">
               <div className="min-w-0">
                 <p className="text-[10.5px] text-[var(--ink-muted)]">
                   {fixedPriceTotal > 0
@@ -711,7 +711,7 @@ export function CartOrderView({
             <button
               type="submit"
               form="pevita-checkout-form"
-              className="h-12 w-full rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-xl active:scale-[0.98]"
+              className="h-12 w-full rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98]"
             >
               Buat Invoice &amp; Kirim WA
             </button>

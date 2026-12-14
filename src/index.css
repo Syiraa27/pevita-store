@@ -142,8 +142,8 @@ html[data-theme="dark"] .remotion-scroll-bar {
 .route-frosted-veil {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100dvh;
+  width: 100%;
+  height: 100%;
   z-index: 90;
   display: flex;
   align-items: center;

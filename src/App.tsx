@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  Home,
   Layers,
   LayoutGrid,
   MessageCircle,
@@ -177,9 +176,6 @@ export function App() {
   const [onlyWishlist, setOnlyWishlist] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [activeBottomTab, setActiveBottomTab] = useState<
-    "home" | "digital" | "township"
-  >("home");
 
   const [assets, setAssets] = useState<TownshipAssetMap | null>(null);
   const [loadingAssets, setLoadingAssets] = useState(false);
@@ -736,12 +732,12 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink-body)]">
-        <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-clip">
+      <div className="min-h-svh bg-[var(--bg)] text-[var(--ink-body)]">
+        <div className="mx-auto min-h-svh w-full max-w-[460px] overflow-x-clip">
           <RemotionScrollBar />
 
-          {/* Floating Editorial Pill Header */}
-          <header className="sticky top-0 z-30 px-3 pt-2.5 pb-1">
+          {/* Static Top Editorial Pill Header (stays cleanly at top, never floats/jumps over content) */}
+          <header className="relative z-20 px-3 pt-3 pb-1">
             <div className="ed-pill-nav flex items-center justify-between gap-2 rounded-full px-3 py-1.5">
               <button
                 type="button"
@@ -749,7 +745,6 @@ export function App() {
                   if (activeView) {
                     backToHome();
                   } else {
-                    setActiveBottomTab("home");
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }
                 }}
@@ -815,10 +810,28 @@ export function App() {
                       type: "orders",
                     })
                   }
+                  aria-label="Riwayat Invoice"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
+                >
+                  <ReceiptText className="h-4 w-4" />
+                  {orders.length > 0 && (
+                    <span className="tabular-nums absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[9px] font-bold text-[var(--cobalt-ink)]">
+                      {orders.length}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                      type: "cart",
+                    })
+                  }
                   className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--lime)] px-3 text-xs font-bold text-[var(--lime-ink)] active:scale-95"
                 >
-                  <ReceiptText className="h-3.5 w-3.5" />
-                  <span>{orders.length > 0 ? orders.length : "Invoice"}</span>
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  <span>{cartTotalCount}</span>
                 </button>
               </div>
             </div>
@@ -1059,7 +1072,7 @@ export function App() {
             />
           ) : (
             <>
-              <main className="px-4 pb-28 pt-3">
+              <main className="px-4 pb-10 pt-3">
                 {/* Storefront Hero with Blueprint + Plexus Atmosphere */}
                 <section
                   ref={heroRef}
@@ -1138,6 +1151,48 @@ export function App() {
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}
+                  </div>
+
+                  {/* Quick Jump Chips (Inline Flow, zero fixed overlay jumping) */}
+                  <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        digitalRef.current?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        })
+                      }
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--ink)] active:scale-95"
+                    >
+                      <Layers className="h-3.5 w-3.5 text-[var(--cobalt)]" />
+                      <span>Sewa &amp; Script ({WORKSPACE_AND_SCRIPT_PRODUCTS.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        catalogRef.current?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        })
+                      }
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--ink)] active:scale-95"
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5 text-[var(--cobalt)]" />
+                      <span>Township ({TOWNSHIP_SERVICES.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                          type: "cart",
+                        })
+                      }
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[var(--lime)] px-3 text-[11px] font-bold text-[var(--lime-ink)] active:scale-95"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      <span>Keranjang ({cartTotalCount})</span>
+                    </button>
                   </div>
 
                   {matchedDirectAssets.length > 0 && (
@@ -1660,88 +1715,6 @@ export function App() {
                   </div>
                 </footer>
               </main>
-
-              {/* Floating Pill Mobile Dock */}
-              <div className="fixed bottom-3 left-1/2 z-30 w-full max-w-[436px] -translate-x-1/2 px-2 pb-[env(safe-area-inset-bottom)]">
-                <nav
-                  aria-label="Navigasi bawah"
-                  className="ed-pill-nav grid grid-cols-4 rounded-full px-1 py-1.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveBottomTab("home");
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1 text-[10px] font-bold ${
-                      activeBottomTab === "home"
-                        ? "text-[var(--cobalt)]"
-                        : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    <Home className="h-4 w-4" />
-                    <span>Beranda</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveBottomTab("digital");
-                      digitalRef.current?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1 text-[10px] font-bold ${
-                      activeBottomTab === "digital"
-                        ? "text-[var(--cobalt)]"
-                        : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    <Layers className="h-4 w-4" />
-                    <span>Sewa &amp; Script</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveBottomTab("township");
-                      catalogRef.current?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }}
-                    className={`flex flex-col items-center justify-center gap-0.5 rounded-full py-1 text-[10px] font-bold ${
-                      activeBottomTab === "township"
-                        ? "text-[var(--cobalt)]"
-                        : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    <LayoutGrid className="h-4 w-4" />
-                    <span>Township</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigateWithVeil("Keranjang Belanja", "#keranjang", {
-                        type: "cart",
-                      })
-                    }
-                    className="relative flex flex-col items-center justify-center gap-0.5 rounded-full py-1 text-[10px] font-bold text-[var(--ink)]"
-                  >
-                    <span className="relative">
-                      <ShoppingBag className="h-4 w-4" />
-                      {cartTotalCount > 0 && (
-                        <span className="tabular-nums absolute -right-2.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--lime)] px-1 text-[9px] font-extrabold text-[var(--lime-ink)]">
-                          {cartTotalCount}
-                        </span>
-                      )}
-                    </span>
-                    <span>Keranjang</span>
-                  </button>
-                </nav>
-              </div>
             </>
           )}
         </div>

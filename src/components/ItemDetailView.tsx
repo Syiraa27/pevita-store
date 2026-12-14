@@ -106,7 +106,7 @@ export function ItemDetailView({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -20 }}
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-      className="px-4 pb-28 pt-3"
+      className="px-4 pb-10 pt-3"
     >
       {/* Breadcrumb + Back */}
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">

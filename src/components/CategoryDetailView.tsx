@@ -207,7 +207,7 @@ export function CategoryDetailView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="px-4 pb-28 pt-3"
+      className="px-4 pb-10 pt-3"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
@@ -650,13 +650,13 @@ export function CategoryDetailView({
         </div>
       )}
 
-      {/* Bottom Floating Cart Pill */}
+      {/* Inline Bottom Cart Bar */}
       {cartTotalCount > 0 && (
-        <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[428px] -translate-x-1/2 px-2">
+        <div className="mt-6">
           <button
             type="button"
             onClick={onOpenCart}
-            className="flex w-full items-center justify-between gap-3 rounded-full bg-[var(--midnight)] px-4 py-3 text-[var(--midnight-ink)] shadow-xl active:scale-[0.98] transition-transform"
+            className="flex w-full items-center justify-between gap-3 rounded-full bg-[var(--midnight)] px-4 py-3 text-[var(--midnight-ink)] shadow-lg active:scale-[0.98] transition-transform"
           >
             <span className="inline-flex items-center gap-2 text-xs font-bold">
               <ShoppingBag className="h-4 w-4 text-[var(--lime)]" />
