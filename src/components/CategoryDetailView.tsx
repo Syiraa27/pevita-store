@@ -4,11 +4,9 @@ import {
   ArrowRight,
   Check,
   CheckCheck,
-  Minus,
   Plus,
   Search,
   ShoppingBag,
-  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +18,11 @@ import type {
   TownshipAssetMap,
   TownshipServiceCategory,
 } from "../types/store";
+import {
+  KineticChars,
+  KineticSequenceItem,
+  KineticWordStream,
+} from "./KineticText";
 
 interface CategoryDetailViewProps {
   service: TownshipServiceCategory | null;
@@ -54,22 +57,19 @@ interface CategoryDetailViewProps {
   ) => void;
   onRemoveDraftById: (id: string) => void;
   onToggleAllServiceItems: (service: TownshipServiceCategory) => void;
+  onOpenAssetPage: (
+    group: AssetGroupId,
+    item: AssetItem,
+    categoryTitle: string,
+  ) => void;
+  onOpenServiceOptionPage: (
+    service: TownshipServiceCategory,
+    optionLabel: string,
+  ) => void;
   onOpenCart: () => void;
 }
 
 const BATCH_SIZE = 60;
-const QTY_PRESETS = [1, 5, 10, 100, 500, 1000] as const;
-
-type FocusTarget =
-  | {
-      kind: "asset";
-      group: AssetGroupId;
-      item: AssetItem;
-    }
-  | {
-      kind: "serviceOption";
-      label: string;
-    };
 
 export function CategoryDetailView({
   service,
@@ -88,6 +88,8 @@ export function CategoryDetailView({
   onSaveServiceItemQty,
   onRemoveDraftById,
   onToggleAllServiceItems,
+  onOpenAssetPage,
+  onOpenServiceOptionPage,
   onOpenCart,
 }: CategoryDetailViewProps) {
   const galleries = service?.galleries ?? [];
@@ -107,14 +109,11 @@ export function CategoryDetailView({
   );
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(BATCH_SIZE);
-  const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
-  const [qtyInput, setQtyInput] = useState(1);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
     setQuery("");
     setLimit(BATCH_SIZE);
-    setFocusTarget(null);
     if (directGalleryGroup) {
       setViewMode("gallery");
       setActiveGroup(directGalleryGroup);
@@ -200,58 +199,17 @@ export function CategoryDetailView({
         .length
     : 0;
 
-  const openAssetFocus = (item: AssetItem) => {
-    const existing = selectedMap.get(item.p);
-    setQtyInput(existing ? existing.quantity : 1);
-    setFocusTarget({ kind: "asset", group: activeGroup, item });
-  };
-
-  const openServiceFocus = (label: string) => {
-    if (!service) return;
-    const existing = draftQtyById.get(`ts-${service.id}-${label}`);
-    setQtyInput(existing ? existing.quantity : 1);
-    setFocusTarget({ kind: "serviceOption", label });
-  };
-
-  const handleSaveFocus = () => {
-    if (!focusTarget) return;
-    const finalQty = Math.max(1, qtyInput);
-    if (focusTarget.kind === "asset") {
-      onSaveAssetQty(focusTarget.group, focusTarget.item, finalQty);
-    } else if (service) {
-      onSaveServiceItemQty(service, focusTarget.label, finalQty);
-    }
-    setFocusTarget(null);
-  };
-
-  const handleRemoveFocus = () => {
-    if (!focusTarget) return;
-    if (focusTarget.kind === "asset") {
-      onRemoveAsset(focusTarget.item.p);
-    } else if (service) {
-      onRemoveDraftById(`ts-${service.id}-${focusTarget.label}`);
-    }
-    setFocusTarget(null);
-  };
-
   const pageHeading = service?.title ?? directGalleryLabel ?? activeTitle;
-  const focusIsSaved =
-    focusTarget?.kind === "asset"
-      ? selectedMap.has(focusTarget.item.p)
-      : focusTarget?.kind === "serviceOption" && service
-        ? draftQtyById.has(`ts-${service.id}-${focusTarget.label}`)
-        : false;
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={{ duration: 0.2 }}
       className="px-4 pb-28 pt-3"
     >
-      {/* Top Editorial Breadcrumb Row (mirrors ProjectDetailView cs-top-row) */}
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
           ( Katalog ·{" "}
           {viewMode === "gallery"
@@ -269,17 +227,28 @@ export function CategoryDetailView({
         </button>
       </div>
 
-      {/* Editorial Heading */}
+      {/* Editorial Heading with Gradual Reveal */}
       <div className="mt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="display-font text-[26px] font-extrabold leading-[1.08] tracking-tight text-[var(--ink)]">
-              {pageHeading}
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-              Ketuk item untuk atur jumlah (1 sampai 1.000 / custom) atau pakai tombol
-              Tandai Semua.
-            </p>
+            <KineticChars
+              as="h1"
+              immediate
+              delay={0.06}
+              stagger={0.07}
+              text={pageHeading}
+              className="display-font text-[26px] font-extrabold leading-[1.08] tracking-tight text-[var(--ink)]"
+              triggerKey={`cat-head-${pageHeading}`}
+            />
+            <KineticWordStream
+              as="p"
+              immediate
+              delay={0.18}
+              stagger={0.036}
+              className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]"
+              text="Ketuk item untuk pindah ke halaman detail & atur jumlah (1 sampai 1.000 / custom), atau pakai Tandai Semua."
+              triggerKey={`cat-sub-${pageHeading}`}
+            />
           </div>
           {service?.thumb && (
             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]">
@@ -293,7 +262,7 @@ export function CategoryDetailView({
         </div>
       </div>
 
-      {/* Mode & Related Gallery Switcher */}
+      {/* Sliding layoutId Tab Switcher */}
       {(galleries.length > 0 || (service && galleries.length > 0)) && (
         <div className="mt-4 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {galleries.map((g) => {
@@ -313,13 +282,21 @@ export function CategoryDetailView({
                   setLimit(BATCH_SIZE);
                   setQuery("");
                 }}
-                className={`h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                    : "border-[var(--border)] bg-[var(--bg-card)] text-[var(--ink-body)]"
+                className={`relative h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold ${
+                  active ? "text-[var(--bg)]" : "text-[var(--ink-body)]"
                 }`}
               >
-                {g.label}
+                {active && (
+                  <motion.span
+                    layoutId="categoryGalPillBg"
+                    className="absolute inset-0 rounded-full bg-[var(--ink)]"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                {!active && (
+                  <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
+                )}
+                <span className="relative z-10">{g.label}</span>
               </button>
             );
           })}
@@ -331,19 +308,30 @@ export function CategoryDetailView({
                 setViewMode("options");
                 setQuery("");
               }}
-              className={`h-9 shrink-0 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+              className={`relative h-9 shrink-0 rounded-full px-3.5 text-xs font-semibold ${
                 viewMode === "options"
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--bg)]"
-                  : "border-[var(--border)] bg-[var(--bg-card)] text-[var(--ink-body)]"
+                  ? "text-[var(--bg)]"
+                  : "text-[var(--ink-body)]"
               }`}
             >
-              Daftar Paket ({serviceItems.length})
+              {viewMode === "options" ? (
+                <motion.span
+                  layoutId="categoryGalPillBg"
+                  className="absolute inset-0 rounded-full bg-[var(--ink)]"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                />
+              ) : (
+                <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
+              )}
+              <span className="relative z-10">
+                Daftar Paket ({serviceItems.length})
+              </span>
             </button>
           )}
         </div>
       )}
 
-      {/* Search + Tandai Semua Toolbar */}
+      {/* Search + Tandai Semua */}
       <div className="mt-3 space-y-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
@@ -385,20 +373,26 @@ export function CategoryDetailView({
                     setActiveSub(sub);
                     setLimit(BATCH_SIZE);
                   }}
-                  className={`h-8 shrink-0 rounded-full px-3 text-[11px] font-semibold transition-colors ${
-                    active
-                      ? "bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
-                      : "bg-[var(--bg-muted)] text-[var(--ink-body)]"
+                  className={`relative h-8 shrink-0 rounded-full px-3 text-[11px] font-semibold ${
+                    active ? "text-[var(--cobalt-ink)]" : "text-[var(--ink-body)]"
                   }`}
                 >
-                  {sub}
+                  {active ? (
+                    <motion.span
+                      layoutId="categorySubPillBg"
+                      className="absolute inset-0 rounded-full bg-[var(--cobalt)]"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  ) : (
+                    <span className="absolute inset-0 rounded-full bg-[var(--bg-muted)]" />
+                  )}
+                  <span className="relative z-10">{sub}</span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* Tandai Semua Action Bar */}
         {viewMode === "gallery" && !loadingAssets && filteredItems.length > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
             <span className="tabular-nums text-[11.5px] font-semibold text-[var(--ink-muted)]">
@@ -459,7 +453,7 @@ export function CategoryDetailView({
         )}
       </div>
 
-      {/* Main Content Grid */}
+      {/* Main Grid with Scroll Fade Reveal */}
       {viewMode === "gallery" ? (
         <div className="mt-4">
           {loadingAssets || !groupData ? (
@@ -483,47 +477,73 @@ export function CategoryDetailView({
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2.5">
-                {visibleItems.map((item) => {
+                {visibleItems.map((item, idx) => {
                   const selected = selectedMap.get(item.p);
                   const marked = Boolean(selected) || isAllGallerySelected;
                   return (
-                    <button
+                    <KineticSequenceItem
                       key={item.p}
-                      type="button"
-                      onClick={() => openAssetFocus(item)}
-                      className={`ed-card relative flex flex-col rounded-2xl p-1.5 text-left transition-transform active:scale-[0.97] ${
-                        marked ? "ring-2 ring-[var(--cobalt)]" : ""
-                      }`}
+                      index={idx % 6}
+                      immediate={idx < 9}
+                      triggerKey={`gal-${item.p}`}
                     >
-                      <span
-                        className={`tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
-                          marked
-                            ? "bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
-                            : "bg-[var(--bg-card)]/90 border border-[var(--border)] text-[var(--ink-muted)]"
+                      <div
+                        className={`ed-card relative flex h-full flex-col rounded-2xl p-1.5 transition-transform active:scale-[0.97] ${
+                          marked ? "ring-2 ring-[var(--cobalt)]" : ""
                         }`}
                       >
-                        {selected ? (
-                          `×${selected.quantity.toLocaleString("id-ID")}`
-                        ) : isAllGallerySelected ? (
-                          <Check className="h-3 w-3" />
-                        ) : (
-                          <Plus className="h-3 w-3" />
-                        )}
-                      </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (selected) {
+                              onRemoveAsset(item.p);
+                            } else {
+                              onSaveAssetQty(activeGroup, item, 1);
+                            }
+                          }}
+                          aria-label={
+                            selected
+                              ? `Hapus cepat ${item.n}`
+                              : `Tandai cepat ${item.n}`
+                          }
+                          className={`tabular-nums absolute right-2 top-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                            marked
+                              ? "bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
+                              : "border border-[var(--border)] bg-[var(--bg-card)]/90 text-[var(--ink-muted)]"
+                          }`}
+                        >
+                          {selected ? (
+                            `×${selected.quantity.toLocaleString("id-ID")}`
+                          ) : isAllGallerySelected ? (
+                            <Check className="h-3 w-3" />
+                          ) : (
+                            <Plus className="h-3 w-3" />
+                          )}
+                        </button>
 
-                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]">
-                        <img
-                          src={item.p}
-                          alt={item.n}
-                          loading="lazy"
-                          className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain"
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenAssetPage(activeGroup, item, activeTitle)
+                          }
+                          className="flex flex-1 flex-col text-left"
+                        >
+                          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]">
+                            <img
+                              src={item.p}
+                              alt={item.n}
+                              loading="lazy"
+                              className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain"
+                            />
+                          </div>
+
+                          <span className="mt-1.5 line-clamp-2 min-h-[28px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
+                            {item.n}
+                          </span>
+                        </button>
                       </div>
-
-                      <span className="mt-1.5 line-clamp-2 min-h-[28px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
-                        {item.n}
-                      </span>
-                    </button>
+                    </KineticSequenceItem>
                   );
                 })}
               </div>
@@ -548,80 +568,90 @@ export function CategoryDetailView({
         </div>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          {filteredServiceItems.map((label) => {
+          {filteredServiceItems.map((label, idx) => {
             const saved = service
               ? draftQtyById.get(`ts-${service.id}-${label}`)
               : undefined;
             return (
-              <div
+              <KineticSequenceItem
                 key={label}
-                className={`ed-card flex flex-col justify-between rounded-2xl p-3 ${
-                  saved ? "ring-2 ring-[var(--cobalt)]" : ""
-                }`}
+                index={idx % 6}
+                immediate={idx < 6}
+                triggerKey={`opt-${label}`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openServiceFocus(label)}
-                    className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]"
-                    aria-label={`Atur qty ${label}`}
-                  >
-                    {service?.thumb && (
-                      <img
-                        src={service.thumb}
-                        alt={label}
-                        className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
-                      />
-                    )}
-                  </button>
+                <div
+                  className={`ed-card flex h-full flex-col justify-between rounded-2xl p-3 ${
+                    saved ? "ring-2 ring-[var(--cobalt)]" : ""
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        service && onOpenServiceOptionPage(service, label)
+                      }
+                      className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]"
+                      aria-label={`Buka detail ${label}`}
+                    >
+                      {service?.thumb && (
+                        <img
+                          src={service.thumb}
+                          alt={label}
+                          className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
+                        />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!service) return;
+                        if (saved) {
+                          onRemoveDraftById(saved.id);
+                        } else {
+                          onSaveServiceItemQty(service, label, 1);
+                        }
+                      }}
+                      aria-label={saved ? `Hapus ${label}` : `Tandai ${label}`}
+                      className={`flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 text-[10px] font-bold transition-colors ${
+                        saved
+                          ? "border-[var(--cobalt)] bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
+                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {saved ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!service) return;
-                      if (saved) {
-                        onRemoveDraftById(saved.id);
-                      } else {
-                        onSaveServiceItemQty(service, label, 1);
-                      }
-                    }}
-                    aria-label={saved ? `Hapus ${label}` : `Tandai ${label}`}
-                    className={`flex h-7 min-w-7 items-center justify-center rounded-full border px-1.5 text-[10px] font-bold transition-colors ${
-                      saved
-                        ? "border-[var(--cobalt)] bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)]"
-                    }`}
+                    onClick={() =>
+                      service && onOpenServiceOptionPage(service, label)
+                    }
+                    className="mt-2.5 text-left"
                   >
-                    {saved ? (
-                      <Check className="h-3.5 w-3.5" />
-                    ) : (
-                      <Plus className="h-3.5 w-3.5" />
-                    )}
+                    <span className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--ink)]">
+                      {label}
+                    </span>
+                    <span className="mt-1 inline-block text-[11px] font-semibold text-[var(--cobalt)]">
+                      {saved
+                        ? `Qty: ${saved.quantity.toLocaleString("id-ID")} · Buka detail`
+                        : "Ketuk pilih qty"}
+                    </span>
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => openServiceFocus(label)}
-                  className="mt-2.5 text-left"
-                >
-                  <span className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--ink)]">
-                    {label}
-                  </span>
-                  <span className="mt-1 inline-block text-[11px] font-semibold text-[var(--cobalt)]">
-                    {saved
-                      ? `Qty: ${saved.quantity.toLocaleString("id-ID")} · Ketuk ubah`
-                      : "Ketuk atur qty"}
-                  </span>
-                </button>
-              </div>
+              </KineticSequenceItem>
             );
           })}
         </div>
       )}
 
-      {/* Floating Editorial Cart Pill Bar */}
-      {cartTotalCount > 0 && !focusTarget && (
+      {/* Bottom Floating Cart Pill */}
+      {cartTotalCount > 0 && (
         <div className="fixed bottom-4 left-1/2 z-30 w-full max-w-[428px] -translate-x-1/2 px-2">
           <button
             type="button"
@@ -637,149 +667,6 @@ export function CategoryDetailView({
               <ArrowRight className="h-3 w-3" />
             </span>
           </button>
-        </div>
-      )}
-
-      {/* Frosted-Blur Item Quantity Focused Overlay (1, 5, 10, 100, 500, 1000 + Custom) */}
-      {focusTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(27,32,52,0.45)] p-3 backdrop-blur-md"
-          onClick={() => setFocusTarget(null)}
-        >
-          <motion.div
-            initial={{ y: 24, opacity: 0.9 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 360, damping: 30 }}
-            className="ed-card w-full max-w-[440px] rounded-3xl p-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <span className="inline-block rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--lime-ink)]">
-                  {focusTarget.kind === "asset"
-                    ? focusTarget.item.s === "Semua"
-                      ? activeTitle
-                      : focusTarget.item.s
-                    : pageHeading}
-                </span>
-                <h3 className="display-font mt-1.5 text-base font-extrabold text-[var(--ink)]">
-                  {focusTarget.kind === "asset"
-                    ? focusTarget.item.n
-                    : focusTarget.label}
-                </h3>
-                {focusTarget.kind === "asset" && (
-                  <p className="mono-font mt-0.5 text-[10.5px] text-[var(--ink-muted)]">
-                    Kode: {focusTarget.item.c}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setFocusTarget(null)}
-                aria-label="Tutup detail"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="relative mt-3 h-40 w-full overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]">
-              <img
-                src={
-                  focusTarget.kind === "asset"
-                    ? focusTarget.item.p
-                    : (service?.thumb ?? "")
-                }
-                alt={
-                  focusTarget.kind === "asset"
-                    ? focusTarget.item.n
-                    : focusTarget.label
-                }
-                className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain"
-              />
-            </div>
-
-            <div className="mt-3.5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--ink)]">
-                  Jumlah Custom (Qty)
-                </span>
-                <div className="flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setQtyInput((q) => Math.max(1, q - 1))}
-                    aria-label="Kurangi jumlah"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
-                  >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    value={qtyInput}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      setQtyInput(Number.isFinite(val) && val > 0 ? val : 1);
-                    }}
-                    className="tabular-nums w-20 bg-transparent text-center text-xs font-extrabold text-[var(--ink)] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setQtyInput((q) => q + 1)}
-                    aria-label="Tambah jumlah"
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {QTY_PRESETS.map((presetQty) => {
-                  const active = qtyInput === presetQty;
-                  return (
-                    <button
-                      key={presetQty}
-                      type="button"
-                      onClick={() => setQtyInput(presetQty)}
-                      className={`tabular-nums h-9 rounded-full border text-xs font-semibold transition-colors ${
-                        active
-                          ? "border-[var(--cobalt)] bg-[var(--lime)] text-[var(--lime-ink)]"
-                          : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-body)]"
-                      }`}
-                    >
-                      {presetQty.toLocaleString("id-ID")}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center gap-2">
-              {focusIsSaved && (
-                <button
-                  type="button"
-                  onClick={handleRemoveFocus}
-                  aria-label="Hapus item"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-300 bg-red-50 text-red-600"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleSaveFocus}
-                className="h-11 flex-1 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-[0.98]"
-              >
-                {focusIsSaved
-                  ? `Perbarui (×${qtyInput.toLocaleString("id-ID")})`
-                  : `+ Masuk Keranjang (×${qtyInput.toLocaleString("id-ID")})`}
-              </button>
-            </div>
-          </motion.div>
         </div>
       )}
     </motion.div>

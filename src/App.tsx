@@ -17,16 +17,20 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { AmbientPlexus } from "./components/AmbientMotion";
 import { CartOrderView } from "./components/CartOrderView";
 import { CategoryDetailView } from "./components/CategoryDetailView";
 import { DigitalProductView } from "./components/DigitalProductView";
+import { ItemDetailView, type ItemDetailTarget } from "./components/ItemDetailView";
 import {
+  BlueprintBackdrop,
   KineticChars,
   KineticMediaReveal,
   KineticSequenceItem,
   KineticTypewriter,
   KineticWordStream,
   RemotionScrollBar,
+  TiltCard,
 } from "./components/KineticText";
 import { STORE_CONFIG } from "./config/store";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "./data/products";
@@ -49,6 +53,19 @@ type ActiveView =
   | null
   | { type: "category"; id: string }
   | { type: "gallery"; group: AssetGroupId; label: string; sub?: string }
+  | {
+      type: "item";
+      kind: "asset";
+      group: AssetGroupId;
+      itemPath: string;
+      categoryTitle: string;
+    }
+  | {
+      type: "item";
+      kind: "serviceOption";
+      serviceId: string;
+      optionLabel: string;
+    }
   | { type: "digital"; id: string }
   | { type: "cart" }
   | { type: "orders" };
@@ -97,6 +114,25 @@ function getViewFromHash(): ActiveView {
       label: decodeURIComponent(mGal[2] || mGal[1]),
     };
   }
+  const mItemAsset = hash.match(/^#item\/asset\/([a-z_]+)\/([^/]+)\/(.+)$/);
+  if (mItemAsset) {
+    return {
+      type: "item",
+      kind: "asset",
+      group: mItemAsset[1] as AssetGroupId,
+      categoryTitle: decodeURIComponent(mItemAsset[2]),
+      itemPath: decodeURIComponent(mItemAsset[3]),
+    };
+  }
+  const mItemOpt = hash.match(/^#item\/opt\/([a-z0-9-]+)\/(.+)$/);
+  if (mItemOpt && TOWNSHIP_SERVICES.some((s) => s.id === mItemOpt[1])) {
+    return {
+      type: "item",
+      kind: "serviceOption",
+      serviceId: mItemOpt[1],
+      optionLabel: decodeURIComponent(mItemOpt[2]),
+    };
+  }
   const mDig = hash.match(/^#produk\/([a-z0-9-]+)$/);
   if (mDig && WORKSPACE_AND_SCRIPT_PRODUCTS.some((p) => p.id === mDig[1])) {
     return { type: "digital", id: mDig[1] };
@@ -131,6 +167,7 @@ export function App() {
   });
 
   const [activeView, setActiveView] = useState<ActiveView>(() => getViewFromHash());
+  const [lastCategoryView, setLastCategoryView] = useState<ActiveView>(null);
   const [routeOverlay, setRouteOverlay] = useState<{
     tick: number;
     label: string;
@@ -147,6 +184,7 @@ export function App() {
   const [assets, setAssets] = useState<TownshipAssetMap | null>(null);
   const [loadingAssets, setLoadingAssets] = useState(false);
 
+  const heroRef = useRef<HTMLElement | null>(null);
   const digitalRef = useRef<HTMLElement | null>(null);
   const catalogRef = useRef<HTMLElement | null>(null);
   const routeSwapTimerRef = useRef<number | null>(null);
@@ -221,6 +259,12 @@ export function App() {
       window.removeEventListener("popstate", syncHash);
     };
   }, []);
+
+  useEffect(() => {
+    if (activeView?.type === "category" || activeView?.type === "gallery") {
+      setLastCategoryView(activeView);
+    }
+  }, [activeView]);
 
   useEffect(() => {
     return () => {
@@ -341,6 +385,27 @@ export function App() {
     },
     [runFrostedTransition],
   );
+
+  const backFromItemDetail = useCallback(() => {
+    if (lastCategoryView?.type === "category") {
+      const svc = TOWNSHIP_SERVICES.find((s) => s.id === lastCategoryView.id);
+      navigateWithVeil(
+        svc?.title ?? "Kategori",
+        `#kategori/${lastCategoryView.id}`,
+        lastCategoryView,
+      );
+      return;
+    }
+    if (lastCategoryView?.type === "gallery") {
+      navigateWithVeil(
+        lastCategoryView.label,
+        `#galeri/${lastCategoryView.group}/${encodeURIComponent(lastCategoryView.label)}`,
+        lastCategoryView,
+      );
+      return;
+    }
+    backToHome("township");
+  }, [lastCategoryView, navigateWithVeil, backToHome]);
 
   const handleToggleTheme = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -621,13 +686,61 @@ export function App() {
       ? WORKSPACE_AND_SCRIPT_PRODUCTS.find((p) => p.id === activeView.id) ?? null
       : null;
 
+  // Build resolved ItemDetailTarget for full-page #item/... route
+  let resolvedItemTarget: ItemDetailTarget | null = null;
+  let resolvedInitialQty = 1;
+  let resolvedInCart = false;
+  let relatedAssetsForItem: AssetItem[] = [];
+  let relatedOptionsForItem: string[] = [];
+
+  if (activeView?.type === "item") {
+    if (activeView.kind === "asset") {
+      const foundItem = assets?.[activeView.group]?.items.find(
+        (i) => i.p === activeView.itemPath,
+      );
+      if (foundItem) {
+        resolvedItemTarget = {
+          kind: "asset",
+          group: activeView.group,
+          item: foundItem,
+          categoryTitle: activeView.categoryTitle,
+        };
+        const existing = selectedEntryByPath.get(foundItem.p);
+        resolvedInCart = Boolean(existing);
+        resolvedInitialQty = existing?.quantity ?? 1;
+        relatedAssetsForItem = (assets?.[activeView.group]?.items ?? [])
+          .filter((i) => i.p !== foundItem.p)
+          .slice(0, 6);
+      }
+    } else {
+      const foundSvc = TOWNSHIP_SERVICES.find(
+        (s) => s.id === activeView.serviceId,
+      );
+      if (foundSvc) {
+        resolvedItemTarget = {
+          kind: "serviceOption",
+          categoryTitle: foundSvc.title,
+          service: foundSvc,
+          optionLabel: activeView.optionLabel,
+        };
+        const draftId = `ts-${foundSvc.id}-${activeView.optionLabel}`;
+        const existing = draftItems.find((d) => d.id === draftId);
+        resolvedInCart = Boolean(existing);
+        resolvedInitialQty = existing?.quantity ?? 1;
+        relatedOptionsForItem = foundSvc.items
+          .filter((o) => o !== activeView.optionLabel)
+          .slice(0, 6);
+      }
+    }
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink-body)]">
         <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-clip">
           <RemotionScrollBar />
 
-          {/* Floating Editorial Pill Header (inspired by Project Portofolio Navbar) */}
+          {/* Floating Editorial Pill Header */}
           <header className="sticky top-0 z-30 px-3 pt-2.5 pb-1">
             <div className="ed-pill-nav flex items-center justify-between gap-2 rounded-full px-3 py-1.5">
               <button
@@ -640,7 +753,7 @@ export function App() {
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }
                 }}
-                className="flex min-w-0 items-center gap-2 text-left pl-1"
+                className="flex min-w-0 items-center gap-2 pl-1 text-left"
               >
                 <span className="display-font text-base font-extrabold tracking-tight text-[var(--ink)]">
                   pevita
@@ -711,8 +824,104 @@ export function App() {
             </div>
           </header>
 
-          {/* Page Content Switcher */}
-          {activeView?.type === "category" && activeCategoryService ? (
+          {/* Hash-Routed Pages */}
+          {activeView?.type === "item" && resolvedItemTarget ? (
+            <ItemDetailView
+              target={resolvedItemTarget}
+              initialQuantity={resolvedInitialQty}
+              isAlreadyInCart={resolvedInCart}
+              relatedAssets={relatedAssetsForItem}
+              relatedOptions={relatedOptionsForItem}
+              onBack={backFromItemDetail}
+              onSave={(qty) => {
+                if (
+                  resolvedItemTarget?.kind === "asset" &&
+                  resolvedItemTarget.group &&
+                  resolvedItemTarget.item
+                ) {
+                  handleSaveAssetQty(
+                    resolvedItemTarget.group,
+                    resolvedItemTarget.item,
+                    qty,
+                  );
+                } else if (
+                  resolvedItemTarget?.kind === "serviceOption" &&
+                  resolvedItemTarget.service &&
+                  resolvedItemTarget.optionLabel
+                ) {
+                  handleSaveServiceItemQty(
+                    resolvedItemTarget.service,
+                    resolvedItemTarget.optionLabel,
+                    qty,
+                  );
+                }
+              }}
+              onRemove={() => {
+                if (
+                  resolvedItemTarget?.kind === "asset" &&
+                  resolvedItemTarget.item
+                ) {
+                  handleRemoveAsset(resolvedItemTarget.item.p);
+                } else if (
+                  resolvedItemTarget?.kind === "serviceOption" &&
+                  resolvedItemTarget.service &&
+                  resolvedItemTarget.optionLabel
+                ) {
+                  const id = `ts-${resolvedItemTarget.service.id}-${resolvedItemTarget.optionLabel}`;
+                  setDraftItems((prev) => prev.filter((item) => item.id !== id));
+                }
+              }}
+              onSelectRelatedAsset={(rel) => {
+                if (!resolvedItemTarget?.group) return;
+                navigateWithVeil(
+                  rel.n,
+                  `#item/asset/${resolvedItemTarget.group}/${encodeURIComponent(resolvedItemTarget.categoryTitle)}/${encodeURIComponent(rel.p)}`,
+                  {
+                    type: "item",
+                    kind: "asset",
+                    group: resolvedItemTarget.group,
+                    categoryTitle: resolvedItemTarget.categoryTitle,
+                    itemPath: rel.p,
+                  },
+                );
+              }}
+              onSelectRelatedOption={(opt) => {
+                if (!resolvedItemTarget?.service) return;
+                navigateWithVeil(
+                  opt,
+                  `#item/opt/${resolvedItemTarget.service.id}/${encodeURIComponent(opt)}`,
+                  {
+                    type: "item",
+                    kind: "serviceOption",
+                    serviceId: resolvedItemTarget.service.id,
+                    optionLabel: opt,
+                  },
+                );
+              }}
+              onOpenCart={() =>
+                navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                  type: "cart",
+                })
+              }
+            />
+          ) : activeView?.type === "item" && !resolvedItemTarget ? (
+            <div className="px-4 py-12 text-center">
+              <div className="ed-card rounded-3xl p-8">
+                <p className="display-font text-sm font-bold text-[var(--ink)]">
+                  {loadingAssets ? "Memuat detail item..." : "Item tidak ditemukan"}
+                </p>
+                {!loadingAssets && (
+                  <button
+                    type="button"
+                    onClick={backFromItemDetail}
+                    className="mt-4 h-10 rounded-full bg-[var(--cobalt)] px-5 text-xs font-bold text-[var(--cobalt-ink)]"
+                  >
+                    Kembali
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : activeView?.type === "category" && activeCategoryService ? (
             <CategoryDetailView
               service={activeCategoryService}
               assets={assets}
@@ -729,6 +938,31 @@ export function App() {
                 setDraftItems((prev) => prev.filter((item) => item.id !== id))
               }
               onToggleAllServiceItems={handleToggleAllServiceItems}
+              onOpenAssetPage={(group, item, categoryTitle) =>
+                navigateWithVeil(
+                  item.n,
+                  `#item/asset/${group}/${encodeURIComponent(categoryTitle)}/${encodeURIComponent(item.p)}`,
+                  {
+                    type: "item",
+                    kind: "asset",
+                    group,
+                    categoryTitle,
+                    itemPath: item.p,
+                  },
+                )
+              }
+              onOpenServiceOptionPage={(svc, optionLabel) =>
+                navigateWithVeil(
+                  optionLabel,
+                  `#item/opt/${svc.id}/${encodeURIComponent(optionLabel)}`,
+                  {
+                    type: "item",
+                    kind: "serviceOption",
+                    serviceId: svc.id,
+                    optionLabel,
+                  },
+                )
+              }
               onOpenCart={() =>
                 navigateWithVeil("Keranjang Belanja", "#keranjang", {
                   type: "cart",
@@ -755,6 +989,31 @@ export function App() {
                 setDraftItems((prev) => prev.filter((item) => item.id !== id))
               }
               onToggleAllServiceItems={handleToggleAllServiceItems}
+              onOpenAssetPage={(group, item, categoryTitle) =>
+                navigateWithVeil(
+                  item.n,
+                  `#item/asset/${group}/${encodeURIComponent(categoryTitle)}/${encodeURIComponent(item.p)}`,
+                  {
+                    type: "item",
+                    kind: "asset",
+                    group,
+                    categoryTitle,
+                    itemPath: item.p,
+                  },
+                )
+              }
+              onOpenServiceOptionPage={(svc, optionLabel) =>
+                navigateWithVeil(
+                  optionLabel,
+                  `#item/opt/${svc.id}/${encodeURIComponent(optionLabel)}`,
+                  {
+                    type: "item",
+                    kind: "serviceOption",
+                    serviceId: svc.id,
+                    optionLabel,
+                  },
+                )
+              }
               onOpenCart={() =>
                 navigateWithVeil("Keranjang Belanja", "#keranjang", {
                   type: "cart",
@@ -800,47 +1059,56 @@ export function App() {
             />
           ) : (
             <>
-              <main className="px-4 pb-28 pt-3.5">
-                {/* Editorial Hero Band */}
-                <section aria-label="Beranda Pevita Store">
-                  <KineticTypewriter
-                    phrases={HERO_PHRASES}
-                    className="mono-font text-[11px] font-medium text-[var(--ink-muted)]"
-                  />
+              <main className="px-4 pb-28 pt-3">
+                {/* Storefront Hero with Blueprint + Plexus Atmosphere */}
+                <section
+                  ref={heroRef}
+                  aria-label="Beranda Pevita Store"
+                  className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-card)]/65 p-4"
+                >
+                  <BlueprintBackdrop label="STOREFRONT · PEVITA SUITE" />
+                  <AmbientPlexus hostRef={heroRef} />
 
-                  <KineticChars
-                    as="h1"
-                    immediate
-                    delay={0.05}
-                    stagger={0.08}
-                    text="Sewa Workspace &"
-                    italicText="Item Pilihan."
-                    className="display-font mt-1.5 text-[28px] font-extrabold leading-[1.06] tracking-tight text-[var(--ink)]"
-                    triggerKey="hero-headline"
-                  />
+                  <div className="relative z-10">
+                    <KineticTypewriter
+                      phrases={HERO_PHRASES}
+                      className="mono-font text-[11px] font-medium text-[var(--ink-muted)]"
+                    />
 
-                  <KineticWordStream
-                    as="p"
-                    immediate
-                    delay={0.16}
-                    stagger={0.04}
-                    className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]"
-                    text="Penyewaan aplikasi Pevita Workspace, Script GG, dan 2.574 aset item Township dalam tampilan ringan."
-                    triggerKey="hero-sub"
-                  />
+                    <KineticChars
+                      as="h1"
+                      immediate
+                      delay={0.06}
+                      stagger={0.085}
+                      text="Sewa Workspace &"
+                      italicText="Item Pilihan."
+                      className="display-font mt-1.5 text-[27px] font-extrabold leading-[1.06] tracking-tight text-[var(--ink)]"
+                      triggerKey="hero-headline"
+                    />
 
-                  <KineticMediaReveal immediate delay={0.1} className="mt-3.5">
-                    <div className="ed-card relative aspect-[16/9] w-full overflow-hidden rounded-3xl">
-                      <img
-                        src="/images/pevita-hero-brand.webp"
-                        alt="Pevita Store Showcase"
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="mono-font absolute bottom-2.5 left-2.5 rounded-full bg-[var(--coral)] px-2.5 py-1 text-[10px] font-semibold text-[var(--coral-ink)] shadow-sm">
-                        2.574 Aset · Order WA
-                      </span>
-                    </div>
-                  </KineticMediaReveal>
+                    <KineticWordStream
+                      as="p"
+                      immediate
+                      delay={0.18}
+                      stagger={0.042}
+                      className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]"
+                      text="Penyewaan aplikasi Pevita Workspace, Script GG, dan 2.574 aset item Township dalam alur toko mobile."
+                      triggerKey="hero-sub"
+                    />
+
+                    <KineticMediaReveal immediate delay={0.14} className="mt-3.5">
+                      <div className="ed-card relative aspect-[16/9] w-full overflow-hidden rounded-2xl">
+                        <img
+                          src="/images/pevita-hero-brand.webp"
+                          alt="Pevita Store Showcase"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="mono-font absolute bottom-2.5 left-2.5 rounded-full bg-[var(--coral)] px-2.5 py-1 text-[10px] font-semibold text-[var(--coral-ink)] shadow-sm">
+                          2.574 Aset · Order WA
+                        </span>
+                      </div>
+                    </KineticMediaReveal>
+                  </div>
                 </section>
 
                 {/* Unified Search Bar */}
@@ -879,51 +1147,57 @@ export function App() {
                           Aset Visual Cocok ({matchedDirectAssets.length})
                         </span>
                         <span className="text-[10.5px] text-[var(--ink-muted)]">
-                          Ketuk buka galeri &amp; qty
+                          Ketuk buka halaman item
                         </span>
                       </div>
                       <div className="mt-2 grid grid-cols-3 gap-2">
-                        {matchedDirectAssets.map(({ group, item }) => {
+                        {matchedDirectAssets.map(({ group, item }, idx) => {
                           const entry = selectedEntryByPath.get(item.p);
                           return (
-                            <button
+                            <KineticSequenceItem
                               key={item.p}
-                              type="button"
-                              onClick={() =>
-                                navigateWithVeil(
-                                  item.n,
-                                  `#galeri/${group}/${encodeURIComponent(item.n)}`,
-                                  {
-                                    type: "gallery",
-                                    group,
-                                    label: item.n,
-                                    sub: item.s || undefined,
-                                  },
-                                )
-                              }
-                              className={`relative flex flex-col items-center rounded-2xl border bg-[var(--bg)] p-1.5 text-center transition-transform active:scale-95 ${
-                                entry
-                                  ? "border-[var(--cobalt)] ring-1 ring-[var(--cobalt)]"
-                                  : "border-[var(--border)]"
-                              }`}
+                              index={idx}
+                              triggerKey={`srch-${item.p}`}
                             >
-                              {entry && (
-                                <span className="tabular-nums absolute right-1 top-1 z-10 rounded-full bg-[var(--cobalt)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--cobalt-ink)]">
-                                  ×{entry.quantity.toLocaleString("id-ID")}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigateWithVeil(
+                                    item.n,
+                                    `#item/asset/${group}/${encodeURIComponent(item.s || group)}/${encodeURIComponent(item.p)}`,
+                                    {
+                                      type: "item",
+                                      kind: "asset",
+                                      group,
+                                      categoryTitle: item.s || group,
+                                      itemPath: item.p,
+                                    },
+                                  )
+                                }
+                                className={`relative flex w-full flex-col items-center rounded-2xl border bg-[var(--bg)] p-1.5 text-center transition-transform active:scale-95 ${
+                                  entry
+                                    ? "border-[var(--cobalt)] ring-1 ring-[var(--cobalt)]"
+                                    : "border-[var(--border)]"
+                                }`}
+                              >
+                                {entry && (
+                                  <span className="tabular-nums absolute right-1 top-1 z-10 rounded-full bg-[var(--cobalt)] px-1.5 py-0.5 text-[9px] font-bold text-[var(--cobalt-ink)]">
+                                    ×{entry.quantity.toLocaleString("id-ID")}
+                                  </span>
+                                )}
+                                <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-card)]">
+                                  <img
+                                    src={item.p}
+                                    alt={item.n}
+                                    loading="lazy"
+                                    className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                                  />
+                                </div>
+                                <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[var(--ink)]">
+                                  {item.n}
                                 </span>
-                              )}
-                              <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-card)]">
-                                <img
-                                  src={item.p}
-                                  alt={item.n}
-                                  loading="lazy"
-                                  className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                                />
-                              </div>
-                              <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[var(--ink)]">
-                                {item.n}
-                              </span>
-                            </button>
+                              </button>
+                            </KineticSequenceItem>
                           );
                         })}
                       </div>
@@ -931,7 +1205,7 @@ export function App() {
                   )}
                 </section>
 
-                {/* Section 1: Sewa App & Script GG (Editorial Showcase Rows) */}
+                {/* Section 1: Sewa App & Script GG (Distinct Storefront Cards + Gradual Scroll Fade) */}
                 <section
                   id="sewa"
                   ref={digitalRef}
@@ -940,11 +1214,15 @@ export function App() {
                 >
                   <div className="flex items-end justify-between gap-2">
                     <div>
-                      <span className="mono-font text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      <KineticSequenceItem
+                        index={0}
+                        className="mono-font block text-[10.5px] font-medium text-[var(--ink-muted)]"
+                      >
                         ( Workspace &amp; Tools )
-                      </span>
+                      </KineticSequenceItem>
                       <KineticChars
                         as="h2"
+                        stagger={0.08}
                         text="Sewa App &"
                         italicText="Script GG"
                         className="display-font mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink)]"
@@ -962,96 +1240,101 @@ export function App() {
                     </div>
                   ) : (
                     <div className="mt-3 space-y-2.5">
-                      {filteredDigitalProducts.map((product) => {
+                      {filteredDigitalProducts.map((product, idx) => {
                         const isSaved = wishlist.includes(product.id);
                         return (
-                          <div
+                          <KineticSequenceItem
                             key={product.id}
-                            className="ed-card flex items-center gap-3 rounded-2xl p-2.5 transition-transform active:scale-[0.99]"
+                            index={idx}
+                            triggerKey={`dig-${product.id}`}
                           >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigateWithVeil(
-                                  product.name,
-                                  `#produk/${product.id}`,
-                                  { type: "digital", id: product.id },
-                                )
-                              }
-                              className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                            >
-                              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">
-                                <img
-                                  src={product.image}
-                                  alt={product.name}
-                                  loading="lazy"
-                                  className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                                />
-                              </div>
+                            <TiltCard>
+                              <div className="ed-card flex items-center gap-3 rounded-2xl p-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigateWithVeil(
+                                      product.name,
+                                      `#produk/${product.id}`,
+                                      { type: "digital", id: product.id },
+                                    )
+                                  }
+                                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                >
+                                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">
+                                    <img
+                                      src={product.image}
+                                      alt={product.name}
+                                      loading="lazy"
+                                      className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                                    />
+                                  </div>
 
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5">
-                                  <span
-                                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
-                                      product.category === "workspace"
-                                        ? "bg-[var(--lime)] text-[var(--lime-ink)]"
-                                        : "bg-[var(--coral)] text-[var(--coral-ink)]"
-                                    }`}
-                                  >
-                                    {product.category === "workspace"
-                                      ? "Sewa App"
-                                      : "Script GG"}
-                                  </span>
-                                  {product.badge && (
-                                    <span className="truncate text-[10px] font-medium text-[var(--ink-muted)]">
-                                      {product.badge}
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5">
+                                      <span
+                                        className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                                          product.category === "workspace"
+                                            ? "bg-[var(--lime)] text-[var(--lime-ink)]"
+                                            : "bg-[var(--coral)] text-[var(--coral-ink)]"
+                                        }`}
+                                      >
+                                        {product.category === "workspace"
+                                          ? "Sewa App"
+                                          : "Script GG"}
+                                      </span>
+                                      {product.badge && (
+                                        <span className="truncate text-[10px] font-medium text-[var(--ink-muted)]">
+                                          {product.badge}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <h3 className="display-font mt-0.5 truncate text-[14px] font-bold text-[var(--ink)]">
+                                      {product.name}
+                                    </h3>
+                                    <p className="truncate text-[11px] text-[var(--ink-muted)]">
+                                      {product.deliveryType}
+                                    </p>
+                                  </div>
+
+                                  <div className="shrink-0 text-right tabular-nums">
+                                    <span className="block text-[13px] font-extrabold text-[var(--cobalt)]">
+                                      {formatRupiah(product.price)}
                                     </span>
-                                  )}
-                                </div>
-                                <h3 className="display-font mt-0.5 truncate text-[14px] font-bold text-[var(--ink)]">
-                                  {product.name}
-                                </h3>
-                                <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                                  {product.deliveryType}
-                                </p>
-                              </div>
+                                    {product.originalPrice && (
+                                      <span className="block text-[10px] text-[var(--ink-muted)] line-through">
+                                        {formatRupiah(product.originalPrice)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
 
-                              <div className="shrink-0 text-right tabular-nums">
-                                <span className="block text-[13px] font-extrabold text-[var(--cobalt)]">
-                                  {formatRupiah(product.price)}
-                                </span>
-                                {product.originalPrice && (
-                                  <span className="block text-[10px] text-[var(--ink-muted)] line-through">
-                                    {formatRupiah(product.originalPrice)}
-                                  </span>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleWishlist(product.id)}
+                                  aria-label={
+                                    isSaved ? "Hapus favorit" : "Simpan favorit"
+                                  }
+                                  className="relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] active:scale-95"
+                                >
+                                  <Heart
+                                    className={`h-4 w-4 ${
+                                      isSaved
+                                        ? "fill-[var(--cobalt)] text-[var(--cobalt)]"
+                                        : ""
+                                    }`}
+                                  />
+                                </button>
                               </div>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleToggleWishlist(product.id)}
-                              aria-label={
-                                isSaved ? "Hapus favorit" : "Simpan favorit"
-                              }
-                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] active:scale-95"
-                            >
-                              <Heart
-                                className={`h-4 w-4 ${
-                                  isSaved
-                                    ? "fill-[var(--cobalt)] text-[var(--cobalt)]"
-                                    : ""
-                                }`}
-                              />
-                            </button>
-                          </div>
+                            </TiltCard>
+                          </KineticSequenceItem>
                         );
                       })}
                     </div>
                   )}
                 </section>
 
-                {/* Section 2: Layanan & Aset Township (Pinterest Visual Editorial Cards) */}
+                {/* Section 2: Layanan & Aset Township (Pinterest Grid + Sliding Spring Filter + TiltCard + Gradual Scroll Fade) */}
                 <section
                   id="township"
                   ref={catalogRef}
@@ -1060,11 +1343,15 @@ export function App() {
                 >
                   <div className="flex items-end justify-between gap-2">
                     <div>
-                      <span className="mono-font text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      <KineticSequenceItem
+                        index={0}
+                        className="mono-font block text-[10.5px] font-medium text-[var(--ink-muted)]"
+                      >
                         ( Katalog Top-Up )
-                      </span>
+                      </KineticSequenceItem>
                       <KineticChars
                         as="h2"
+                        stagger={0.08}
                         text="Layanan &"
                         italicText="Aset Township"
                         className="display-font mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink)]"
@@ -1076,6 +1363,7 @@ export function App() {
                     </span>
                   </div>
 
+                  {/* Sliding Spring Filter Pills */}
                   <div className="mt-3 w-full overflow-hidden">
                     <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
                       {[
@@ -1124,15 +1412,26 @@ export function App() {
                               setOnlyWishlist(false);
                               setCurrentPage(1);
                             }}
-                            className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
-                              active
-                                ? "bg-[var(--ink)] text-[var(--bg)]"
-                                : "border border-[var(--border)] bg-[var(--bg-card)] text-[var(--ink-body)]"
+                            className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${
+                              active ? "text-[var(--bg)]" : "text-[var(--ink-body)]"
                             }`}
                           >
-                            <span>{tab.label}</span>
+                            {active ? (
+                              <motion.span
+                                layoutId="townshipFilterPill"
+                                className="absolute inset-0 rounded-full bg-[var(--ink)]"
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 380,
+                                  damping: 30,
+                                }}
+                              />
+                            ) : (
+                              <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
+                            )}
+                            <span className="relative z-10">{tab.label}</span>
                             <span
-                              className={`tabular-nums rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              className={`tabular-nums relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                                 active
                                   ? "bg-[var(--lime)] text-[var(--lime-ink)]"
                                   : "bg-[var(--bg-muted)] text-[var(--ink-muted)]"
@@ -1183,86 +1482,86 @@ export function App() {
                             <KineticSequenceItem
                               key={service.id}
                               index={idx}
-                              immediate={idx < 4}
                               triggerKey={`svc-${service.id}-${safePage}`}
                             >
-                              <motion.article
-                                whileTap={{ scale: 0.985 }}
-                                className="ed-card flex h-full min-w-0 flex-col rounded-3xl p-2.5"
-                              >
-                                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[var(--bg-muted)]">
+                              <TiltCard>
+                                <article className="ed-card flex h-full min-w-0 flex-col rounded-3xl p-2.5">
+                                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[var(--bg-muted)]">
+                                    <button
+                                      type="button"
+                                      onClick={openCategoryPage}
+                                      className="relative block h-full w-full"
+                                      aria-label={`Buka ${service.title}`}
+                                    >
+                                      <img
+                                        src={service.thumb}
+                                        alt={service.title}
+                                        loading="lazy"
+                                        className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                                      />
+                                    </button>
+
+                                    <span
+                                      className={`tabular-nums absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                                        hasVisuals
+                                          ? "bg-[var(--lime)] text-[var(--lime-ink)]"
+                                          : "bg-[var(--coral)] text-[var(--coral-ink)]"
+                                      }`}
+                                    >
+                                      {hasVisuals
+                                        ? `${service.items.length} · Foto`
+                                        : `${service.items.length} Item`}
+                                    </span>
+
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleToggleWishlist(cardId)
+                                      }
+                                      aria-label={
+                                        isSaved
+                                          ? "Hapus favorit"
+                                          : "Simpan favorit"
+                                      }
+                                      className="relative z-10 absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-card)]/90 text-[var(--ink-muted)] active:scale-95"
+                                    >
+                                      <Heart
+                                        className={`h-3.5 w-3.5 ${
+                                          isSaved
+                                            ? "fill-[var(--cobalt)] text-[var(--cobalt)]"
+                                            : ""
+                                        }`}
+                                      />
+                                    </button>
+                                  </div>
+
                                   <button
                                     type="button"
                                     onClick={openCategoryPage}
-                                    className="relative block h-full w-full"
-                                    aria-label={`Buka ${service.title}`}
+                                    className="mt-2.5 flex min-w-0 flex-1 flex-col justify-between px-0.5 text-left"
                                   >
-                                    <img
-                                      src={service.thumb}
-                                      alt={service.title}
-                                      loading="lazy"
-                                      className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                                    />
+                                    <div>
+                                      <h3 className="display-font line-clamp-1 text-[13.5px] font-extrabold text-[var(--ink)]">
+                                        {service.title}
+                                      </h3>
+                                      <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-muted)]">
+                                        {service.items.slice(0, 2).join(", ")}
+                                      </p>
+                                    </div>
+
+                                    <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2">
+                                      <span className="text-[11px] font-bold text-[var(--cobalt)]">
+                                        {hasVisuals
+                                          ? "Buka Galeri"
+                                          : "Pilih Item"}
+                                      </span>
+                                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink)]">
+                                        <ArrowUpRight className="h-3.5 w-3.5" />
+                                      </span>
+                                    </div>
                                   </button>
-
-                                  <span
-                                    className={`tabular-nums absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
-                                      hasVisuals
-                                        ? "bg-[var(--lime)] text-[var(--lime-ink)]"
-                                        : "bg-[var(--coral)] text-[var(--coral-ink)]"
-                                    }`}
-                                  >
-                                    {hasVisuals
-                                      ? `${service.items.length} · Foto`
-                                      : `${service.items.length} Item`}
-                                  </span>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleWishlist(cardId)}
-                                    aria-label={
-                                      isSaved
-                                        ? "Hapus favorit"
-                                        : "Simpan favorit"
-                                    }
-                                    className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg-card)]/90 text-[var(--ink-muted)] active:scale-95"
-                                  >
-                                    <Heart
-                                      className={`h-3.5 w-3.5 ${
-                                        isSaved
-                                          ? "fill-[var(--cobalt)] text-[var(--cobalt)]"
-                                          : ""
-                                      }`}
-                                    />
-                                  </button>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={openCategoryPage}
-                                  className="mt-2.5 flex min-w-0 flex-1 flex-col justify-between px-0.5 text-left"
-                                >
-                                  <div>
-                                    <h3 className="display-font line-clamp-1 text-[13.5px] font-extrabold text-[var(--ink)]">
-                                      {service.title}
-                                    </h3>
-                                    <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-muted)]">
-                                      {service.items.slice(0, 2).join(", ")}
-                                    </p>
-                                  </div>
-
-                                  <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2">
-                                    <span className="text-[11px] font-bold text-[var(--cobalt)]">
-                                      {hasVisuals
-                                        ? "Buka Galeri"
-                                        : "Pilih Item"}
-                                    </span>
-                                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink)]">
-                                      <ArrowUpRight className="h-3.5 w-3.5" />
-                                    </span>
-                                  </div>
-                                </button>
-                              </motion.article>
+                                </article>
+                              </TiltCard>
                             </KineticSequenceItem>
                           );
                         })}
@@ -1320,27 +1619,29 @@ export function App() {
                 </section>
 
                 {/* Editorial WhatsApp Help CTA + Footer */}
-                <section className="mt-8" aria-label="Bantuan admin">
-                  <div className="flex items-center justify-between gap-3 rounded-3xl bg-[var(--midnight)] p-4 text-[var(--midnight-ink)] shadow-lg">
-                    <div className="min-w-0">
-                      <p className="display-font text-sm font-extrabold">
-                        Butuh bantuan pilih item?
-                      </p>
-                      <p className="mt-0.5 text-[11px] opacity-80">
-                        Admin aktif {STORE_CONFIG.supportHours}
-                      </p>
+                <KineticSequenceItem index={0} className="mt-8">
+                  <section aria-label="Bantuan admin">
+                    <div className="flex items-center justify-between gap-3 rounded-3xl bg-[var(--midnight)] p-4 text-[var(--midnight-ink)] shadow-lg">
+                      <div className="min-w-0">
+                        <p className="display-font text-sm font-extrabold">
+                          Butuh bantuan pilih item?
+                        </p>
+                        <p className="mt-0.5 text-[11px] opacity-80">
+                          Admin aktif {STORE_CONFIG.supportHours}
+                        </p>
+                      </div>
+                      <a
+                        href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--lime)] px-4 text-xs font-bold text-[var(--lime-ink)] active:scale-95"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
                     </div>
-                    <a
-                      href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--lime)] px-4 text-xs font-bold text-[var(--lime-ink)] active:scale-95"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      <span>WhatsApp</span>
-                    </a>
-                  </div>
-                </section>
+                  </section>
+                </KineticSequenceItem>
 
                 <footer className="mt-6 border-t border-[var(--border)] pt-4 pb-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">

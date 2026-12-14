@@ -1,5 +1,11 @@
-import { motion, useScroll, useSpring, type Variants } from "framer-motion";
-import React, { useEffect, useState } from "react";
+import {
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  type Variants,
+} from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
 
 const REMOTION_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -300,9 +306,9 @@ export function KineticMediaReveal({
 
 export function KineticSequenceItem({
   index = 0,
-  baseDelay = 0.02,
-  stagger = 0.03,
-  y = 8,
+  baseDelay = 0.04,
+  stagger = 0.06,
+  y = 14,
   immediate = false,
   className = "",
   triggerKey = "",
@@ -317,7 +323,7 @@ export function KineticSequenceItem({
   triggerKey?: string;
   children: React.ReactNode;
 }) {
-  const delay = baseDelay + Math.min(index, 4) * stagger;
+  const delay = baseDelay + Math.min(index, 5) * stagger;
 
   if (immediate) {
     return (
@@ -326,7 +332,7 @@ export function KineticSequenceItem({
         className={className}
         initial={{ opacity: 0, y }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.26, delay, ease: REMOTION_EASE }}
+        transition={{ duration: 0.48, delay, ease: REMOTION_EASE }}
       >
         {children}
       </motion.div>
@@ -339,11 +345,127 @@ export function KineticSequenceItem({
       className={className}
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.26, delay: 0.02, ease: REMOTION_EASE }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.52, delay: Math.min(index, 3) * 0.05, ease: REMOTION_EASE }}
     >
       {children}
     </motion.div>
+  );
+}
+
+export function BlueprintBackdrop({
+  label = "SKALA 1:100 · TOKO & DIGITAL",
+  className = "",
+}: {
+  label?: string;
+  className?: string;
+}) {
+  const layerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = layerRef.current;
+    const host = el?.parentElement;
+    if (!el || !host || typeof window === "undefined") return;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType && e.pointerType !== "mouse") return;
+      const rect = host.getBoundingClientRect();
+      el.style.setProperty("--bp-x", `${Math.round(e.clientX - rect.left)}px`);
+      el.style.setProperty("--bp-y", `${Math.round(e.clientY - rect.top)}px`);
+      el.style.setProperty("--bp-spot", "1");
+    };
+
+    const onLeave = () => {
+      el.style.setProperty("--bp-spot", "0");
+    };
+
+    host.addEventListener("pointermove", onMove, { passive: true });
+    host.addEventListener("pointerleave", onLeave);
+    return () => {
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={layerRef}
+      className={`blueprint-backdrop ${className}`.trim()}
+      aria-hidden="true"
+    >
+      <div className="blueprint-grid-base" />
+      <div className="blueprint-grid-spot" />
+      <span className="blueprint-cross is-tl">+</span>
+      <span className="blueprint-cross is-tr">+</span>
+      <span className="blueprint-cross is-bl">+</span>
+      <span className="blueprint-cross is-br">+</span>
+      {label && <span className="blueprint-spec-tag">{label}</span>}
+    </div>
+  );
+}
+
+export function TiltCard({
+  children,
+  className = "",
+  tiltDeg = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  tiltDeg?: number;
+}) {
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const springRx = useSpring(rx, { stiffness: 260, damping: 24, mass: 0.55 });
+  const springRy = useSpring(ry, { stiffness: 260, damping: 24, mass: 0.55 });
+  const [glare, setGlare] = useState({ x: 50, y: 50, active: false });
+
+  const updateTilt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    rx.set((0.5 - py) * 5);
+    ry.set((px - 0.5) * 6);
+    setGlare({ x: px * 100, y: py * 100, active: true });
+  };
+
+  const resetTilt = () => {
+    rx.set(0);
+    ry.set(0);
+    setGlare((prev) => ({ ...prev, active: false }));
+  };
+
+  return (
+    <div className="tilt-card-perspective h-full">
+      <motion.div
+        className={`relative h-full ${className}`}
+        style={{
+          rotateX: springRx,
+          rotateY: springRy,
+          rotateZ: tiltDeg,
+          transformStyle: "preserve-3d",
+        }}
+        whileTap={{ scale: 0.985 }}
+        onPointerMove={updateTilt}
+        onPointerDown={updateTilt}
+        onPointerLeave={resetTilt}
+        onPointerUp={resetTilt}
+        onPointerCancel={resetTilt}
+      >
+        <span
+          className="tilt-card-glare"
+          aria-hidden="true"
+          style={{
+            opacity: glare.active ? 1 : 0,
+            background: `radial-gradient(circle 220px at ${glare.x}% ${glare.y}%, rgba(255, 253, 249, 0.22), rgba(216, 231, 188, 0.08) 44%, transparent 74%)`,
+          }}
+        />
+        {children}
+      </motion.div>
+    </div>
   );
 }
 
