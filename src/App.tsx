@@ -131,6 +131,38 @@ export function App() {
     }
   }, [orders]);
 
+  const isAnyModalOpen =
+    galleryState.isOpen ||
+    activeServiceModal !== null ||
+    activeDigitalModal !== null ||
+    drawerMode !== null;
+
+  useEffect(() => {
+    if (!isAnyModalOpen) return;
+    const scrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = "auto";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+
+    return () => {
+      body.style.position = "";
+      body.style.top = "";
+      body.style.left = "";
+      body.style.right = "";
+      body.style.width = "";
+      body.style.overflow = "";
+      window.scrollTo(0, scrollY);
+      html.style.scrollBehavior = prevBehavior;
+    };
+  }, [isAnyModalOpen]);
+
   const selectedPaths = useMemo(
     () => new Set(selectedAssets.map((e) => e.item.p)),
     [selectedAssets],
@@ -313,12 +345,14 @@ export function App() {
                         selected ? "border-[#D8647D] ring-1 ring-[#D8647D]/30" : "border-[#EFECEF]"
                       }`}
                     >
-                      <img
-                        src={item.p}
-                        alt={item.n}
-                        loading="lazy"
-                        className="h-12 w-12 object-contain"
-                      />
+                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#FAF9FB]">
+                        <img
+                          src={item.p}
+                          alt={item.n}
+                          loading="lazy"
+                          className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                        />
+                      </div>
                       <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[#1E1D24]">
                         {item.n}
                       </span>
@@ -367,12 +401,12 @@ export function App() {
                           <ChevronRight className={`h-3.5 w-3.5 ${tone.accentText}`} />
                         </div>
 
-                        <div className="my-2 flex h-14 items-center justify-center rounded-xl bg-white p-2 border border-white/80">
+                        <div className="relative my-2 h-16 w-full overflow-hidden rounded-xl border border-white/80 bg-white">
                           <img
                             src={card.thumb}
                             alt={card.title}
                             loading="lazy"
-                            className="h-full w-full object-contain"
+                            className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
                           />
                         </div>
 
@@ -407,12 +441,12 @@ export function App() {
                         className={`rounded-2xl border p-3.5 ${tone.bg} ${tone.border}`}
                       >
                         <div className="flex items-start gap-3">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#ECEAEF] bg-white p-1.5">
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#ECEAEF] bg-white">
                             <img
                               src={service.thumb}
                               alt={service.title}
                               loading="lazy"
-                              className="h-full w-full object-contain"
+                              className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
                             />
                           </div>
 

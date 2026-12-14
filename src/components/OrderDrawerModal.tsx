@@ -115,12 +115,12 @@ export function OrderDrawerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label="Daftar Order & Riwayat"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-[460px] flex-col rounded-t-3xl bg-white">
+      <div className="flex max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
         <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#E1DCE5]" />
 
         <div className="flex items-center justify-between border-b border-[#EFECEF] px-4 py-3">
@@ -161,7 +161,7 @@ export function OrderDrawerModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4">
           {mode === "cart" ? (
             totalCount === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">

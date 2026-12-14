@@ -71,12 +71,12 @@ export function AssetGalleryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Galeri ${title}`}
     >
-      <div className="relative flex h-[90dvh] w-full max-w-[460px] flex-col rounded-t-3xl bg-white">
+      <div className="relative flex h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
         <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#E1DCE5]" />
 
         <div className="flex items-center justify-between gap-2 border-b border-[#EFECEF] px-4 py-3">
@@ -139,7 +139,7 @@ export function AssetGalleryModal({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto bg-[#FAF9FB] p-3">
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#FAF9FB] p-3">
           {loadingAssets || !groupData ? (
             <div className="grid grid-cols-3 gap-2">
               {Array.from({ length: 9 }).map((_, idx) => (
@@ -164,7 +164,7 @@ export function AssetGalleryModal({
                   return (
                     <div
                       key={item.p}
-                      className={`relative flex flex-col rounded-2xl border bg-white p-1.5 transition-colors ${
+                      className={`relative flex min-w-0 flex-col rounded-2xl border bg-white p-1.5 transition-colors ${
                         isSelected
                           ? "border-[#D8647D] ring-1 ring-[#D8647D]/30"
                           : "border-[#ECEAEF]"
@@ -173,13 +173,13 @@ export function AssetGalleryModal({
                       <button
                         type="button"
                         onClick={() => setPreviewItem(item)}
-                        className="flex aspect-square w-full items-center justify-center rounded-xl bg-[#F8F6FA] p-2"
+                        className="relative block aspect-square w-full overflow-hidden rounded-xl bg-[#F8F6FA]"
                       >
                         <img
                           src={item.p}
                           alt={item.n}
                           loading="lazy"
-                          className="h-full w-full object-contain"
+                          className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                         />
                       </button>
 
@@ -187,7 +187,7 @@ export function AssetGalleryModal({
                         type="button"
                         onClick={() => onToggleSelect(activeGroup, item)}
                         aria-label={isSelected ? `Batalkan ${item.n}` : `Pilih ${item.n}`}
-                        className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border text-xs ${
+                        className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border text-xs ${
                           isSelected
                             ? "border-[#D8647D] bg-[#D8647D] text-white"
                             : "border-[#E3DFE8] bg-white/95 text-[#5B5866]"
@@ -203,7 +203,7 @@ export function AssetGalleryModal({
                       <button
                         type="button"
                         onClick={() => setPreviewItem(item)}
-                        className="mt-1.5 px-0.5 text-left"
+                        className="mt-1.5 flex h-7 w-full items-start px-0.5 text-left"
                       >
                         <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#1E1D24]">
                           {item.n}
@@ -283,11 +283,11 @@ export function AssetGalleryModal({
                 </button>
               </div>
 
-              <div className="mt-3 flex h-52 items-center justify-center rounded-2xl bg-[#FAF8FC] border border-[#F0EDF4] p-4">
+              <div className="relative mt-3 h-52 w-full overflow-hidden rounded-2xl border border-[#F0EDF4] bg-[#FAF8FC]">
                 <img
                   src={previewItem.p}
                   alt={previewItem.n}
-                  className="h-full w-full object-contain"
+                  className="absolute inset-0 m-auto max-h-[84%] max-w-[84%] object-contain"
                 />
               </div>
 

@@ -69,12 +69,12 @@ export function TownshipOrderModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={`Order ${service.title}`}
     >
-      <div className="max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl bg-white p-4 pb-6">
+      <div className="max-h-[88dvh] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-6">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#E1DCE5]" />
 
         <div className="flex items-center justify-between gap-3 border-b border-[#EFECEF] pb-3">
