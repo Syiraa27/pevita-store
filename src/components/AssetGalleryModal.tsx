@@ -77,12 +77,12 @@ export function AssetGalleryModal({
       aria-label={`Galeri ${title}`}
     >
       <div className="relative flex h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
-        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#E1DCE5]" />
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#D8DBD1]" />
 
-        <div className="flex items-center justify-between gap-2 border-b border-[#EFECEF] px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5E6DF] px-4 py-3">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-extrabold text-[#1E1D24]">{title}</h2>
-            <p className="tabular-nums text-[11px] text-[#6B6973]">
+            <h2 className="truncate text-base font-extrabold text-[#1B2019]">{title}</h2>
+            <p className="tabular-nums text-[11px] text-[#62685F]">
               {loadingAssets
                 ? "Memuat daftar gambar..."
                 : `${filteredItems.length.toLocaleString("id-ID")} item. Ketuk gambar untuk detail.`}
@@ -92,15 +92,15 @@ export function AssetGalleryModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup galeri"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F5F3F7] text-[#3E3B47]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-b border-[#EFECEF] px-4 py-2.5 space-y-2">
+        <div className="space-y-2 border-b border-[#E5E6DF] px-4 py-2.5">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8F8B99]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888E84]" />
             <input
               type="search"
               value={query}
@@ -109,7 +109,7 @@ export function AssetGalleryModal({
                 setLimit(BATCH_SIZE);
               }}
               placeholder="Cari nama atau kode item..."
-              className="h-10 w-full rounded-full border border-[#E6E2EA] bg-[#FAF9FB] pl-9 pr-4 text-xs text-[#1E1D24] placeholder:text-[#8F8B99] focus:border-[#D8647D] focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-full border border-[#D4D7CE] bg-[#F6F6F2] pl-9 pr-4 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -127,8 +127,8 @@ export function AssetGalleryModal({
                     }}
                     className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                       active
-                        ? "bg-[#D8647D] text-white"
-                        : "bg-[#F4F1F6] text-[#5B5866]"
+                        ? "bg-[#2F4F24] text-white"
+                        : "bg-[#F1F1EC] text-[#4E544C]"
                     }`}
                   >
                     {sub}
@@ -139,7 +139,7 @@ export function AssetGalleryModal({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#FAF9FB] p-3">
+        <div className="flex-1 overflow-y-auto overscroll-contain bg-[#F6F6F2] p-3">
           {loadingAssets || !groupData ? (
             <div className="grid grid-cols-3 gap-2">
               {Array.from({ length: 9 }).map((_, idx) => (
@@ -166,14 +166,14 @@ export function AssetGalleryModal({
                       key={item.p}
                       className={`relative flex min-w-0 flex-col rounded-2xl border bg-white p-1.5 transition-colors ${
                         isSelected
-                          ? "border-[#D8647D] ring-1 ring-[#D8647D]/30"
-                          : "border-[#ECEAEF]"
+                          ? "border-[#2F4F24] ring-1 ring-[#2F4F24]/25"
+                          : "border-[#E5E6DF]"
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => setPreviewItem(item)}
-                        className="relative block aspect-square w-full overflow-hidden rounded-xl bg-[#F8F6FA]"
+                        className="relative block aspect-square w-full overflow-hidden rounded-xl bg-[#F1F1EC]"
                       >
                         <img
                           src={item.p}
@@ -189,8 +189,8 @@ export function AssetGalleryModal({
                         aria-label={isSelected ? `Batalkan ${item.n}` : `Pilih ${item.n}`}
                         className={`absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border text-xs ${
                           isSelected
-                            ? "border-[#D8647D] bg-[#D8647D] text-white"
-                            : "border-[#E3DFE8] bg-white/95 text-[#5B5866]"
+                            ? "border-[#2F4F24] bg-[#2F4F24] text-white"
+                            : "border-[#D4D7CE] bg-white/95 text-[#4E544C]"
                         }`}
                       >
                         {isSelected ? (
@@ -205,7 +205,7 @@ export function AssetGalleryModal({
                         onClick={() => setPreviewItem(item)}
                         className="mt-1.5 flex h-7 w-full items-start px-0.5 text-left"
                       >
-                        <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#1E1D24]">
+                        <span className="line-clamp-2 text-[10px] font-semibold leading-tight text-[#1B2019]">
                           {item.n}
                         </span>
                       </button>
@@ -230,12 +230,12 @@ export function AssetGalleryModal({
         </div>
 
         {selectedCount > 0 && (
-          <div className="flex items-center justify-between gap-3 border-t border-[#EFECEF] bg-white px-4 py-3">
+          <div className="flex items-center justify-between gap-3 border-t border-[#E5E6DF] bg-white px-4 py-3">
             <div className="min-w-0">
-              <p className="tabular-nums text-xs font-bold text-[#1E1D24]">
+              <p className="tabular-nums text-xs font-bold text-[#1B2019]">
                 {selectedCount} item dipilih
               </p>
-              <p className="truncate text-[10px] text-[#6B6973]">
+              <p className="truncate text-[10px] text-[#62685F]">
                 Siap dimasukkan ke daftar pesanan WA
               </p>
             </div>
@@ -245,7 +245,7 @@ export function AssetGalleryModal({
                 onClose();
                 onOpenOrderDrawer();
               }}
-              className="shrink-0 rounded-full bg-[#D8647D] px-4 py-2 text-xs font-semibold text-white active:scale-[0.98]"
+              className="shrink-0 rounded-full bg-[#2F4F24] px-4 py-2 text-xs font-semibold text-white active:scale-[0.98]"
             >
               Lanjut Order
             </button>
@@ -258,32 +258,32 @@ export function AssetGalleryModal({
             onClick={() => setPreviewItem(null)}
           >
             <div
-              className="w-full rounded-3xl border border-[#ECEAEF] bg-white p-4 shadow-lg"
+              className="w-full rounded-3xl border border-[#E5E6DF] bg-white p-4 shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="inline-block rounded-full bg-[#FCE8EE] px-2.5 py-0.5 text-[10px] font-bold text-[#9A2F4E]">
+                  <span className="inline-block rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-bold text-[#243F1B]">
                     {previewItem.s === "Semua" ? activeGroup : previewItem.s}
                   </span>
-                  <h3 className="mt-1.5 text-base font-extrabold text-[#1E1D24]">
+                  <h3 className="mt-1.5 text-base font-extrabold text-[#1B2019]">
                     {previewItem.n}
                   </h3>
-                  <p className="mt-0.5 text-[11px] text-[#6B6973]">
-                    Kode aset: <code className="text-[#1E1D24]">{previewItem.c}</code>
+                  <p className="mt-0.5 text-[11px] text-[#62685F]">
+                    Kode aset: <code className="text-[#1B2019]">{previewItem.c}</code>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPreviewItem(null)}
                   aria-label="Tutup detail"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F5F3F7] text-[#3E3B47]"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="relative mt-3 h-52 w-full overflow-hidden rounded-2xl border border-[#F0EDF4] bg-[#FAF8FC]">
+              <div className="relative mt-3 h-52 w-full overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
                 <img
                   src={previewItem.p}
                   alt={previewItem.n}
@@ -297,8 +297,8 @@ export function AssetGalleryModal({
                   onClick={() => onToggleSelect(activeGroup, previewItem)}
                   className={`flex-1 rounded-full py-2.5 text-xs font-semibold transition-colors ${
                     selectedPaths.has(previewItem.p)
-                      ? "border border-[#D8647D] bg-[#FCE8EE] text-[#9A2F4E]"
-                      : "bg-[#D8647D] text-white"
+                      ? "border border-[#2F4F24] bg-[#E4EDE0] text-[#243F1B]"
+                      : "bg-[#2F4F24] text-white"
                   }`}
                 >
                   {selectedPaths.has(previewItem.p)

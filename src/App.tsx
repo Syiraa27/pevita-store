@@ -1,22 +1,22 @@
 import {
+  ArrowRight,
+  ChevronLeft,
   ChevronRight,
-  Code2,
-  Gamepad2,
-  Images,
+  Heart,
+  Home,
+  LayoutGrid,
   MessageCircle,
-  MonitorSmartphone,
-  Plus,
   ReceiptText,
   Search,
+  Send,
   ShoppingBag,
+  ShoppingCart,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AssetGalleryModal } from "./components/AssetGalleryModal";
 import { DigitalProductModal } from "./components/DigitalProductModal";
 import {
-  KineticBulletList,
   KineticChars,
-  KineticCounter,
   KineticMediaReveal,
   KineticSequenceItem,
   KineticTypewriter,
@@ -33,7 +33,6 @@ import type {
   AssetItem,
   DigitalProduct,
   GalleryLink,
-  MainTab,
   OrderDraftItem,
   OrderRecord,
   SelectedAssetEntry,
@@ -41,11 +40,39 @@ import type {
   TownshipServiceCategory,
 } from "./types/store";
 import { formatRupiah } from "./utils/format";
-import { PASTEL_STYLES } from "./utils/tones";
+
+type FilterGroup = "all" | "township" | "workspace" | "script";
+
+type UnifiedCatalogCard =
+  | {
+      kind: "digital";
+      id: string;
+      group: "workspace" | "script";
+      badge: string;
+      title: string;
+      subtitle: string;
+      priceText: string;
+      originalPriceText?: string;
+      image: string;
+      product: DigitalProduct;
+    }
+  | {
+      kind: "township";
+      id: string;
+      group: "township";
+      badge: string;
+      title: string;
+      subtitle: string;
+      priceText: string;
+      image: string;
+      service: TownshipServiceCategory;
+    };
 
 const DRAFT_KEY = "pevita_draft_v2";
 const ASSETS_SEL_KEY = "pevita_selected_assets_v2";
 const ORDERS_KEY = "pevita_orders_v2";
+const WISHLIST_KEY = "pevita_wishlist_v3";
+const PAGE_SIZE = 6;
 
 const HERO_PHRASES = [
   "Township · 2.574 Aset Gambar",
@@ -55,8 +82,14 @@ const HERO_PHRASES = [
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<MainTab>("township");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [filterGroup, setFilterGroup] = useState<FilterGroup>("all");
+  const [onlyWishlist, setOnlyWishlist] = useState(false);
+  const [searchInput, setSearchInput] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [recommendOffset, setRecommendOffset] = useState(0);
+  const [activeBottomTab, setActiveBottomTab] = useState<"home" | "catalog">("home");
+
   const [assets, setAssets] = useState<TownshipAssetMap | null>(null);
   const [loadingAssets, setLoadingAssets] = useState(false);
 
@@ -77,6 +110,21 @@ export function App() {
     null,
   );
   const [drawerMode, setDrawerMode] = useState<"cart" | "orders" | null>(null);
+
+  const [subscriberContact, setSubscriberContact] = useState("");
+  const [subscribeNotice, setSubscribeNotice] = useState("");
+
+  const catalogRef = useRef<HTMLElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [wishlist, setWishlist] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(WISHLIST_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const [draftItems, setDraftItems] = useState<OrderDraftItem[]>(() => {
     try {
@@ -123,6 +171,14 @@ export function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
+    } catch {
+      // ignore
+    }
+  }, [wishlist]);
 
   useEffect(() => {
     try {
@@ -185,63 +241,90 @@ export function App() {
     [selectedAssets],
   );
 
-  const filteredServices = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return TOWNSHIP_SERVICES;
-    return TOWNSHIP_SERVICES.filter(
-      (s) =>
-        s.title.toLowerCase().includes(q) ||
-        s.items.some((i) => i.toLowerCase().includes(q)),
-    );
-  }, [searchQuery]);
+  const allCards = useMemo<UnifiedCatalogCard[]>(() => {
+    const digitalCards: UnifiedCatalogCard[] = WORKSPACE_AND_SCRIPT_PRODUCTS.map((p) => ({
+      kind: "digital",
+      id: p.id,
+      group: p.category,
+      badge: p.badge ?? (p.category === "workspace" ? "Sewa App" : "Script GG"),
+      title: p.name,
+      subtitle: p.deliveryType,
+      priceText: formatRupiah(p.price),
+      originalPriceText: p.originalPrice ? formatRupiah(p.originalPrice) : undefined,
+      image: p.image,
+      product: p,
+    }));
+
+    const townshipCards: UnifiedCatalogCard[] = TOWNSHIP_SERVICES.map((s) => ({
+      kind: "township",
+      id: `ts-${s.id}`,
+      group: "township",
+      badge: s.galleries ? `${s.items.length} Item + Foto` : `${s.items.length} Item`,
+      title: s.title,
+      subtitle: s.items.slice(0, 2).join(", "),
+      priceText: s.galleries ? "Lihat Galeri / Order" : "Order via WA",
+      image: s.thumb,
+      service: s,
+    }));
+
+    return [...digitalCards, ...townshipCards];
+  }, []);
+
+  const filteredCards = useMemo(() => {
+    const q = appliedSearch.trim().toLowerCase();
+    return allCards.filter((card) => {
+      if (filterGroup !== "all" && card.group !== filterGroup) return false;
+      if (onlyWishlist && !wishlist.includes(card.id)) return false;
+      if (q) {
+        if (card.kind === "digital") {
+          const hay = `${card.title} ${card.product.shortDesc} ${card.group}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        } else {
+          const hay = `${card.title} ${card.service.items.join(" ")} township`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+      }
+      return true;
+    });
+  }, [allCards, filterGroup, onlyWishlist, wishlist, appliedSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCards.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedCards = filteredCards.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
+  );
 
   const matchedDirectAssets = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = appliedSearch.trim().toLowerCase();
     if (!q || q.length < 2 || !assets) return [];
     const results: Array<{ group: AssetGroupId; item: AssetItem }> = [];
     for (const [group, data] of Object.entries(assets)) {
       for (const item of data.items) {
-        if (
-          item.n.toLowerCase().includes(q) ||
-          item.c.toLowerCase().includes(q)
-        ) {
+        if (item.n.toLowerCase().includes(q) || item.c.toLowerCase().includes(q)) {
           results.push({ group: group as AssetGroupId, item });
-          if (results.length >= 18) return results;
+          if (results.length >= 12) return results;
         }
       }
     }
     return results;
-  }, [searchQuery, assets]);
+  }, [appliedSearch, assets]);
 
-  const workspaceProducts = useMemo(
-    () =>
-      WORKSPACE_AND_SCRIPT_PRODUCTS.filter((p) => p.category === "workspace").filter(
-        (p) => {
-          const q = searchQuery.trim().toLowerCase();
-          return (
-            !q ||
-            p.name.toLowerCase().includes(q) ||
-            p.shortDesc.toLowerCase().includes(q)
-          );
-        },
-      ),
-    [searchQuery],
-  );
-
-  const scriptProducts = useMemo(
-    () =>
-      WORKSPACE_AND_SCRIPT_PRODUCTS.filter((p) => p.category === "script").filter(
-        (p) => {
-          const q = searchQuery.trim().toLowerCase();
-          return (
-            !q ||
-            p.name.toLowerCase().includes(q) ||
-            p.shortDesc.toLowerCase().includes(q)
-          );
-        },
-      ),
-    [searchQuery],
-  );
+  const popularCards = useMemo(() => {
+    const pool = [
+      allCards[0],
+      allCards[3],
+      allCards[5],
+      allCards[15],
+      allCards[14],
+      allCards[11],
+    ].filter(Boolean);
+    const out: UnifiedCatalogCard[] = [];
+    for (let i = 0; i < Math.min(4, pool.length); i += 1) {
+      out.push(pool[(recommendOffset + i) % pool.length]);
+    }
+    return out;
+  }, [allCards, recommendOffset]);
 
   const openGallery = (link: GalleryLink) => {
     setGalleryState({
@@ -252,6 +335,12 @@ export function App() {
     });
   };
 
+  const handleToggleWishlist = (id: string) => {
+    setWishlist((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
   const handleToggleAsset = (group: AssetGroupId, item: AssetItem) => {
     setSelectedAssets((prev) => {
       const exists = prev.some((e) => e.item.p === item.p);
@@ -260,527 +349,727 @@ export function App() {
     });
   };
 
+  const scrollToCatalog = () => {
+    setActiveBottomTab("catalog");
+    catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleGoHome = () => {
+    setActiveBottomTab("home");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleFocusSearch = () => {
+    scrollToCatalog();
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 250);
+  };
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!subscriberContact.trim()) return;
+    setSubscribeNotice(
+      `Tersimpan! Info promo & stok akan dibagikan ke "${subscriberContact.trim()}".`,
+    );
+    setSubscriberContact("");
+  };
+
   const cartTotalCount = draftItems.length + selectedAssets.length;
-  const showHero = searchQuery.trim() === "";
+
+  const renderCard = (card: UnifiedCatalogCard, idx: number, immediate = false) => {
+    const isSaved = wishlist.includes(card.id);
+    const primaryGallery =
+      card.kind === "township" ? card.service.galleries?.[0] : undefined;
+
+    return (
+      <KineticSequenceItem
+        key={card.id}
+        index={idx}
+        immediate={immediate}
+        triggerKey={`card-${card.id}-${safePage}`}
+      >
+        <article className="flex h-full min-w-0 flex-col rounded-2xl border border-[#E5E6DF] bg-white p-2.5">
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#F1F1EC]">
+            <button
+              type="button"
+              onClick={() => {
+                if (card.kind === "digital") {
+                  setActiveDigitalModal(card.product);
+                } else if (primaryGallery) {
+                  openGallery(primaryGallery);
+                } else {
+                  setActiveServiceModal(card.service);
+                }
+              }}
+              className="relative block h-full w-full"
+              aria-label={`Lihat ${card.title}`}
+            >
+              <img
+                src={card.image}
+                alt={card.title}
+                loading="lazy"
+                className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
+              />
+            </button>
+
+            <span className="absolute left-1.5 top-1.5 rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[10px] font-semibold text-[#243F1B]">
+              {card.badge}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handleToggleWishlist(card.id)}
+              aria-label={isSaved ? "Hapus favorit" : "Simpan favorit"}
+              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-[#373D35]"
+            >
+              <Heart
+                className={`h-3.5 w-3.5 ${
+                  isSaved ? "fill-[#2F4F24] text-[#2F4F24]" : "text-[#4E544C]"
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex min-w-0 flex-1 flex-col">
+            <h3 className="line-clamp-1 text-xs font-extrabold text-[#1B2019]">
+              {card.title}
+            </h3>
+            <p className="mt-0.5 line-clamp-1 text-[10px] text-[#62685F]">
+              {card.subtitle}
+            </p>
+
+            <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+              <span className="text-xs font-extrabold text-[#1B2019]">
+                {card.priceText}
+              </span>
+              {card.kind === "digital" && card.originalPriceText && (
+                <span className="text-[10px] text-[#888E84] line-through">
+                  {card.originalPriceText}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (card.kind === "digital") {
+                    setActiveDigitalModal(card.product);
+                  } else if (primaryGallery) {
+                    openGallery(primaryGallery);
+                  } else {
+                    setActiveServiceModal(card.service);
+                  }
+                }}
+                className="h-8 rounded-full border border-[#D4D7CE] bg-white px-2 text-[11px] font-semibold text-[#1B2019] active:bg-[#F1F1EC]"
+              >
+                {primaryGallery ? "Lihat Item" : "Detail"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (card.kind === "digital") {
+                    setActiveDigitalModal(card.product);
+                  } else {
+                    setActiveServiceModal(card.service);
+                  }
+                }}
+                className="h-8 rounded-full bg-[#2F4F24] px-2 text-[11px] font-semibold text-white active:scale-[0.98]"
+              >
+                Order
+              </button>
+            </div>
+          </div>
+        </article>
+      </KineticSequenceItem>
+    );
+  };
 
   return (
-    <div className="min-h-dvh bg-[#F4F1F5]">
-      <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-white pb-20 text-[#1E1D24]">
+    <div className="min-h-dvh bg-[#ECEEE7]">
+      <div className="mx-auto min-h-dvh w-full max-w-[460px] overflow-x-hidden bg-[#F6F6F2] pb-20 text-[#1B2019]">
         <RemotionScrollBar />
 
-        <header className="sticky top-0 z-40 border-b border-[#EFECEF] bg-white/95 px-4 py-3 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 border-b border-[#E5E6DF] bg-[#F6F6F2]/95 px-4 py-2.5 backdrop-blur-sm">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="display-font flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#FCE8EE] text-sm font-extrabold text-[#9A2F4E]">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="flex min-w-0 items-center gap-2.5 text-left"
+            >
+              <span className="display-font flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2F4F24] text-sm font-extrabold text-white">
                 P
               </span>
               <div className="min-w-0 leading-tight">
-                <span className="display-font block truncate text-sm font-extrabold text-[#1E1D24]">
+                <span className="display-font block truncate text-sm font-extrabold text-[#1B2019]">
                   {STORE_CONFIG.brandName}
                 </span>
-                <span className="mono-font block truncate text-[10px] text-[#6B6973]">
+                <span className="mono-font block truncate text-[10px] text-[#62685F]">
                   {STORE_CONFIG.domain}
                 </span>
               </div>
-            </div>
+            </button>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleFocusSearch}
+                aria-label="Cari produk"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#373D35] active:bg-[#EAECE4]"
+              >
+                <Search className="h-[18px] w-[18px]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyWishlist((v) => !v);
+                  setCurrentPage(1);
+                  scrollToCatalog();
+                }}
+                aria-label="Produk tersimpan"
+                className={`relative flex h-9 w-9 items-center justify-center rounded-full ${
+                  onlyWishlist ? "bg-[#E4EDE0] text-[#243F1B]" : "text-[#373D35]"
+                }`}
+              >
+                <Heart className={`h-[18px] w-[18px] ${onlyWishlist ? "fill-[#2F4F24]" : ""}`} />
+                {wishlist.length > 0 && (
+                  <span className="tabular-nums absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2F4F24] px-1 text-[9px] font-bold text-white">
+                    {wishlist.length}
+                  </span>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => setDrawerMode("cart")}
-                aria-label="Daftar Order"
-                className="relative inline-flex h-9 items-center gap-1.5 rounded-full bg-[#FCE8EE] px-3 text-xs font-bold text-[#9A2F4E]"
+                aria-label="Keranjang"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full text-[#373D35] active:bg-[#EAECE4]"
               >
-                <ShoppingBag className="h-4 w-4" />
-                <span className="tabular-nums">{cartTotalCount}</span>
+                <ShoppingCart className="h-[18px] w-[18px]" />
+                {cartTotalCount > 0 && (
+                  <span className="tabular-nums absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2F4F24] px-1 text-[9px] font-bold text-white">
+                    {cartTotalCount}
+                  </span>
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setDrawerMode("orders")}
-                aria-label="Riwayat Order"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F3F7] text-[#3E3B47]"
+                aria-label="Riwayat order"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#373D35] active:bg-[#EAECE4]"
               >
-                <ReceiptText className="h-4 w-4" />
+                <ReceiptText className="h-[18px] w-[18px]" />
               </button>
             </div>
           </div>
-
-          <div className="relative mt-2.5">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8F8B99]" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari item Township, sewa app, atau script..."
-              className="h-10 w-full rounded-full border border-[#E7E3EC] bg-[#FAF9FB] pl-9 pr-4 text-xs text-[#1E1D24] placeholder:text-[#8F8B99] focus:border-[#D8647D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#F5F3F7] p-1">
-            {[
-              { id: "township" as const, label: "Township", icon: Gamepad2 },
-              { id: "workspace" as const, label: "Sewa App", icon: MonitorSmartphone },
-              { id: "script" as const, label: "Script GG", icon: Code2 },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-colors ${
-                    active ? "bg-white text-[#9A2F4E] shadow-xs" : "text-[#6B6973]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
         </header>
 
-        <main className="px-4 pt-3.5">
-          {showHero && (
-            <section className="mb-5 rounded-3xl border border-[#F2E6EA] bg-gradient-to-b from-[#FFF9FB] to-[#FAF8FC] p-3.5">
-              <div className="px-0.5">
-                <KineticTypewriter
-                  phrases={HERO_PHRASES}
-                  className="mono-font text-[11px] font-medium text-[#6B6973]"
-                />
+        <main>
+          <section className="bg-gradient-to-b from-[#EAECE4] to-[#F6F6F2] px-4 pb-11 pt-4">
+            <KineticTypewriter
+              phrases={HERO_PHRASES}
+              className="mono-font text-[11px] font-medium text-[#575D54]"
+            />
 
-                <KineticChars
-                  as="h1"
-                  immediate
-                  delay={0.05}
-                  stagger={0.075}
-                  text="Pevita"
-                  italicText="Store."
-                  className="display-font mt-1.5 text-[28px] font-extrabold leading-[1.06] tracking-tight text-[#1E1D24]"
-                  triggerKey={`hero-title-${activeTab}`}
-                />
+            <KineticChars
+              as="h1"
+              immediate
+              delay={0.06}
+              stagger={0.09}
+              text="Sewa Workspace &"
+              italicText="Item Pilihan."
+              className="display-font mt-1.5 text-[29px] font-extrabold leading-[1.06] tracking-tight text-[#1B2019]"
+              triggerKey="hero-headline"
+            />
 
-                <KineticWordStream
-                  as="p"
-                  immediate
-                  delay={0.18}
-                  stagger={0.032}
-                  className="mt-1.5 text-xs leading-relaxed text-[#5B5866]"
-                  text="Layanan Township lengkap, sewa aplikasi Pevita Workspace, dan koleksi Script GG dalam satu katalog mobile."
-                  triggerKey={`hero-desc-${activeTab}`}
+            <KineticWordStream
+              as="p"
+              immediate
+              delay={0.22}
+              stagger={0.045}
+              className="mt-2 text-xs leading-relaxed text-[#575D54]"
+              text="Penyewaan aplikasi Pevita Workspace, koleksi Script GG, dan layanan lengkap item Township dalam satu toko mobile."
+              triggerKey="hero-sub"
+            />
+
+            <div className="mt-3.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={scrollToCatalog}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2F4F24] px-5 text-xs font-semibold text-white active:scale-[0.98]"
+              >
+                <span>Belanja Sekarang</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrawerMode("orders")}
+                className="inline-flex h-10 items-center rounded-full border border-[#D4D7CE] bg-white px-4 text-xs font-semibold text-[#1B2019]"
+              >
+                Cek Order
+              </button>
+            </div>
+
+            <KineticMediaReveal immediate delay={0.14} className="mt-4">
+              <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#DFDFD6] bg-white">
+                <img
+                  src="/images/pevita-hero-brand.webp"
+                  alt="Pevita Store Digital Showcase"
+                  className="h-full w-full object-cover"
                 />
               </div>
+            </KineticMediaReveal>
+          </section>
 
-              <KineticMediaReveal immediate delay={0.14} className="mt-3">
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#EFEAEF] bg-[#FFF8FA]">
-                  <img
-                    src="/images/pevita-hero-brand.webp"
-                    alt="Pevita Store Digital Showcase"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </KineticMediaReveal>
+          <section
+            ref={catalogRef}
+            aria-label="Katalog utama"
+            className="relative z-10 mx-3 -mt-6 rounded-3xl border border-[#E5E6DF] bg-white p-3.5 shadow-xs"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <KineticChars
+                as="h2"
+                text="Temukan yang"
+                italicText="Kamu Butuhkan"
+                className="display-font text-lg font-extrabold tracking-tight text-[#1B2019]"
+                triggerKey="catalog-heading"
+              />
+              <span className="tabular-nums shrink-0 rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-bold text-[#243F1B]">
+                {filteredCards.length} Produk
+              </span>
+            </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <div className="rounded-2xl border border-[#F1E8EC] bg-white px-2.5 py-2 text-center">
-                  <KineticCounter
-                    target={2574}
-                    className="display-font block text-base font-extrabold text-[#9A2F4E]"
-                  />
-                  <span className="block text-[10px] font-medium text-[#6B6973]">
-                    Gambar Item
-                  </span>
-                </div>
-                <div className="rounded-2xl border border-[#E4F0EA] bg-white px-2.5 py-2 text-center">
-                  <KineticCounter
-                    target={TOWNSHIP_SERVICES.length}
-                    className="display-font block text-base font-extrabold text-[#1D6347]"
-                  />
-                  <span className="block text-[10px] font-medium text-[#6B6973]">
-                    Layanan
-                  </span>
-                </div>
-                <div className="rounded-2xl border border-[#E6E9F5] bg-white px-2.5 py-2 text-center">
-                  <KineticCounter
-                    target={5}
-                    className="display-font block text-base font-extrabold text-[#324782]"
-                  />
-                  <span className="block text-[10px] font-medium text-[#6B6973]">
-                    App &amp; Script
-                  </span>
-                </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAppliedSearch(searchInput);
+                setCurrentPage(1);
+              }}
+              className="mt-2.5 flex gap-2"
+            >
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888E84]" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchInput}
+                  onChange={(e) => {
+                    setSearchInput(e.target.value);
+                    setAppliedSearch(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Cari sewa, script GG, dekorasi, token..."
+                  className="h-10 w-full rounded-full border border-[#D4D7CE] bg-[#F6F6F2] pl-9 pr-3 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
+                />
               </div>
-            </section>
-          )}
+              <button
+                type="submit"
+                className="h-10 shrink-0 rounded-full bg-[#2F4F24] px-4 text-xs font-semibold text-white active:scale-[0.98]"
+              >
+                Cari
+              </button>
+            </form>
 
-          {matchedDirectAssets.length > 0 && activeTab === "township" && (
-            <section className="mb-4 rounded-2xl border border-[#F4DCE3] bg-[#FFF8FA] p-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xs font-extrabold text-[#9A2F4E]">
-                  Hasil Gambar Item ({matchedDirectAssets.length})
-                </h2>
-                <span className="text-[10px] text-[#6B6973]">Ketuk untuk pilih</span>
-              </div>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {matchedDirectAssets.map(({ group, item }) => {
-                  const selected = selectedPaths.has(item.p);
+            <div className="mt-3 w-full overflow-hidden">
+              <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+                {[
+                  { id: "all" as const, label: "Semua", count: allCards.length },
+                  {
+                    id: "township" as const,
+                    label: "Township",
+                    count: TOWNSHIP_SERVICES.length,
+                  },
+                  {
+                    id: "workspace" as const,
+                    label: "Sewa App",
+                    count: WORKSPACE_AND_SCRIPT_PRODUCTS.filter(
+                      (p) => p.category === "workspace",
+                    ).length,
+                  },
+                  {
+                    id: "script" as const,
+                    label: "Script GG",
+                    count: WORKSPACE_AND_SCRIPT_PRODUCTS.filter(
+                      (p) => p.category === "script",
+                    ).length,
+                  },
+                ].map((tab) => {
+                  const active = filterGroup === tab.id && !onlyWishlist;
                   return (
                     <button
-                      key={item.p}
+                      key={tab.id}
                       type="button"
-                      onClick={() => handleToggleAsset(group, item)}
-                      className={`flex flex-col items-center rounded-xl border bg-white p-2 text-center ${
-                        selected
-                          ? "border-[#D8647D] ring-1 ring-[#D8647D]/30"
-                          : "border-[#EFECEF]"
+                      onClick={() => {
+                        setFilterGroup(tab.id);
+                        setOnlyWishlist(false);
+                        setCurrentPage(1);
+                      }}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? "bg-[#2F4F24] text-white"
+                          : "bg-[#F1F1EC] text-[#4E544C]"
                       }`}
                     >
-                      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[#FAF9FB]">
-                        <img
-                          src={item.p}
-                          alt={item.n}
-                          loading="lazy"
-                          className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                        />
-                      </div>
-                      <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[#1E1D24]">
-                        {item.n}
+                      <span>{tab.label}</span>
+                      <span
+                        className={`tabular-nums rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-white text-[#62685F]"
+                        }`}
+                      >
+                        {tab.count}
                       </span>
                     </button>
                   );
                 })}
               </div>
-            </section>
-          )}
+            </div>
 
-          {activeTab === "township" && (
-            <div className="space-y-5">
-              <section>
+            {matchedDirectAssets.length > 0 && (
+              <div className="mt-3 rounded-2xl border border-[#D3DEC9] bg-[#F6F6F2] p-2.5">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <KineticChars
-                      as="h2"
-                      text="Galeri"
-                      italicText="Gambar Item"
-                      className="display-font text-base font-extrabold text-[#1E1D24]"
-                      triggerKey="sec-galeri"
-                    />
-                    <p className="text-[11px] text-[#6B6973]">
-                      Ketuk kategori untuk buka pop-up detail tiap gambar
-                    </p>
-                  </div>
-                  <span className="tabular-nums rounded-full bg-[#FCE8EE] px-2.5 py-0.5 text-[10px] font-bold text-[#9A2F4E]">
-                    2.574 Aset
+                  <span className="text-[11px] font-bold text-[#243F1B]">
+                    Gambar Item Cocok ({matchedDirectAssets.length})
                   </span>
+                  <span className="text-[10px] text-[#62685F]">Ketuk untuk pilih</span>
                 </div>
-
-                <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto pb-1">
-                  {ASSET_GALLERY_CARDS.map((card) => {
-                    const tone = PASTEL_STYLES[card.tone];
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {matchedDirectAssets.map(({ group, item }) => {
+                    const selected = selectedPaths.has(item.p);
                     return (
                       <button
-                        key={card.group}
+                        key={item.p}
                         type="button"
-                        onClick={() =>
-                          openGallery({ label: card.title, group: card.group, sub: card.sub })
-                        }
-                        className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left active:scale-[0.98] ${tone.bg} ${tone.border}`}
+                        onClick={() => handleToggleAsset(group, item)}
+                        className={`flex flex-col items-center rounded-xl border bg-white p-1.5 text-center ${
+                          selected
+                            ? "border-[#2F4F24] ring-1 ring-[#2F4F24]/25"
+                            : "border-[#E5E6DF]"
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span
-                            className={`tabular-nums rounded-full px-2 py-0.5 text-[10px] font-bold ${tone.pillBg} ${tone.pillText}`}
-                          >
-                            {card.count}
-                          </span>
-                          <ChevronRight className={`h-3.5 w-3.5 ${tone.accentText}`} />
-                        </div>
-
-                        <div className="relative my-2 h-16 w-full overflow-hidden rounded-xl border border-white/80 bg-white">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F1F1EC]">
                           <img
-                            src={card.thumb}
-                            alt={card.title}
+                            src={item.p}
+                            alt={item.n}
                             loading="lazy"
-                            className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
+                            className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                           />
                         </div>
-
-                        <span className="truncate text-xs font-extrabold text-[#1E1D24]">
-                          {card.title}
-                        </span>
-                        <span className="truncate text-[10px] text-[#6B6973]">
-                          {card.subtitle}
+                        <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[#1B2019]">
+                          {item.n}
                         </span>
                       </button>
                     );
                   })}
                 </div>
-              </section>
+              </div>
+            )}
 
-              <section>
-                <div className="flex items-center justify-between">
-                  <KineticChars
-                    as="h2"
-                    text="Daftar Layanan"
-                    italicText="Township"
-                    className="display-font text-base font-extrabold text-[#1E1D24]"
-                    triggerKey="sec-layanan"
-                  />
-                  <span className="tabular-nums text-[11px] text-[#6B6973]">
-                    {filteredServices.length} kategori
-                  </span>
+            <div className="mt-3.5">
+              {paginatedCards.length === 0 ? (
+                <div className="rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-6 text-center">
+                  <p className="text-xs font-bold text-[#1B2019]">Produk tidak ditemukan</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterGroup("all");
+                      setOnlyWishlist(false);
+                      setSearchInput("");
+                      setAppliedSearch("");
+                      setCurrentPage(1);
+                    }}
+                    className="mt-2 text-xs font-semibold text-[#2F4F24] underline"
+                  >
+                    Reset Filter
+                  </button>
                 </div>
-
-                <div className="mt-2.5 space-y-2.5">
-                  {filteredServices.map((service, idx) => {
-                    const tone = PASTEL_STYLES[service.tone];
-                    return (
-                      <KineticSequenceItem
-                        key={service.id}
-                        index={idx}
-                        immediate={idx < 2}
-                        triggerKey={`srv-${service.id}`}
-                      >
-                        <article
-                          className={`rounded-2xl border p-3.5 ${tone.bg} ${tone.border}`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#ECEAEF] bg-white">
-                              <img
-                                src={service.thumb}
-                                alt={service.title}
-                                loading="lazy"
-                                className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
-                              />
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <KineticChars
-                                  as="h3"
-                                  text={service.title}
-                                  stagger={0.08}
-                                  delay={0.02}
-                                  className="truncate text-sm font-extrabold text-[#1E1D24]"
-                                  triggerKey={`srv-title-${service.id}`}
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveServiceModal(service)}
-                                  className="shrink-0 rounded-full bg-[#D8647D] px-3 py-1 text-[11px] font-semibold text-white active:scale-[0.97]"
-                                >
-                                  Order
-                                </button>
-                              </div>
-
-                              <KineticBulletList
-                                items={service.items}
-                                dotClassName={tone.pillBg}
-                                className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-[#4A4754]"
-                              />
-
-                              {service.galleries && service.galleries.length > 0 && (
-                                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                                  {service.galleries.map((link) => (
-                                    <button
-                                      key={`${link.group}-${link.sub ?? ""}-${link.label}`}
-                                      type="button"
-                                      onClick={() => openGallery(link)}
-                                      className="inline-flex items-center gap-1 rounded-full border border-[#E5DFE8] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1D24] active:scale-[0.97]"
-                                    >
-                                      <Images className="h-3 w-3 text-[#D8647D]" />
-                                      {link.label}
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </article>
-                      </KineticSequenceItem>
-                    );
-                  })}
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {paginatedCards.map((card, idx) => renderCard(card, idx, idx < 2))}
                 </div>
-              </section>
+              )}
             </div>
-          )}
 
-          {activeTab === "workspace" && (
-            <section className="space-y-3">
+            {totalPages > 1 && (
+              <div className="mt-4 flex items-center justify-between border-t border-[#EFEFE8] pt-3">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#4E544C] disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Prev
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={`tabular-nums flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${
+                        page === safePage
+                          ? "bg-[#E4EDE0] text-[#243F1B]"
+                          : "text-[#62685F]"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#4E544C] disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </section>
+
+          <section className="mt-6 px-4">
+            <div className="flex items-center justify-between">
               <div>
                 <KineticChars
                   as="h2"
-                  immediate
-                  text="Sewa Aplikasi"
-                  italicText="Pevita Workspace"
-                  className="display-font text-base font-extrabold text-[#1E1D24]"
-                  triggerKey="tab-ws"
+                  text="Galeri"
+                  italicText="Item Visual"
+                  className="display-font text-base font-extrabold text-[#1B2019]"
+                  triggerKey="sec-galeri"
                 />
-                <KineticWordStream
-                  as="p"
-                  immediate
-                  text="Pilih durasi sewa sesuai kebutuhanmu."
-                  className="text-[11px] text-[#6B6973]"
-                  triggerKey="tab-ws-sub"
+                <p className="text-[11px] text-[#62685F]">
+                  Ketuk untuk buka pop-up detail 2.574 gambar item
+                </p>
+              </div>
+              <span className="tabular-nums rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-bold text-[#243F1B]">
+                17 Folder
+              </span>
+            </div>
+
+            <div className="no-scrollbar mt-2.5 flex gap-2.5 overflow-x-auto pb-1">
+              {ASSET_GALLERY_CARDS.map((card) => (
+                <button
+                  key={card.group}
+                  type="button"
+                  onClick={() =>
+                    openGallery({ label: card.title, group: card.group, sub: card.sub })
+                  }
+                  className="flex w-32 shrink-0 flex-col rounded-2xl border border-[#E5E6DF] bg-white p-2.5 text-left active:scale-[0.98]"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="tabular-nums rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[10px] font-bold text-[#243F1B]">
+                      {card.count}
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 text-[#62685F]" />
+                  </div>
+
+                  <div className="relative my-2 h-16 w-full overflow-hidden rounded-xl bg-[#F1F1EC]">
+                    <img
+                      src={card.thumb}
+                      alt={card.title}
+                      loading="lazy"
+                      className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
+                    />
+                  </div>
+
+                  <span className="truncate text-xs font-extrabold text-[#1B2019]">
+                    {card.title}
+                  </span>
+                  <span className="truncate text-[10px] text-[#62685F]">
+                    {card.subtitle}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-6 px-4">
+            <div className="flex items-center justify-between gap-2">
+              <KineticChars
+                as="h2"
+                text="Pilihan"
+                italicText="Populer"
+                className="display-font text-base font-extrabold text-[#1B2019]"
+                triggerKey="sec-populer"
+              />
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRecommendOffset((o) => Math.max(0, o - 1))}
+                  aria-label="Geser kiri"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4D7CE] bg-white text-[#1B2019]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecommendOffset((o) => o + 1)}
+                  aria-label="Geser kanan"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D4D7CE] bg-white text-[#1B2019]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+              {popularCards.map((card, idx) => renderCard(card, idx))}
+            </div>
+          </section>
+
+          <section className="mt-6 px-4">
+            <div className="rounded-3xl bg-gradient-to-br from-[#2F4F24] to-[#436836] p-4 text-white">
+              <span className="mono-font inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-medium">
+                INFO STOK &amp; UPDATE SCRIPT
+              </span>
+              <h2 className="display-font mt-2 text-lg font-extrabold leading-snug">
+                Dapatkan Info Promo &amp; Update Script Terbaru
+              </h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-white/85">
+                Tinggalkan kontak WhatsApp atau email untuk info promo sewa dan restock
+                item.
+              </p>
+
+              <form
+                onSubmit={handleSubscribe}
+                className="mt-3 flex items-center gap-1.5 rounded-full bg-white p-1"
+              >
+                <input
+                  type="text"
+                  value={subscriberContact}
+                  onChange={(e) => setSubscriberContact(e.target.value)}
+                  placeholder="WhatsApp atau email..."
+                  className="min-w-0 flex-1 bg-transparent px-3 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:outline-none"
                 />
+                <button
+                  type="submit"
+                  aria-label="Gabung"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-[#2F4F24] px-3.5 text-xs font-semibold text-white"
+                >
+                  <span>Gabung</span>
+                  <Send className="h-3 w-3" />
+                </button>
+              </form>
+
+              {subscribeNotice && (
+                <p className="mt-2 text-[11px] text-white/95">{subscribeNotice}</p>
+              )}
+            </div>
+          </section>
+
+          <footer className="mt-7 border-t border-[#E5E6DF] bg-[#F1F1EC] px-4 py-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="display-font flex h-7 w-7 items-center justify-center rounded-lg bg-[#2F4F24] text-xs font-bold text-white">
+                  P
+                </span>
+                <span className="display-font text-sm font-extrabold text-[#1B2019]">
+                  {STORE_CONFIG.brandName}
+                </span>
               </div>
 
-              {workspaceProducts.map((product, idx) => (
-                <KineticSequenceItem
-                  key={product.id}
-                  index={idx}
-                  immediate
-                  triggerKey={`ws-${product.id}`}
-                >
-                  <article className="flex items-center gap-3 rounded-2xl border border-[#D7EDE2] bg-[#F7FCF9] p-3.5">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#E4F4EC] bg-white">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        {product.badge && (
-                          <span className="rounded-full bg-[#E4F4EC] px-2 py-0.5 text-[10px] font-bold text-[#1D6347]">
-                            {product.badge}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-[#6B6973]">
-                          {product.deliveryType}
-                        </span>
-                      </div>
-                      <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
-                        {product.name}
-                      </h3>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
-                        {product.shortDesc}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="tabular-nums">
-                          <span className="text-sm font-extrabold text-[#1E1D24]">
-                            {formatRupiah(product.price)}
-                          </span>
-                          {product.originalPrice && (
-                            <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
-                              {formatRupiah(product.originalPrice)}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setActiveDigitalModal(product)}
-                          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Pilih Paket
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                </KineticSequenceItem>
-              ))}
-            </section>
-          )}
+              <a
+                href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2F4F24] px-3 text-[11px] font-semibold text-white"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                <span>{STORE_CONFIG.whatsappDisplay}</span>
+              </a>
+            </div>
 
-          {activeTab === "script" && (
-            <section className="space-y-3">
+            <p className="mt-2.5 text-[11px] leading-relaxed text-[#62685F]">
+              {STORE_CONFIG.tagline} Jam layanan: {STORE_CONFIG.supportHours}.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-4 border-t border-[#DFDFD6] pt-4 text-xs">
               <div>
-                <KineticChars
-                  as="h2"
-                  immediate
-                  text="Koleksi"
-                  italicText="Script GG"
-                  className="display-font text-base font-extrabold text-[#1E1D24]"
-                  triggerKey="tab-sc"
-                />
-                <KineticWordStream
-                  as="p"
-                  immediate
-                  text="Script terawat beserta panduan penggunaan lengkap."
-                  className="text-[11px] text-[#6B6973]"
-                  triggerKey="tab-sc-sub"
-                />
+                <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#1B2019]">
+                  Katalog
+                </h3>
+                <ul className="mt-1.5 space-y-1 text-[#575D54]">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterGroup("township");
+                        setCurrentPage(1);
+                        scrollToCatalog();
+                      }}
+                    >
+                      Layanan Township
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterGroup("workspace");
+                        setCurrentPage(1);
+                        scrollToCatalog();
+                      }}
+                    >
+                      Sewa Pevita Workspace
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterGroup("script");
+                        setCurrentPage(1);
+                        scrollToCatalog();
+                      }}
+                    >
+                      Koleksi Script GG
+                    </button>
+                  </li>
+                </ul>
               </div>
 
-              {scriptProducts.map((product, idx) => (
-                <KineticSequenceItem
-                  key={product.id}
-                  index={idx}
-                  immediate
-                  triggerKey={`sc-${product.id}`}
-                >
-                  <article className="flex items-center gap-3 rounded-2xl border border-[#DFE3F4] bg-[#F8F9FE] p-3.5">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#EAEFFC] bg-white">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        {product.badge && (
-                          <span className="rounded-full bg-[#EAEFFC] px-2 py-0.5 text-[10px] font-bold text-[#324782]">
-                            {product.badge}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-[#6B6973]">
-                          {product.deliveryType}
-                        </span>
-                      </div>
-                      <h3 className="mt-1 truncate text-sm font-extrabold text-[#1E1D24]">
-                        {product.name}
-                      </h3>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-[#5B5866]">
-                        {product.shortDesc}
-                      </p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <div className="tabular-nums">
-                          <span className="text-sm font-extrabold text-[#1E1D24]">
-                            {formatRupiah(product.price)}
-                          </span>
-                          {product.originalPrice && (
-                            <span className="ml-1.5 text-[10px] text-[#8F8B99] line-through">
-                              {formatRupiah(product.originalPrice)}
-                            </span>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setActiveDigitalModal(product)}
-                          className="inline-flex h-8 items-center gap-1 rounded-full bg-[#D8647D] px-3.5 text-xs font-semibold text-white"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Pilih Lisensi
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                </KineticSequenceItem>
-              ))}
-            </section>
-          )}
+              <div>
+                <h3 className="text-[11px] font-bold uppercase tracking-wide text-[#1B2019]">
+                  Bantuan
+                </h3>
+                <ul className="mt-1.5 space-y-1 text-[#575D54]">
+                  <li>
+                    <button type="button" onClick={() => setDrawerMode("orders")}>
+                      Cek Status Order
+                    </button>
+                  </li>
+                  <li>
+                    <a
+                      href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      WhatsApp Admin
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://pevitaworkspace.my.id"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Portal Utama
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
 
-          <footer className="mt-7 rounded-2xl border border-[#ECEAEF] bg-[#FAF9FB] p-4 text-center">
-            <p className="text-xs font-bold text-[#1E1D24]">
-              Butuh konsultasi atau order custom?
-            </p>
-            <p className="mt-0.5 text-[11px] text-[#6B6973]">
-              Chat langsung ke WhatsApp Admin ({STORE_CONFIG.whatsappDisplay})
-            </p>
-            <a
-              href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#1D6347] px-5 text-xs font-semibold text-white"
-            >
-              <MessageCircle className="h-4 w-4" />
-              Chat WhatsApp {STORE_CONFIG.whatsappDisplay}
-            </a>
-            <p className="mt-3 text-[10px] text-[#8F8B99]">
+            <p className="mt-4 border-t border-[#DFDFD6] pt-3 text-[10px] text-[#62685F]">
               © {new Date().getFullYear()} {STORE_CONFIG.brandName} · {STORE_CONFIG.domain}
             </p>
           </footer>
@@ -788,54 +1077,52 @@ export function App() {
 
         <nav
           aria-label="Navigasi bawah"
-          className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[460px] -translate-x-1/2 grid-cols-4 border-t border-[#EFECEF] bg-white/95 py-1.5 backdrop-blur-sm"
+          className="fixed bottom-0 left-1/2 z-40 grid w-full max-w-[460px] -translate-x-1/2 grid-cols-4 border-t border-[#E5E6DF] bg-white/95 py-1.5 backdrop-blur-sm"
         >
           <button
             type="button"
-            onClick={() => setActiveTab("township")}
+            onClick={handleGoHome}
             className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold ${
-              activeTab === "township" ? "text-[#9A2F4E]" : "text-[#6B6973]"
+              activeBottomTab === "home" ? "text-[#2F4F24]" : "text-[#62685F]"
             }`}
           >
-            <Gamepad2 className="h-4 w-4" />
-            <span>Township</span>
+            <Home className="h-4 w-4" />
+            <span>Beranda</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab("workspace")}
+            onClick={scrollToCatalog}
             className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold ${
-              activeTab === "workspace" ? "text-[#9A2F4E]" : "text-[#6B6973]"
+              activeBottomTab === "catalog" ? "text-[#2F4F24]" : "text-[#62685F]"
             }`}
           >
-            <MonitorSmartphone className="h-4 w-4" />
-            <span>Sewa App</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("script")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold ${
-              activeTab === "script" ? "text-[#9A2F4E]" : "text-[#6B6973]"
-            }`}
-          >
-            <Code2 className="h-4 w-4" />
-            <span>Script GG</span>
+            <LayoutGrid className="h-4 w-4" />
+            <span>Katalog</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDrawerMode("cart")}
-            className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold text-[#6B6973]"
+            className="relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold text-[#62685F]"
           >
             <span className="relative">
               <ShoppingBag className="h-4 w-4" />
               {cartTotalCount > 0 && (
-                <span className="tabular-nums absolute -right-2.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#D8647D] px-1 text-[9px] font-bold text-white">
+                <span className="tabular-nums absolute -right-2.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#2F4F24] px-1 text-[9px] font-bold text-white">
                   {cartTotalCount}
                 </span>
               )}
             </span>
+            <span>Keranjang</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerMode("orders")}
+            className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold text-[#62685F]"
+          >
+            <ReceiptText className="h-4 w-4" />
             <span>Order</span>
           </button>
         </nav>

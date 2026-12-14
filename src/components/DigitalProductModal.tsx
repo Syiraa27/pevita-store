@@ -66,22 +66,22 @@ export function DigitalProductModal({
       aria-label={product.name}
     >
       <div className="max-h-[88dvh] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-4 pb-6">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#E1DCE5]" />
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#D8DBD1]" />
 
-        <div className="flex items-start justify-between gap-3 border-b border-[#EFECEF] pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E6DF] pb-3">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#F8F6FA] p-2">
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-[#E5E6DF] bg-[#F1F1EC]">
               <img
                 src={product.image}
                 alt={product.name}
-                className="h-full w-full object-contain"
+                className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
               />
             </div>
             <div className="min-w-0">
-              <span className="inline-block rounded-full bg-[#E4F4EC] px-2 py-0.5 text-[10px] font-bold text-[#1D6347]">
+              <span className="inline-block rounded-full bg-[#E4EDE0] px-2 py-0.5 text-[10px] font-bold text-[#243F1B]">
                 {product.deliveryType}
               </span>
-              <h2 className="mt-0.5 truncate text-base font-extrabold text-[#1E1D24]">
+              <h2 className="mt-0.5 truncate text-base font-extrabold text-[#1B2019]">
                 {product.name}
               </h2>
             </div>
@@ -91,7 +91,7 @@ export function DigitalProductModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F5F3F7] text-[#3E3B47]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -99,7 +99,7 @@ export function DigitalProductModal({
 
         <form onSubmit={handleSubmit} className="mt-3.5 space-y-3.5">
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wide text-[#6B6973]">
+            <label className="block text-[11px] font-bold uppercase tracking-wide text-[#62685F]">
               1. Pilih Paket
             </label>
             <div className="mt-1.5 space-y-1.5">
@@ -112,12 +112,12 @@ export function DigitalProductModal({
                     onClick={() => setVariantId(v.id)}
                     className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left ${
                       active
-                        ? "border-[#D8647D] bg-[#FFF5F7]"
-                        : "border-[#ECEAEF] bg-white"
+                        ? "border-[#2F4F24] bg-[#E4EDE0]/55"
+                        : "border-[#E5E6DF] bg-white"
                     }`}
                   >
-                    <span className="text-xs font-semibold text-[#1E1D24]">{v.label}</span>
-                    <span className="tabular-nums text-xs font-extrabold text-[#9A2F4E]">
+                    <span className="text-xs font-semibold text-[#1B2019]">{v.label}</span>
+                    <span className="tabular-nums text-xs font-extrabold text-[#2F4F24]">
                       {formatRupiah(v.price)}
                     </span>
                   </button>
@@ -127,21 +127,21 @@ export function DigitalProductModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#1E1D24]">
-              2. {product.targetLabel} <span className="text-rose-600">*</span>
+            <label className="block text-xs font-semibold text-[#1B2019]">
+              2. {product.targetLabel} <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
               value={targetPrimary}
               onChange={(e) => setTargetPrimary(e.target.value)}
               placeholder={product.targetPlaceholder}
-              className="mt-1 w-full rounded-xl border border-[#E4DFE8] bg-[#FAF9FB] px-3 py-2.5 text-xs text-[#1E1D24] placeholder:text-[#8F8B99] focus:border-[#D8647D] focus:bg-white focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
             />
           </div>
 
           {product.secondaryLabel && (
             <div>
-              <label className="block text-xs font-semibold text-[#1E1D24]">
+              <label className="block text-xs font-semibold text-[#1B2019]">
                 {product.secondaryLabel}
               </label>
               <input
@@ -149,17 +149,17 @@ export function DigitalProductModal({
                 value={targetSecondary}
                 onChange={(e) => setTargetSecondary(e.target.value)}
                 placeholder={product.secondaryPlaceholder ?? ""}
-                className="mt-1 w-full rounded-xl border border-[#E4DFE8] bg-[#FAF9FB] px-3 py-2.5 text-xs text-[#1E1D24] placeholder:text-[#8F8B99] focus:border-[#D8647D] focus:bg-white focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2.5 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
               />
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-[#EFECEF] pt-3">
-            <div className="flex items-center rounded-full border border-[#E4DFE8] bg-[#FAF9FB]">
+          <div className="flex items-center justify-between border-t border-[#E5E6DF] pt-3">
+            <div className="flex items-center rounded-full border border-[#D4D7CE] bg-[#F6F6F2]">
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="h-9 w-9 text-sm font-bold text-[#1E1D24]"
+                className="h-9 w-9 text-sm font-bold text-[#1B2019]"
               >
                 −
               </button>
@@ -167,29 +167,29 @@ export function DigitalProductModal({
               <button
                 type="button"
                 onClick={() => setQuantity((q) => q + 1)}
-                className="h-9 w-9 text-sm font-bold text-[#1E1D24]"
+                className="h-9 w-9 text-sm font-bold text-[#1B2019]"
               >
                 +
               </button>
             </div>
 
             <div className="text-right tabular-nums">
-              <span className="block text-[10px] text-[#6B6973]">Subtotal</span>
-              <span className="text-base font-extrabold text-[#1E1D24]">
+              <span className="block text-[10px] text-[#62685F]">Subtotal</span>
+              <span className="text-base font-extrabold text-[#1B2019]">
                 {formatRupiah(subtotal)}
               </span>
             </div>
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
               {errorMsg}
             </p>
           )}
 
           <button
             type="submit"
-            className="h-11 w-full rounded-full bg-[#D8647D] text-xs font-semibold text-white active:scale-[0.98]"
+            className="h-11 w-full rounded-full bg-[#2F4F24] text-xs font-semibold text-white active:scale-[0.98]"
           >
             Tambahkan ke Daftar Order
           </button>

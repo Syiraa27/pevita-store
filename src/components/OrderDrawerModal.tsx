@@ -121,29 +121,29 @@ export function OrderDrawerModal({
       aria-label="Daftar Order & Riwayat"
     >
       <div className="flex max-h-[88dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-t-3xl bg-white">
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#E1DCE5]" />
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[#D8DBD1]" />
 
-        <div className="flex items-center justify-between border-b border-[#EFECEF] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[#E5E6DF] px-4 py-3">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onSwitchMode("cart")}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
                 mode === "cart"
-                  ? "bg-[#FCE8EE] text-[#9A2F4E]"
-                  : "text-[#6B6973]"
+                  ? "bg-[#E4EDE0] text-[#243F1B]"
+                  : "text-[#62685F]"
               }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
-              Daftar Order ({totalCount})
+              Keranjang ({totalCount})
             </button>
             <button
               type="button"
               onClick={() => onSwitchMode("orders")}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
                 mode === "orders"
-                  ? "bg-[#FCE8EE] text-[#9A2F4E]"
-                  : "text-[#6B6973]"
+                  ? "bg-[#E4EDE0] text-[#243F1B]"
+                  : "text-[#62685F]"
               }`}
             >
               <ReceiptText className="h-3.5 w-3.5" />
@@ -155,7 +155,7 @@ export function OrderDrawerModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F5F3F7] text-[#3E3B47]"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F1EC] text-[#373D35]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -165,15 +165,14 @@ export function OrderDrawerModal({
           {mode === "cart" ? (
             totalCount === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCE8EE] text-[#9A2F4E]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E4EDE0] text-[#243F1B]">
                   <ShoppingBag className="h-5 w-5" />
                 </div>
-                <p className="mt-2.5 text-sm font-bold text-[#1E1D24]">
-                  Daftar order masih kosong
+                <p className="mt-2.5 text-sm font-bold text-[#1B2019]">
+                  Keranjang masih kosong
                 </p>
-                <p className="mt-1 max-w-xs text-xs text-[#6B6973]">
-                  Pilih item dari galeri gambar Township, layanan katalog, sewa Pevita
-                  Workspace, atau Script GG.
+                <p className="mt-1 max-w-xs text-xs text-[#62685F]">
+                  Pilih produk dari katalog atau tandai item gambar dari galeri Township.
                 </p>
               </div>
             ) : (
@@ -181,38 +180,40 @@ export function OrderDrawerModal({
                 {draftItems.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-start gap-3 rounded-2xl border border-[#ECEAEF] bg-[#FAF9FB] p-3"
+                    className="flex items-start gap-3 rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-3"
                   >
                     {item.image && (
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="h-11 w-11 shrink-0 rounded-xl border border-[#ECEAEF] bg-white p-1.5 object-contain"
-                      />
+                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-[#E5E6DF] bg-white">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
+                        />
+                      </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="truncate text-xs font-bold text-[#1E1D24]">
+                          <h3 className="truncate text-xs font-bold text-[#1B2019]">
                             {item.title}
                           </h3>
-                          <p className="text-[11px] text-[#6B6973]">{item.subtitle}</p>
+                          <p className="text-[11px] text-[#62685F]">{item.subtitle}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => onRemoveDraft(item.id)}
                           aria-label="Hapus item"
-                          className="text-[#8F8B99]"
+                          className="text-[#888E84]"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                       {item.targetInfo && (
-                        <p className="mt-1 truncate text-[10px] text-[#6B6973]">
-                          Tujuan: <span className="text-[#1E1D24]">{item.targetInfo}</span>
+                        <p className="mt-1 truncate text-[10px] text-[#62685F]">
+                          Tujuan: <span className="text-[#1B2019]">{item.targetInfo}</span>
                         </p>
                       )}
-                      <p className="mt-1 tabular-nums text-xs font-bold text-[#9A2F4E]">
+                      <p className="mt-1 tabular-nums text-xs font-bold text-[#2F4F24]">
                         {item.price
                           ? `${formatRupiah(item.price * item.quantity)} (×${item.quantity})`
                           : "Harga dikonfirmasi via WA"}
@@ -222,26 +223,26 @@ export function OrderDrawerModal({
                 ))}
 
                 {selectedAssets.length > 0 && (
-                  <div className="rounded-2xl border border-[#F4DCE3] bg-[#FFF8FA] p-3">
-                    <p className="text-[11px] font-bold text-[#9A2F4E]">
+                  <div className="rounded-2xl border border-[#D3DEC9] bg-[#E4EDE0]/40 p-3">
+                    <p className="text-[11px] font-bold text-[#243F1B]">
                       Item Gambar Dipilih ({selectedAssets.length})
                     </p>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       {selectedAssets.map((entry) => (
                         <div
                           key={entry.item.p}
-                          className="flex items-center gap-2 rounded-xl border border-[#F4DCE3] bg-white p-1.5"
+                          className="flex items-center gap-2 rounded-xl border border-[#E5E6DF] bg-white p-1.5"
                         >
                           <img
                             src={entry.item.p}
                             alt={entry.item.n}
-                            className="h-9 w-9 shrink-0 rounded-lg bg-[#FAF8FC] p-1 object-contain"
+                            className="h-9 w-9 shrink-0 rounded-lg bg-[#F1F1EC] p-1 object-contain"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[10px] font-bold text-[#1E1D24]">
+                            <p className="truncate text-[10px] font-bold text-[#1B2019]">
                               {entry.item.n}
                             </p>
-                            <p className="truncate text-[9px] text-[#6B6973]">
+                            <p className="truncate text-[9px] text-[#62685F]">
                               {entry.item.c}
                             </p>
                           </div>
@@ -249,7 +250,7 @@ export function OrderDrawerModal({
                             type="button"
                             onClick={() => onRemoveAsset(entry.item.p)}
                             aria-label="Hapus pilihan"
-                            className="text-[#8F8B99]"
+                            className="text-[#888E84]"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
@@ -267,13 +268,13 @@ export function OrderDrawerModal({
                 value={searchOrderId}
                 onChange={(e) => setSearchOrderId(e.target.value)}
                 placeholder="Cari Order ID (PVT-...) atau kontak..."
-                className="w-full rounded-xl border border-[#E4DFE8] bg-[#FAF9FB] px-3 py-2 text-xs text-[#1E1D24] placeholder:text-[#8F8B99] focus:border-[#D8647D] focus:bg-white focus:outline-none"
+                className="w-full rounded-xl border border-[#D4D7CE] bg-[#F6F6F2] px-3 py-2 text-xs text-[#1B2019] placeholder:text-[#888E84] focus:border-[#2F4F24] focus:bg-white focus:outline-none"
               />
 
               {filteredOrders.length === 0 ? (
-                <div className="rounded-2xl border border-[#ECEAEF] bg-[#FAF9FB] p-5 text-center">
-                  <p className="text-xs font-bold text-[#1E1D24]">Belum ada riwayat order</p>
-                  <p className="mt-1 text-[11px] text-[#6B6973]">
+                <div className="rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-5 text-center">
+                  <p className="text-xs font-bold text-[#1B2019]">Belum ada riwayat order</p>
+                  <p className="mt-1 text-[11px] text-[#62685F]">
                     Pesanan yang kamu buat tersimpan di browser HP ini.
                   </p>
                 </div>
@@ -281,21 +282,21 @@ export function OrderDrawerModal({
                 filteredOrders.map((order) => (
                   <div
                     key={order.orderId}
-                    className="space-y-2 rounded-2xl border border-[#ECEAEF] bg-[#FAF9FB] p-3.5"
+                    className="space-y-2 rounded-2xl border border-[#E5E6DF] bg-[#F6F6F2] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="tabular-nums text-xs font-extrabold text-[#1E1D24]">
+                      <span className="tabular-nums text-xs font-extrabold text-[#1B2019]">
                         {order.orderId}
                       </span>
-                      <span className="rounded-full bg-[#E4F4EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#1D6347]">
+                      <span className="rounded-full bg-[#E4EDE0] px-2.5 py-0.5 text-[10px] font-semibold text-[#243F1B]">
                         {order.status}
                       </span>
                     </div>
 
-                    <div className="space-y-1 border-t border-[#ECEAEF] pt-2 text-[11px] text-[#4A4754]">
+                    <div className="space-y-1 border-t border-[#E5E6DF] pt-2 text-[11px] text-[#4E544C]">
                       {order.items.map((item, idx) => (
                         <div key={idx}>
-                          <div className="flex justify-between gap-2 font-semibold text-[#1E1D24]">
+                          <div className="flex justify-between gap-2 font-semibold text-[#1B2019]">
                             <span className="truncate">{item.productName}</span>
                             {item.subtotal > 0 && (
                               <span className="tabular-nums shrink-0">
@@ -303,15 +304,15 @@ export function OrderDrawerModal({
                               </span>
                             )}
                           </div>
-                          <p className="line-clamp-2 text-[10px] text-[#6B6973]">
+                          <p className="line-clamp-2 text-[10px] text-[#62685F]">
                             {item.variantLabel}
                           </p>
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-[#ECEAEF] pt-2">
-                      <span className="tabular-nums text-xs font-extrabold text-[#9A2F4E]">
+                    <div className="flex items-center justify-between border-t border-[#E5E6DF] pt-2">
+                      <span className="tabular-nums text-xs font-extrabold text-[#2F4F24]">
                         {order.totalAmount > 0
                           ? formatRupiah(order.totalAmount)
                           : "Konfirmasi Harga"}
@@ -320,7 +321,7 @@ export function OrderDrawerModal({
                         href={buildWhatsAppOrderUrl(order)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-[#D8647D] px-3 py-1.5 text-[11px] font-semibold text-white"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#2F4F24] px-3 py-1.5 text-[11px] font-semibold text-white"
                       >
                         Kirim ke WhatsApp
                         <ExternalLink className="h-3 w-3" />
@@ -330,13 +331,13 @@ export function OrderDrawerModal({
                 ))
               )}
 
-              <p className="text-[11px] text-[#6B6973]">
+              <p className="text-[11px] text-[#62685F]">
                 WhatsApp Admin:{" "}
                 <a
                   href={`https://wa.me/${STORE_CONFIG.whatsappNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-[#9A2F4E] underline"
+                  className="font-semibold text-[#2F4F24] underline"
                 >
                   {STORE_CONFIG.whatsappDisplay}
                 </a>
@@ -348,7 +349,7 @@ export function OrderDrawerModal({
         {mode === "cart" && totalCount > 0 && (
           <form
             onSubmit={handleCheckout}
-            className="space-y-2 border-t border-[#EFECEF] bg-[#FAF9FB] p-4"
+            className="space-y-2 border-t border-[#E5E6DF] bg-[#F6F6F2] p-4"
           >
             {selectedAssets.length > 0 && (
               <input
@@ -356,7 +357,7 @@ export function OrderDrawerModal({
                 value={townAccount}
                 onChange={(e) => setTownAccount(e.target.value)}
                 placeholder="Nama Kota / Kode Invite Township *"
-                className="w-full rounded-xl border border-[#E4DFE8] bg-white px-3 py-2 text-xs text-[#1E1D24] focus:border-[#D8647D] focus:outline-none"
+                className="w-full rounded-xl border border-[#D4D7CE] bg-white px-3 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
               />
             )}
 
@@ -365,14 +366,14 @@ export function OrderDrawerModal({
               value={buyerContact}
               onChange={(e) => setBuyerContact(e.target.value)}
               placeholder="Nomor WhatsApp kamu (misal 0896xxxx) *"
-              className="w-full rounded-xl border border-[#E4DFE8] bg-white px-3 py-2 text-xs text-[#1E1D24] focus:border-[#D8647D] focus:outline-none"
+              className="w-full rounded-xl border border-[#D4D7CE] bg-white px-3 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
             />
 
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={paymentId}
                 onChange={(e) => setPaymentId(e.target.value)}
-                className="rounded-xl border border-[#E4DFE8] bg-white px-2.5 py-2 text-xs text-[#1E1D24] focus:border-[#D8647D] focus:outline-none"
+                className="rounded-xl border border-[#D4D7CE] bg-white px-2.5 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -386,22 +387,22 @@ export function OrderDrawerModal({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Catatan (opsional)"
-                className="rounded-xl border border-[#E4DFE8] bg-white px-2.5 py-2 text-xs text-[#1E1D24] focus:border-[#D8647D] focus:outline-none"
+                className="rounded-xl border border-[#D4D7CE] bg-white px-2.5 py-2 text-xs text-[#1B2019] focus:border-[#2F4F24] focus:outline-none"
               />
             </div>
 
-            {errorMsg && <p className="text-[11px] font-medium text-rose-600">{errorMsg}</p>}
+            {errorMsg && <p className="text-[11px] font-medium text-red-600">{errorMsg}</p>}
 
             <div className="flex items-center justify-between pt-1">
               <div className="tabular-nums">
-                <span className="block text-[10px] text-[#6B6973]">Estimasi Total</span>
-                <span className="text-sm font-extrabold text-[#1E1D24]">
+                <span className="block text-[10px] text-[#62685F]">Estimasi Total</span>
+                <span className="text-sm font-extrabold text-[#1B2019]">
                   {totalAmount > 0 ? formatRupiah(totalAmount) : "Konfirmasi Admin"}
                 </span>
               </div>
               <button
                 type="submit"
-                className="h-10 rounded-full bg-[#D8647D] px-5 text-xs font-semibold text-white active:scale-[0.98]"
+                className="h-10 rounded-full bg-[#2F4F24] px-5 text-xs font-semibold text-white active:scale-[0.98]"
               >
                 Buat Invoice &amp; WA
               </button>
