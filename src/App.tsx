@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { AmbientPlexus } from "./components/AmbientMotion";
 import { CartOrderView } from "./components/CartOrderView";
 import { CategoryDetailView } from "./components/CategoryDetailView";
 import { DigitalProductView } from "./components/DigitalProductView";
@@ -26,6 +25,7 @@ import { ItemDetailView, type ItemDetailTarget } from "./components/ItemDetailVi
 import { PullToRefreshScroll } from "./components/PullToRefresh";
 import {
   BlueprintBackdrop,
+  KineticBrandLogo,
   KineticChars,
   KineticMediaReveal,
   KineticSequenceItem,
@@ -757,8 +757,8 @@ export function App() {
           {/* Locked Top Editorial Pill Header (Chrome toolbar stays consistent everywhere) */}
           <header className="relative z-20 shrink-0 px-3 pt-2.5 pb-1.5">
             <div className="ed-pill-nav flex items-center justify-between gap-1.5 rounded-full px-2.5 py-1.5">
-              <button
-                type="button"
+              <KineticBrandLogo
+                label={t.brandSubtitle}
                 onClick={() => {
                   if (activeView) {
                     backToHome();
@@ -769,15 +769,7 @@ export function App() {
                     });
                   }
                 }}
-                className="flex min-w-0 items-center gap-1.5 pl-1.5 text-left"
-              >
-                <span className="display-font text-[15px] font-extrabold tracking-tight text-[var(--ink)]">
-                  pevita
-                </span>
-                <span className="mono-font rounded-full bg-[var(--lime)] px-2 py-0.5 text-[9.5px] font-semibold text-[var(--lime-ink)]">
-                  store
-                </span>
-              </button>
+              />
 
               <div className="flex shrink-0 items-center gap-1">
                 <button
@@ -1093,8 +1085,7 @@ export function App() {
                   aria-label="Beranda Pevita Store"
                   className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-card)]/80 p-3.5"
                 >
-                  <BlueprintBackdrop />
-                  <AmbientPlexus hostRef={heroRef} />
+                  <BlueprintBackdrop label="" />
 
                   <div className="relative z-10">
                     <div className="flex items-center gap-3">
@@ -1433,6 +1424,11 @@ export function App() {
                                   {product.badge && (
                                     <span className="truncate text-[10px] font-medium text-[var(--ink-muted)]">
                                       {product.badge}
+                                    </span>
+                                  )}
+                                  {product.gallery && product.gallery.length > 0 && (
+                                    <span className="mono-font shrink-0 rounded-full bg-[var(--bg-muted)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--ink-muted)]">
+                                      {t.screensCountLabel(product.gallery.length)}
                                     </span>
                                   )}
                                 </div>

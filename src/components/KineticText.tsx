@@ -592,3 +592,84 @@ export function RemotionScrollBar({
 
   return <motion.div className="remotion-scroll-bar" style={{ scaleX }} aria-hidden="true" />;
 }
+
+export function KineticBrandLogo({
+  label = "store",
+  onClick,
+}: {
+  label?: string;
+  onClick: () => void;
+}) {
+  const brandChars = ["p", "e", "v", "i", "t", "a"];
+
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileTap={{ scale: 0.94 }}
+      transition={{ type: "spring", stiffness: 320, damping: 22 }}
+      className="group flex min-w-0 items-center gap-2 pl-0.5 text-left"
+    >
+      <motion.span
+        initial={{ scale: 0.72, rotate: -14, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 18, mass: 0.7 }}
+        className="brand-emblem-tile shrink-0"
+        aria-hidden="true"
+      >
+        <span className="brand-sheen-layer" />
+        <motion.svg
+          viewBox="0 0 24 24"
+          className="brand-orbit-spark relative z-10 h-4 w-4"
+          fill="none"
+        >
+          <motion.path
+            d="M12 2.2C12.7 7.6 16.4 11.3 21.8 12C16.4 12.7 12.7 16.4 12 21.8C11.3 16.4 7.6 12.7 2.2 12C7.6 11.3 11.3 7.6 12 2.2Z"
+            fill="currentColor"
+            initial={{ pathLength: 0, scale: 0.6 }}
+            animate={{ pathLength: 1, scale: 1 }}
+            transition={{ duration: 0.65, ease: REMOTION_EASE }}
+          />
+          <circle cx="18.2" cy="5.8" r="1.45" fill="var(--lime)" />
+        </motion.svg>
+      </motion.span>
+
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="display-font inline-flex text-[15.5px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
+          {brandChars.map((ch, idx) => (
+            <motion.span
+              key={`${ch}-${idx}`}
+              initial={{ y: 8, opacity: 0, scale: 0.9 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              transition={{
+                type: "spring",
+                stiffness: 240,
+                damping: 20,
+                delay: idx * 0.032,
+              }}
+              className="inline-block"
+            >
+              {ch}
+            </motion.span>
+          ))}
+        </span>
+
+        <motion.span
+          initial={{ scale: 0.8, opacity: 0, x: -4 }}
+          animate={{ scale: 1, opacity: 1, x: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 240,
+            damping: 19,
+            delay: 0.19,
+          }}
+          className="brand-pill-tag mono-font inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-2 py-0.5 text-[9.5px] font-bold tracking-wide text-[var(--lime-ink)]"
+        >
+          <span className="brand-sheen-layer" />
+          <span className="brand-live-dot shrink-0" aria-hidden="true" />
+          <span className="relative z-10">{label}</span>
+        </motion.span>
+      </span>
+    </motion.button>
+  );
+}

@@ -62,6 +62,12 @@ export interface ProductVariant {
   originalPrice?: number;
 }
 
+export interface ProductScreenshot {
+  src: string;
+  label: string;
+  caption: string;
+}
+
 export interface DigitalProduct {
   id: string;
   name: string;
@@ -71,6 +77,8 @@ export interface DigitalProduct {
   price: number;
   originalPrice?: number;
   shortDesc: string;
+  highlights?: string[];
+  gallery?: ProductScreenshot[];
   targetLabel: string;
   targetPlaceholder: string;
   secondaryLabel?: string;

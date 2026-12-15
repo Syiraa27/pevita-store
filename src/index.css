@@ -385,3 +385,96 @@ html[data-theme="dark"] .blueprint-grid-spot {
     opacity: 0;
   }
 }
+
+/* Remotion-inspired Header Brand Lockup + Glint Sweep */
+.brand-emblem-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(27, 32, 52, 0.16);
+}
+
+html[data-theme="dark"] .brand-emblem-tile {
+  background: #2c3556;
+  color: #d8e7bc;
+  border-color: rgba(216, 231, 188, 0.34);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+}
+
+.brand-sheen-layer {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.32) 49%,
+    transparent 62%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  animation: brandSweep 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes brandSweep {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  78%,
+  100% {
+    transform: translateX(140%) skewX(-18deg);
+  }
+}
+
+.brand-orbit-spark {
+  animation: brandStarFloat 14s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes brandStarFloat {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.brand-pill-tag {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(27, 32, 52, 0.12);
+}
+
+html[data-theme="dark"] .brand-pill-tag {
+  border-color: rgba(216, 231, 188, 0.28);
+}
+
+.brand-live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.72;
+  animation: brandDotPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes brandDotPulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}

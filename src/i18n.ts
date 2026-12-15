@@ -355,6 +355,8 @@ const PRODUCT_EN: Record<
     name: string;
     badge?: string;
     shortDesc: string;
+    highlights?: string[];
+    galleryLabels?: Array<{ label: string; caption: string }>;
     targetLabel: string;
     targetPlaceholder: string;
     secondaryLabel?: string;
@@ -367,7 +369,25 @@ const PRODUCT_EN: Record<
     name: "Pevita Workspace Pro Rental",
     badge: "Popular",
     shortDesc:
-      "Full access to Pevita Workspace app, cloud sync, and all Township tools.",
+      "All-in-one Android app (Explicator Hub by Pevita) to manage Township save data, unlock 994+ decors, 309 skins, 475 profile items & 58+ tools.",
+    highlights: [
+      "58+ Feature Catalog (XP Train/Plane, Coins, Barn, Balloon)",
+      "309 Skins (13 Categories) & 475 Profile Customizations",
+      "Unlock 994+ Decorations with Batch Qty (10x-100x)",
+      "Perks Buff & 11 Event Tokens (Anti-Reset Layout)",
+      "Account Unblock, Save Sanitizer & Reset Card Supreme",
+      "Workspace Manager: Pull, Apply & Export ZIP Backups",
+    ],
+    galleryLabels: [
+      { label: "Main Dashboard", caption: "Explicator Hub • Town stats & Quick Actions" },
+      { label: "58+ Feature Catalog", caption: "XP Train, XP Plane, Currency, Barn & Tools" },
+      { label: "309 Town Skins", caption: "13 transport, building & farm animal categories" },
+      { label: "475 Profile Items", caption: "Frames, Badges, Name Styles, Titles & Avatars" },
+      { label: "994+ Decorations", caption: "Batch Qty 10x, 25x, 50x, 100x & Custom" },
+      { label: "Perks & Tokens", caption: "11 Event Tokens & 100% Anti-Reset Layout" },
+      { label: "Unblock & Repairs", caption: "Account Unblock, Sanitizer & Reset Card" },
+      { label: "Manager & ZIP", caption: "Pull, Apply save data & Export to ZIP" },
+    ],
     targetLabel: "Pevita Email / Username",
     targetPlaceholder: "Example: user@pevitaworkspace.my.id",
     secondaryLabel: "Device / OS (Optional)",
@@ -383,7 +403,24 @@ const PRODUCT_EN: Record<
     name: "Script GG All-in-One VIP",
     badge: "Complete",
     shortDesc:
-      "Complete GameGuardian script collection for Township automation & utilities.",
+      "Explicator Team VIP GameGuardian script for Township: 16-category asset menu, Advance Gameplay Mods, Card Duplicate & Regatta support.",
+    highlights: [
+      "16 VIP Asset Menus (Golden Ticket, Freeze, Extra Barn)",
+      "Advance Mods: Market Hack, Instant XP, Expand & Cooldown",
+      "VIP Support: Duplicate Card, Send Card, XP Train & Regatta",
+      "Bulk Claim: 35 Expeditions, 56 Signs, 50 Avatars, 50 Stickers",
+      "13 City Skin Targets + Categorized Decor & Asset Search",
+      "Inventory Injector: Building Materials, Boosters & Mining",
+    ],
+    galleryLabels: [
+      { label: "VIP Root Hub", caption: "Explicator Team Script • Main & Advance Hub" },
+      { label: "16 Asset Menus", caption: "Golden Ticket, Freeze Coupons, Barn & Tokens" },
+      { label: "Advance Mods", caption: "Market Hack, Land Expand & Freeze Cooldown" },
+      { label: "VIP Support", caption: "Duplicate Card, Send Card, XP Train & Regatta" },
+      { label: "Decor Browser", caption: "6 themed collections + VIP Asset Search" },
+      { label: "13 Skin Targets", caption: "Castle, Heli, Train, Airplane & Animals" },
+      { label: "Inventory & Ingots", caption: "Materials, Puzzle/Lab Boosters & Mining" },
+    ],
     targetLabel: "WhatsApp / Telegram Delivery",
     targetPlaceholder: "Example: 0896xxxx or @username",
     secondaryLabel: "GG Version / Architecture",
@@ -478,6 +515,12 @@ export function getLocalizedProduct(
     name: en.name,
     badge: en.badge ?? product.badge,
     shortDesc: en.shortDesc,
+    highlights: en.highlights ?? product.highlights,
+    gallery: product.gallery?.map((g, idx) => ({
+      ...g,
+      label: en.galleryLabels?.[idx]?.label ?? g.label,
+      caption: en.galleryLabels?.[idx]?.caption ?? g.caption,
+    })),
     targetLabel: en.targetLabel,
     targetPlaceholder: en.targetPlaceholder,
     secondaryLabel: en.secondaryLabel ?? product.secondaryLabel,
@@ -615,6 +658,10 @@ export const UI_COPY = {
     relatedHighlight: "Kategori Ini",
     relatedOptionsTitle: "Opsi Lain di",
     selectPackageLabel: "1. Pilih Paket / Durasi",
+    previewGalleryTitle: "Preview Tampilan Aplikasi",
+    previewGalleryHint: "Geser atau ketuk foto untuk perbesar",
+    includedFeaturesTitle: "Fitur Utama Termasuk",
+    screensCountLabel: (n: number) => `${n} Layar`,
     subtotalLabel: "Subtotal",
     addCartPlus: "+ Masuk Keranjang",
     requiredFieldError: (label: string) => `Mohon isi "${label}" terlebih dahulu.`,
@@ -789,6 +836,10 @@ export const UI_COPY = {
     relatedHighlight: "This Category",
     relatedOptionsTitle: "Other Options in",
     selectPackageLabel: "1. Choose Plan / Duration",
+    previewGalleryTitle: "App Preview Gallery",
+    previewGalleryHint: "Swipe or tap any screenshot to zoom",
+    includedFeaturesTitle: "Key Features Included",
+    screensCountLabel: (n: number) => `${n} Screens`,
     subtotalLabel: "Subtotal",
     addCartPlus: "+ Add to Cart",
     requiredFieldError: (label: string) => `Please fill in "${label}" first.`,
