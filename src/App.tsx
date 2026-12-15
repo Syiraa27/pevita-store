@@ -1036,6 +1036,10 @@ export function App() {
                 setSelectedAssets([]);
               }}
               onCreateOrder={(order) => setOrders((prev) => [order, ...prev])}
+              onDeleteOrder={(orderId) =>
+                setOrders((prev) => prev.filter((o) => o.orderId !== orderId))
+              }
+              onClearOrders={() => setOrders([])}
               onSwitchMode={(nextMode) =>
                 navigateWithVeil(
                   nextMode === "cart" ? "Keranjang Belanja" : "Riwayat Invoice",
@@ -1053,7 +1057,7 @@ export function App() {
                   aria-label="Beranda Pevita Store"
                   className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg-card)]/80 p-3.5"
                 >
-                  <BlueprintBackdrop label="STOREFRONT · PEVITA SUITE" />
+                  <BlueprintBackdrop />
                   <AmbientPlexus hostRef={heroRef} />
 
                   <div className="relative z-10">

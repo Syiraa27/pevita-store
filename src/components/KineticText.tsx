@@ -83,7 +83,7 @@ export function KineticChars({
   text = "",
   italicText = "",
   className = "",
-  italicClassName = "serif-italic text-[var(--cobalt)]",
+  italicClassName = "text-[var(--cobalt)]",
   immediate = false,
   delay = 0.08,
   stagger = 0.11,
@@ -125,7 +125,7 @@ export function KineticChars({
       >
         {hasPlain && renderMaskedWords(text, "p")}
         {hasPlain && hasItalic && " "}
-        {hasItalic && <em className={italicClassName}>{renderMaskedWords(italicText, "i")}</em>}
+        {hasItalic && <span className={italicClassName}>{renderMaskedWords(italicText, "i")}</span>}
       </Tag>
     );
   }
@@ -141,7 +141,7 @@ export function KineticChars({
     >
       {hasPlain && renderMaskedWords(text, "p")}
       {hasPlain && hasItalic && " "}
-      {hasItalic && <em className={italicClassName}>{renderMaskedWords(italicText, "i")}</em>}
+      {hasItalic && <span className={italicClassName}>{renderMaskedWords(italicText, "i")}</span>}
     </Tag>
   );
 }

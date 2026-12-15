@@ -151,6 +151,15 @@ export function CategoryDetailView({
   }, [draftItems]);
 
   const groupData = assets?.[activeGroup];
+  const activeGalleryTab = galleries.find(
+    (g) =>
+      g.group === activeGroup &&
+      (g.sub ?? "Semua") === activeSub &&
+      g.label === activeTitle,
+  );
+  const activeTabHasPresetSub = Boolean(
+    directGallerySub || activeGalleryTab?.sub,
+  );
 
   const filteredItems = useMemo(() => {
     if (!groupData) return [];
@@ -360,7 +369,7 @@ export function CategoryDetailView({
           )}
         </div>
 
-        {viewMode === "gallery" && groupData && groupData.subs.length > 0 && (
+        {viewMode === "gallery" && !activeTabHasPresetSub && groupData && groupData.subs.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
             {["Semua", ...groupData.subs].map((sub) => {
               const active = activeSub === sub;
@@ -385,7 +394,9 @@ export function CategoryDetailView({
                   ) : (
                     <span className="absolute inset-0 rounded-full bg-[var(--bg-muted)]" />
                   )}
-                  <span className="relative z-10">{sub}</span>
+                  <span className="relative z-10">
+                    {sub === "Tittle" ? "Title" : sub}
+                  </span>
                 </button>
               );
             })}

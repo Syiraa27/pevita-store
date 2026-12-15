@@ -36,6 +36,8 @@ interface CartOrderViewProps {
   onRemoveAsset: (pathOrPackId: string) => void;
   onClearAllDrafts: () => void;
   onCreateOrder: (order: OrderRecord) => void;
+  onDeleteOrder: (orderId: string) => void;
+  onClearOrders: () => void;
   onSwitchMode: (mode: "cart" | "orders") => void;
 }
 
@@ -90,6 +92,8 @@ export function CartOrderView({
   onRemoveAsset,
   onClearAllDrafts,
   onCreateOrder,
+  onDeleteOrder,
+  onClearOrders,
   onSwitchMode,
 }: CartOrderViewProps) {
   const [checkoutStep, setCheckoutStep] = useState<"cart" | "checkout">("cart");
@@ -608,7 +612,22 @@ export function CartOrderView({
                 </p>
               </div>
             ) : (
-              orders.map((order) => (
+              <>
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] px-3.5 py-2.5">
+                  <p className="text-[11.5px] leading-snug text-[var(--ink-body)]">
+                    Arsip pesanan tersimpan di perangkat ini. Kamu bisa hapus
+                    kapan saja.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onClearOrders}
+                    className="shrink-0 text-[11px] font-bold text-red-500 underline underline-offset-2"
+                  >
+                    Bersihkan
+                  </button>
+                </div>
+
+                {orders.map((order) => (
                 <div
                   key={order.orderId}
                   className="ed-card space-y-2.5 rounded-2xl p-4"
@@ -666,18 +685,30 @@ export function CartOrderView({
                           : "Konfirmasi Admin WA"}
                       </p>
                     </div>
-                    <a
-                      href={buildWhatsAppOrderUrl(order)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cobalt)] px-3.5 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
-                    >
-                      <span>Kirim ke WA</span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onDeleteOrder(order.orderId)}
+                        aria-label={`Hapus invoice ${order.orderId}`}
+                        title="Hapus invoice"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 active:scale-95"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                      <a
+                        href={buildWhatsAppOrderUrl(order)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cobalt)] px-3.5 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
+                      >
+                        <span>Kirim ke WA</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
                   </div>
                 </div>
-              ))
+                ))}
+              </>
             )}
           </>
         )}

@@ -471,25 +471,31 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "duplikat-gedung",
     title: "Duplikat Gedung & Pabrik",
     tone: "butter",
-    thumb: "/township/buildings/house/house10.webp",
+    thumb: "/township/buildings/main/cityhall_v1.webp",
     items: [
       "Gedung Utama (Heli, Airport, Station dll)",
       "Gedung Komunitas",
       "Kandang",
       "Pabrik",
     ],
+    itemThumbs: {
+      "Gedung Utama (Heli, Airport, Station dll)":
+        "/township/buildings/main/cityhall_v1.webp",
+      "Gedung Komunitas": "/township/buildings/community/archery_range.webp",
+      Kandang: "/township/buildings/factory/cowfactory.webp",
+      Pabrik: "/township/buildings/factory/bakery.webp",
+    },
     galleries: [
       { label: "Gedung Utama", group: "buildings", sub: "main" },
-      { label: "Pabrik", group: "buildings", sub: "factory" },
-      { label: "Rumah", group: "buildings", sub: "house" },
       { label: "Komunitas", group: "buildings", sub: "community" },
+      { label: "Pabrik", group: "buildings", sub: "factory" },
     ],
   },
   {
     id: "delete-building",
     title: "Delete Building",
     tone: "rose",
-    thumb: "/township/buildings/community/archery_range.webp",
+    thumb: "/township/buildings/main/cityhall_v1.webp",
     items: [
       "Semua",
       "Kandang",
@@ -499,6 +505,15 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Ladang",
       "Dekorasi",
     ],
+    itemThumbs: {
+      Semua: "/township/buildings/main/cityhall_v1.webp",
+      Kandang: "/township/buildings/factory/cowfactory.webp",
+      Pabrik: "/township/buildings/factory/bakery.webp",
+      Komunitas: "/township/buildings/community/archery_range.webp",
+      Perumahan: "/township/buildings/house/house10.webp",
+      Ladang: "/township/buildings/factory/cropfield.webp",
+      Dekorasi: "/township/decoration/altar_of_bastet.webp",
+    },
   },
   {
     id: "akun",
