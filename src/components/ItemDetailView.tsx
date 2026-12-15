@@ -163,8 +163,8 @@ export function ItemDetailView({
           className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]"
           text={
             target.kind === "asset" && target.item?.c
-              ? `Kode aset ${target.item.c}. Pilih jumlah di bawah lalu masukkan ke keranjang.`
-              : `Layanan ${target.categoryTitle}. Tentukan jumlah pesanan lalu masukkan ke keranjang.`
+              ? `Kode aset ${target.item.c}. Atur jumlah lalu masuk keranjang. Harga dikonfirmasi admin via WA.`
+              : `Layanan ${target.categoryTitle}. Tentukan jumlah pesanan lalu masuk keranjang. Harga dikonfirmasi admin via WA.`
           }
           triggerKey={`item-desc-${itemKey}`}
         />

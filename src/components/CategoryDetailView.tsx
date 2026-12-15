@@ -1,12 +1,10 @@
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   CheckCheck,
   Plus,
   Search,
-  ShoppingBag,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -34,7 +32,6 @@ interface CategoryDetailViewProps {
   loadingAssets: boolean;
   selectedAssets: SelectedAssetEntry[];
   draftItems: OrderDraftItem[];
-  cartTotalCount: number;
   onBack: () => void;
   onSaveAssetQty: (
     group: AssetGroupId,
@@ -67,7 +64,6 @@ interface CategoryDetailViewProps {
     service: TownshipServiceCategory,
     optionLabel: string,
   ) => void;
-  onOpenCart: () => void;
 }
 
 const BATCH_SIZE = 60;
@@ -81,7 +77,6 @@ export function CategoryDetailView({
   loadingAssets,
   selectedAssets,
   draftItems,
-  cartTotalCount,
   onBack,
   onSaveAssetQty,
   onToggleAllCategory,
@@ -91,7 +86,6 @@ export function CategoryDetailView({
   onToggleAllServiceItems,
   onOpenAssetPage,
   onOpenServiceOptionPage,
-  onOpenCart,
 }: CategoryDetailViewProps) {
   const galleries = service?.galleries ?? [];
   const defaultGallery = galleries[0];
@@ -247,7 +241,11 @@ export function CategoryDetailView({
               delay={0.18}
               stagger={0.036}
               className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]"
-              text="Ketuk item untuk pindah ke halaman detail & atur jumlah (1 sampai 1.000 / custom), atau pakai Tandai Semua."
+              text={
+                galleries.length > 0
+                  ? "Pilih tab gambar untuk item spesifik, atau Paket All untuk layanan sekaligus. Harga dihitung admin di WA."
+                  : "Ketuk item untuk atur jumlah (1–1.000 / custom) atau pakai Tandai Semua. Harga dihitung admin di WA."
+              }
               triggerKey={`cat-sub-${pageHeading}`}
             />
           </div>
@@ -325,7 +323,7 @@ export function CategoryDetailView({
                 <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
               )}
               <span className="relative z-10">
-                Daftar Paket ({serviceItems.length})
+                Paket All / Layanan ({serviceItems.length})
               </span>
             </button>
           )}
@@ -648,26 +646,6 @@ export function CategoryDetailView({
               </KineticSequenceItem>
             );
           })}
-        </div>
-      )}
-
-      {/* Inline Bottom Cart Bar */}
-      {cartTotalCount > 0 && (
-        <div className="mt-6">
-          <button
-            type="button"
-            onClick={onOpenCart}
-            className="flex w-full items-center justify-between gap-3 rounded-full bg-[var(--midnight)] px-4 py-3 text-[var(--midnight-ink)] shadow-lg active:scale-[0.98] transition-transform"
-          >
-            <span className="inline-flex items-center gap-2 text-xs font-bold">
-              <ShoppingBag className="h-4 w-4 text-[var(--lime)]" />
-              <span>{cartTotalCount} item di keranjang</span>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-3 py-1 text-[11px] font-bold text-[var(--lime-ink)]">
-              <span>Lihat Keranjang</span>
-              <ArrowRight className="h-3 w-3" />
-            </span>
-          </button>
         </div>
       )}
     </motion.div>

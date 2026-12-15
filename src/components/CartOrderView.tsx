@@ -400,9 +400,14 @@ export function CartOrderView({
                           {GROUP_LABELS[entry.group]}
                           {entry.item.s ? ` · ${entry.item.s}` : ""}
                         </p>
-                        <span className="mt-1 inline-block rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--lime-ink)]">
-                          {formatAssetQty(entry)}
-                        </span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--lime-ink)]">
+                            {formatAssetQty(entry)}
+                          </span>
+                          <span className="text-[10.5px] font-semibold text-[var(--ink-muted)]">
+                            Harga via Admin WA
+                          </span>
+                        </div>
                       </div>
 
                       <div className="flex shrink-0 flex-col items-end gap-2">
