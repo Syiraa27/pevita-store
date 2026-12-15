@@ -9,7 +9,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { UI_COPY, getLocalizedProduct, type Lang } from "../i18n";
 import type { DigitalProduct, OrderDraftItem } from "../types/store";
 import { formatRupiah } from "../utils/format";
@@ -37,6 +37,58 @@ export function DigitalProductView({
   const [targetSecondary, setTargetSecondary] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const lightboxTrackRef = useRef<HTMLDivElement | null>(null);
+  const miniPillRef = useRef<HTMLDivElement | null>(null);
+  const initialLightboxIdxRef = useRef<number>(0);
+
+  const openLightbox = useCallback((idx: number) => {
+    initialLightboxIdxRef.current = idx;
+    setLightboxIdx(idx);
+  }, []);
+
+  const isLightboxOpen = lightboxIdx !== null;
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const alignTrack = () => {
+      const track = lightboxTrackRef.current;
+      if (track && track.clientWidth > 0) {
+        track.scrollLeft = initialLightboxIdxRef.current * track.clientWidth;
+      }
+    };
+    alignTrack();
+    const raf = requestAnimationFrame(alignTrack);
+    return () => cancelAnimationFrame(raf);
+  }, [isLightboxOpen]);
+
+  const scrollLightboxTo = useCallback(
+    (nextIdx: number) => {
+      const total = localized.gallery?.length ?? 0;
+      if (!total) return;
+      const clamped = ((nextIdx % total) + total) % total;
+      setLightboxIdx(clamped);
+      const track = lightboxTrackRef.current;
+      if (track && track.clientWidth > 0) {
+        track.scrollTo({
+          left: clamped * track.clientWidth,
+          behavior: "smooth",
+        });
+      }
+    },
+    [localized.gallery],
+  );
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const pillEl = miniPillRef.current?.children[lightboxIdx] as
+      | HTMLElement
+      | undefined;
+    pillEl?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  }, [lightboxIdx]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -150,26 +202,51 @@ export function DigitalProductView({
       {localized.gallery && localized.gallery.length > 0 && (
         <div className="ed-card mt-4 rounded-3xl p-4">
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <span className="mono-font block text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
                 {t.previewGalleryTitle}
               </span>
-              <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+              <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
                 {t.previewGalleryHint}
               </p>
             </div>
-            <span className="tabular-nums shrink-0 rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
-              {t.screensCountLabel(localized.gallery.length)}
-            </span>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Geser galeri ke kiri"
+                onClick={() =>
+                  stripRef.current?.scrollBy({ left: -240, behavior: "smooth" })
+                }
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-90"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span className="tabular-nums rounded-full bg-[var(--bg-muted)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                {t.screensCountLabel(localized.gallery.length)}
+              </span>
+              <button
+                type="button"
+                aria-label="Geser galeri ke kanan"
+                onClick={() =>
+                  stripRef.current?.scrollBy({ left: 240, behavior: "smooth" })
+                }
+                className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-90"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1">
+          <div
+            ref={stripRef}
+            className="no-scrollbar mt-3 flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1 scroll-smooth"
+          >
             {localized.gallery.map((shot, idx) => (
               <button
                 key={shot.src}
                 type="button"
-                onClick={() => setLightboxIdx(idx)}
-                className="group relative w-[112px] shrink-0 snap-start rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1.5 text-left transition-transform active:scale-95"
+                onClick={() => openLightbox(idx)}
+                className="group relative w-[114px] shrink-0 snap-start rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1.5 text-left transition-transform active:scale-95"
               >
                 <div className="relative aspect-[9/17] w-full overflow-hidden rounded-xl bg-[#101420]">
                   <img
@@ -178,7 +255,10 @@ export function DigitalProductView({
                     loading="lazy"
                     className="h-full w-full object-cover object-top"
                   />
-                  <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm">
+                  <span className="mono-font absolute left-1.5 top-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm">
                     <Expand className="h-3 w-3" />
                   </span>
                 </div>
@@ -309,7 +389,7 @@ export function DigitalProductView({
         </div>
       </form>
 
-      {/* Blurred Fullscreen Screenshot Lightbox */}
+      {/* Precision Swipe & Snap Fullscreen Screenshot Lightbox */}
       <AnimatePresence>
         {lightboxIdx !== null && localized.gallery && localized.gallery[lightboxIdx] && (
           <motion.div
@@ -318,71 +398,116 @@ export function DigitalProductView({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={() => setLightboxIdx(null)}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/82 px-3 py-4 backdrop-blur-md"
           >
+            {/* Top Bar */}
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative flex w-full max-w-[380px] flex-col items-center"
+              className="flex w-full max-w-[420px] shrink-0 items-center justify-between gap-2 rounded-2xl border border-white/12 bg-white/10 px-3.5 py-2 text-white backdrop-blur-md"
             >
-              <div className="mb-2.5 flex w-full items-center justify-between gap-2 text-white">
-                <div className="min-w-0">
-                  <span className="mono-font block text-[10px] text-white/70">
-                    {lightboxIdx + 1} / {localized.gallery.length}
-                  </span>
-                  <h3 className="display-font truncate text-sm font-bold text-white">
-                    {localized.gallery[lightboxIdx].label}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIdx(null)}
-                  aria-label="Tutup preview"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white active:scale-95"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+              <div className="min-w-0">
+                <span className="mono-font block text-[10px] text-white/75">
+                  {String(lightboxIdx + 1).padStart(2, "0")} /{" "}
+                  {String(localized.gallery.length).padStart(2, "0")}
+                </span>
+                <h3 className="display-font truncate text-xs font-bold text-white">
+                  {localized.gallery[lightboxIdx].label}
+                </h3>
               </div>
+              <button
+                type="button"
+                onClick={() => setLightboxIdx(null)}
+                aria-label="Tutup preview"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white active:scale-95"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              <div className="relative flex w-full items-center justify-center">
+            {/* 1:1 Native Finger-Tracking Snap Track (Zero buttons overlapping screenshots) */}
+            <div
+              ref={lightboxTrackRef}
+              onClick={(e) => e.stopPropagation()}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                if (!el.clientWidth) return;
+                const nearest = Math.round(el.scrollLeft / el.clientWidth);
+                if (
+                  nearest !== lightboxIdx &&
+                  nearest >= 0 &&
+                  nearest < localized.gallery!.length
+                ) {
+                  setLightboxIdx(nearest);
+                }
+              }}
+              className="no-scrollbar my-2 flex w-full max-w-[420px] flex-1 snap-x snap-mandatory items-center overflow-x-auto touch-pan-x"
+            >
+              {localized.gallery.map((shot) => (
+                <div
+                  key={shot.src}
+                  className="flex h-full w-full shrink-0 snap-center snap-always items-center justify-center px-3"
+                >
+                  <img
+                    src={shot.src}
+                    alt={shot.label}
+                    draggable={false}
+                    className="max-h-[65vh] w-auto select-none rounded-2xl border border-white/15 bg-[#0f1320] object-contain shadow-2xl"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom Precision Dock: Caption + Numbered Rail + Prev/Next */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex w-full max-w-[420px] shrink-0 flex-col gap-2 rounded-2xl border border-white/12 bg-white/10 p-2.5 text-white backdrop-blur-md"
+            >
+              <p className="truncate text-center text-[11px] font-medium text-white/90">
+                {localized.gallery[lightboxIdx].caption}
+              </p>
+
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIdx((i) =>
-                      i === null
-                        ? 0
-                        : (i - 1 + localized.gallery!.length) %
-                          localized.gallery!.length,
-                    )
-                  }
+                  onClick={() => scrollLightboxTo(lightboxIdx - 1)}
                   aria-label="Sebelumnya"
-                  className="absolute left-1 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-sm active:scale-95"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white active:scale-90"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
 
-                <img
-                  src={localized.gallery[lightboxIdx].src}
-                  alt={localized.gallery[lightboxIdx].label}
-                  className="max-h-[70vh] w-auto rounded-2xl border border-white/15 bg-[#0f1320] object-contain shadow-2xl"
-                />
+                <div
+                  ref={miniPillRef}
+                  className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto px-1"
+                >
+                  {localized.gallery.map((shot, idx) => {
+                    const isCurrent = idx === lightboxIdx;
+                    return (
+                      <button
+                        key={shot.src}
+                        type="button"
+                        onClick={() => scrollLightboxTo(idx)}
+                        className={`mono-font h-7 min-w-[28px] shrink-0 rounded-full px-2 text-[10px] font-bold transition-colors ${
+                          isCurrent
+                            ? "bg-[var(--lime)] text-[var(--lime-ink)]"
+                            : "bg-white/10 text-white/75"
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIdx((i) =>
-                      i === null ? 0 : (i + 1) % localized.gallery!.length,
-                    )
-                  }
+                  onClick={() => scrollLightboxTo(lightboxIdx + 1)}
                   aria-label="Berikutnya"
-                  className="absolute right-1 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-sm active:scale-95"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white active:scale-90"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
-
-              <p className="mt-2.5 text-center text-xs text-white/85">
-                {localized.gallery[lightboxIdx].caption}
-              </p>
             </div>
           </motion.div>
         )}
