@@ -429,7 +429,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "reset",
     title: "Reset",
     tone: "mint",
-    thumb: "/township/items/tnt_land.webp",
+    thumb: "/images/items/reset-sync.svg",
     items: [
       "Reset Coin & Tcash",
       "Reset Barn Inventory",
@@ -495,7 +495,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "delete-building",
     title: "Delete Building",
     tone: "rose",
-    thumb: "/township/buildings/main/cityhall_v1.webp",
+    thumb: "/images/items/delete-building.svg",
     items: [
       "Semua",
       "Kandang",
@@ -519,7 +519,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "akun",
     title: "Akun",
     tone: "mint",
-    thumb: "/township/profile/Avatar/ava1.webp",
+    thumb: "/images/items/account-shield.svg",
     items: [
       "Unblock Akun",
       "Clone Akun",
@@ -527,6 +527,14 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Akun Baru",
       "Perbaikan Bug Panah Pulau",
     ],
+    itemThumbs: {
+      "Unblock Akun": "/images/items/account-shield.svg",
+      "Clone Akun": "/images/items/account-clone.svg",
+      "Copy Layout Kota": "/township/buildings/main/cityhall_v1.webp",
+      "Akun Baru": "/township/buildings/main/citysign.webp",
+      "Perbaikan Bug Panah Pulau":
+        "/township/buildings/transport/island_i1_frutus.webp",
+    },
   },
 ];
 

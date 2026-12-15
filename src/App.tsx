@@ -40,6 +40,17 @@ import {
   TOWNSHIP_SERVICES,
   getServiceOptionThumb,
 } from "./data/townshipServices";
+import {
+  UI_COPY,
+  getAssetName,
+  getAssetSearchText,
+  getLocalizedProduct,
+  getProductSearchText,
+  getServiceOptionLabel,
+  getServiceSearchText,
+  getServiceTitle,
+  type Lang,
+} from "./i18n";
 import type {
   AssetGroupId,
   AssetItem,
@@ -155,14 +166,8 @@ const DRAFT_KEY = "pevita_draft_v2";
 const ASSETS_SEL_KEY = "pevita_selected_assets_v3";
 const ORDERS_KEY = "pevita_orders_v2";
 const THEME_KEY = "pevita_theme_v1";
+const LANG_KEY = "pevita_lang_v1";
 const INITIAL_TOWNSHIP_COUNT = 8;
-
-const HERO_PHRASES = [
-  "Township · 2.567 Aset Visual",
-  "Sewa Aplikasi Pevita Workspace",
-  "Koleksi Script GG All-in-One",
-  "Bayar QRIS · Proses via WhatsApp",
-];
 
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -173,6 +178,16 @@ export function App() {
       return "light";
     }
   });
+
+  const [lang, setLang] = useState<Lang>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      return saved === "en" ? "en" : "id";
+    } catch {
+      return "id";
+    }
+  });
+  const t = UI_COPY[lang];
 
   const [activeView, setActiveView] = useState<ActiveView>(() => getViewFromHash());
   const [lastCategoryView, setLastCategoryView] = useState<ActiveView>(null);
@@ -248,6 +263,15 @@ export function App() {
       // ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("lang", lang);
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      // ignore
+    }
+  }, [lang]);
 
   useEffect(() => {
     const syncHash = () => {
@@ -356,10 +380,10 @@ export function App() {
     (sectionId?: string) => {
       const label =
         sectionId === "sewa"
-          ? "Sewa & Script"
+          ? t.veilSewa
           : sectionId === "township"
-            ? "Katalog Township"
-            : "Beranda Pevita";
+            ? t.veilTownship
+            : t.veilHome;
       runFrostedTransition(label, () => {
         setActiveView(null);
         const hash = sectionId ? `#${sectionId}` : "#top";
@@ -379,7 +403,7 @@ export function App() {
         });
       });
     },
-    [runFrostedTransition],
+    [runFrostedTransition, t.veilHome, t.veilSewa, t.veilTownship],
   );
 
   const handleManualRefresh = () => {
@@ -393,7 +417,7 @@ export function App() {
     if (lastCategoryView?.type === "category") {
       const svc = TOWNSHIP_SERVICES.find((s) => s.id === lastCategoryView.id);
       navigateWithVeil(
-        svc?.title ?? "Kategori",
+        svc ? getServiceTitle(svc, lang) : t.townshipCountSuffix,
         `#kategori/${lastCategoryView.id}`,
         lastCategoryView,
       );
@@ -408,7 +432,7 @@ export function App() {
       return;
     }
     backToHome("township");
-  }, [lastCategoryView, navigateWithVeil, backToHome]);
+  }, [lastCategoryView, navigateWithVeil, backToHome, lang, t.townshipCountSuffix]);
 
   const handleToggleTheme = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -475,9 +499,7 @@ export function App() {
   const filteredDigitalProducts = useMemo(() => {
     return WORKSPACE_AND_SCRIPT_PRODUCTS.filter((p) => {
       if (!trimmedQuery) return true;
-      return `${p.name} ${p.shortDesc} ${p.category} ${p.deliveryType}`
-        .toLowerCase()
-        .includes(trimmedQuery);
+      return getProductSearchText(p).includes(trimmedQuery);
     });
   }, [trimmedQuery]);
 
@@ -490,9 +512,7 @@ export function App() {
         return false;
       }
       if (!trimmedQuery) return true;
-      return `${s.title} ${s.items.join(" ")} township`
-        .toLowerCase()
-        .includes(trimmedQuery);
+      return getServiceSearchText(s).includes(trimmedQuery);
     });
   }, [townshipFilter, trimmedQuery]);
 
@@ -514,10 +534,7 @@ export function App() {
     const results: Array<{ group: AssetGroupId; item: AssetItem }> = [];
     for (const [group, data] of Object.entries(assets)) {
       for (const item of data.items) {
-        if (
-          item.n.toLowerCase().includes(trimmedQuery) ||
-          item.c.toLowerCase().includes(trimmedQuery)
-        ) {
+        if (getAssetSearchText(item).includes(trimmedQuery)) {
           results.push({ group: group as AssetGroupId, item });
           if (results.length >= 9) return results;
         }
@@ -762,12 +779,28 @@ export function App() {
                 </span>
               </button>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setLang((prev) => (prev === "id" ? "en" : "id"))}
+                  aria-label={t.langToggleLabel}
+                  title={t.langToggleLabel}
+                  className="inline-flex h-8 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 text-[10.5px] font-bold text-[var(--ink)] active:scale-95"
+                >
+                  <span className={lang === "id" ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"}>
+                    ID
+                  </span>
+                  <span className="text-[var(--ink-muted)] opacity-50">/</span>
+                  <span className={lang === "en" ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"}>
+                    EN
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleManualRefresh}
-                  aria-label="Muat ulang halaman"
-                  title="Refresh halaman"
+                  aria-label={t.refreshTitle}
+                  title={t.refreshTitle}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
                 >
                   <RotateCw
@@ -779,9 +812,7 @@ export function App() {
                   type="button"
                   onClick={(e) => handleToggleTheme(e)}
                   aria-label={
-                    theme === "light"
-                      ? "Ganti ke tema gelap"
-                      : "Ganti ke tema terang"
+                    theme === "light" ? t.themeToDark : t.themeToLight
                   }
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] active:scale-95"
                 >
@@ -795,17 +826,17 @@ export function App() {
                 <button
                   type="button"
                   onClick={() =>
-                    navigateWithVeil("Riwayat Invoice", "#invoice", {
+                    navigateWithVeil(t.veilOrders, "#invoice", {
                       type: "orders",
                     })
                   }
-                  aria-label="Riwayat Invoice"
+                  aria-label={t.veilOrders}
                   className="relative inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-bold text-[var(--ink)] active:scale-95"
                 >
-                  <ReceiptText className="h-3.5 w-3.5 text-[var(--cobalt)]" />
-                  <span>Riwayat</span>
+                  <ReceiptText className="h-3.5 w-3.5 text-[var(--ink)]" />
+                  <span>{t.historyPill}</span>
                   {orders.length > 0 && (
-                    <span className="tabular-nums flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cobalt)] px-1 text-[9px] font-bold text-[var(--cobalt-ink)]">
+                    <span className="tabular-nums flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[9px] font-bold text-[var(--bg)]">
                       {orders.length}
                     </span>
                   )}
@@ -815,12 +846,13 @@ export function App() {
           </header>
 
           {/* Locked-Viewport Scroll Area with Custom Touch Pull-to-Refresh */}
-          <PullToRefreshScroll scrollRef={scrollContainerRef}>
+          <PullToRefreshScroll scrollRef={scrollContainerRef} lang={lang}>
 
           {/* Hash-Routed Pages */}
           {activeView?.type === "item" && resolvedItemTarget ? (
             <ItemDetailView
               target={resolvedItemTarget}
+              lang={lang}
               initialQuantity={resolvedInitialQty}
               isAlreadyInCart={resolvedInCart}
               relatedAssets={relatedAssetsForItem}
@@ -867,7 +899,7 @@ export function App() {
               onSelectRelatedAsset={(rel) => {
                 if (!resolvedItemTarget?.group) return;
                 navigateWithVeil(
-                  rel.n,
+                  getAssetName(rel, lang),
                   `#item/asset/${resolvedItemTarget.group}/${encodeURIComponent(resolvedItemTarget.categoryTitle)}/${encodeURIComponent(rel.p)}`,
                   {
                     type: "item",
@@ -881,7 +913,7 @@ export function App() {
               onSelectRelatedOption={(opt) => {
                 if (!resolvedItemTarget?.service) return;
                 navigateWithVeil(
-                  opt,
+                  getServiceOptionLabel(opt, lang),
                   `#item/opt/${resolvedItemTarget.service.id}/${encodeURIComponent(opt)}`,
                   {
                     type: "item",
@@ -892,7 +924,7 @@ export function App() {
                 );
               }}
               onOpenCart={() =>
-                navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                navigateWithVeil(t.veilCart, "#keranjang", {
                   type: "cart",
                 })
               }
@@ -901,7 +933,7 @@ export function App() {
             <div className="px-4 py-12 text-center">
               <div className="ed-card rounded-3xl p-8">
                 <p className="display-font text-sm font-bold text-[var(--ink)]">
-                  {loadingAssets ? "Memuat detail item..." : "Item tidak ditemukan"}
+                  {loadingAssets ? t.refreshing : t.assetNotFound}
                 </p>
                 {!loadingAssets && (
                   <button
@@ -909,7 +941,7 @@ export function App() {
                     onClick={backFromItemDetail}
                     className="mt-4 h-10 rounded-full bg-[var(--cobalt)] px-5 text-xs font-bold text-[var(--cobalt-ink)]"
                   >
-                    Kembali
+                    {t.back}
                   </button>
                 )}
               </div>
@@ -917,6 +949,7 @@ export function App() {
           ) : activeView?.type === "category" && activeCategoryService ? (
             <CategoryDetailView
               service={activeCategoryService}
+              lang={lang}
               assets={assets}
               loadingAssets={loadingAssets}
               selectedAssets={selectedAssets}
@@ -932,7 +965,7 @@ export function App() {
               onToggleAllServiceItems={handleToggleAllServiceItems}
               onOpenAssetPage={(group, item, categoryTitle) =>
                 navigateWithVeil(
-                  item.n,
+                  getAssetName(item, lang),
                   `#item/asset/${group}/${encodeURIComponent(categoryTitle)}/${encodeURIComponent(item.p)}`,
                   {
                     type: "item",
@@ -945,7 +978,7 @@ export function App() {
               }
               onOpenServiceOptionPage={(svc, optionLabel) =>
                 navigateWithVeil(
-                  optionLabel,
+                  getServiceOptionLabel(optionLabel, lang),
                   `#item/opt/${svc.id}/${encodeURIComponent(optionLabel)}`,
                   {
                     type: "item",
@@ -959,6 +992,7 @@ export function App() {
           ) : activeView?.type === "gallery" ? (
             <CategoryDetailView
               service={null}
+              lang={lang}
               directGalleryGroup={activeView.group}
               directGalleryLabel={activeView.label}
               directGallerySub={activeView.sub}
@@ -977,7 +1011,7 @@ export function App() {
               onToggleAllServiceItems={handleToggleAllServiceItems}
               onOpenAssetPage={(group, item, categoryTitle) =>
                 navigateWithVeil(
-                  item.n,
+                  getAssetName(item, lang),
                   `#item/asset/${group}/${encodeURIComponent(categoryTitle)}/${encodeURIComponent(item.p)}`,
                   {
                     type: "item",
@@ -990,7 +1024,7 @@ export function App() {
               }
               onOpenServiceOptionPage={(svc, optionLabel) =>
                 navigateWithVeil(
-                  optionLabel,
+                  getServiceOptionLabel(optionLabel, lang),
                   `#item/opt/${svc.id}/${encodeURIComponent(optionLabel)}`,
                   {
                     type: "item",
@@ -1004,10 +1038,11 @@ export function App() {
           ) : activeView?.type === "digital" && activeDigitalProduct ? (
             <DigitalProductView
               product={activeDigitalProduct}
+              lang={lang}
               onBack={() => backToHome("sewa")}
               onAddDraft={(item) => {
                 handleMergeDraftItems([item]);
-                navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                navigateWithVeil(t.veilCart, "#keranjang", {
                   type: "cart",
                 });
               }}
@@ -1015,6 +1050,7 @@ export function App() {
           ) : activeView?.type === "cart" || activeView?.type === "orders" ? (
             <CartOrderView
               mode={activeView.type}
+              lang={lang}
               draftItems={draftItems}
               selectedAssets={selectedAssets}
               orders={orders}
@@ -1042,7 +1078,7 @@ export function App() {
               onClearOrders={() => setOrders([])}
               onSwitchMode={(nextMode) =>
                 navigateWithVeil(
-                  nextMode === "cart" ? "Keranjang Belanja" : "Riwayat Invoice",
+                  nextMode === "cart" ? t.veilCart : t.veilOrders,
                   nextMode === "cart" ? "#keranjang" : "#invoice",
                   { type: nextMode },
                 )
@@ -1064,7 +1100,7 @@ export function App() {
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <KineticTypewriter
-                          phrases={HERO_PHRASES}
+                          phrases={[...t.heroPhrases]}
                           className="mono-font text-[10.5px] font-medium text-[var(--ink-muted)]"
                         />
 
@@ -1073,10 +1109,9 @@ export function App() {
                           immediate
                           delay={0.05}
                           stagger={0.075}
-                          text="Sewa App &"
-                          italicText="Item Township."
+                          text={`${t.heroTitle} ${t.heroHighlight}`}
                           className="display-font mt-1 text-[22px] font-extrabold leading-[1.08] tracking-tight text-[var(--ink)]"
-                          triggerKey="hero-headline"
+                          triggerKey={`hero-headline-${lang}`}
                         />
 
                         <KineticWordStream
@@ -1085,8 +1120,8 @@ export function App() {
                           delay={0.14}
                           stagger={0.036}
                           className="mt-1 text-[11.5px] leading-snug text-[var(--ink-muted)]"
-                          text="Pilih item custom qty atau sewa aplikasi dalam satu keranjang."
-                          triggerKey="hero-sub"
+                          text={t.heroDesc}
+                          triggerKey={`hero-sub-${lang}`}
                         />
                       </div>
 
@@ -1110,11 +1145,15 @@ export function App() {
                         className="flex w-full items-center justify-between gap-2 text-left"
                       >
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink)]">
-                          <HelpCircle className="h-3.5 w-3.5 text-[var(--cobalt)]" />
-                          <span>Cara Order · QRIS, E-Wallet &amp; WA</span>
+                          <HelpCircle className="h-3.5 w-3.5 text-[var(--ink)]" />
+                          <span>{t.howToOrderLabel}</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--cobalt)]">
-                          <span>{showHowToOrder ? "Tutup" : "3 Langkah"}</span>
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[var(--ink-muted)]">
+                          <span>
+                            {showHowToOrder
+                              ? t.howToOrderOpen
+                              : t.howToOrderClosed}
+                          </span>
                           <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform ${
                               showHowToOrder ? "rotate-180" : ""
@@ -1133,39 +1172,22 @@ export function App() {
                             className="overflow-hidden"
                           >
                             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-                              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2">
-                                <span className="mono-font text-[9.5px] font-bold text-[var(--cobalt)]">
-                                  01
-                                </span>
-                                <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">
-                                  Pilih Item
-                                </p>
-                                <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--ink-muted)]">
-                                  Atur qty 1–1.000 atau paket
-                                </p>
-                              </div>
-                              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2">
-                                <span className="mono-font text-[9.5px] font-bold text-[var(--cobalt)]">
-                                  02
-                                </span>
-                                <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">
-                                  Cek Keranjang
-                                </p>
-                                <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--ink-muted)]">
-                                  Rapikan daftar sebelum bayar
-                                </p>
-                              </div>
-                              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2">
-                                <span className="mono-font text-[9.5px] font-bold text-[var(--cobalt)]">
-                                  03
-                                </span>
-                                <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">
-                                  Bayar &amp; WA
-                                </p>
-                                <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--ink-muted)]">
-                                  QRIS/Transfer · proses 5–15m
-                                </p>
-                              </div>
+                              {t.steps.map((st) => (
+                                <div
+                                  key={st.no}
+                                  className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2"
+                                >
+                                  <span className="mono-font text-[9.5px] font-bold text-[var(--ink-muted)]">
+                                    {st.no}
+                                  </span>
+                                  <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">
+                                    {st.title}
+                                  </p>
+                                  <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--ink-muted)]">
+                                    {st.desc}
+                                  </p>
+                                </div>
+                              ))}
                             </div>
                           </motion.div>
                         )}
@@ -1175,7 +1197,7 @@ export function App() {
                 </section>
 
                 {/* Unified Search Bar + Segmented Store Mode Switcher */}
-                <section className="mt-3.5" aria-label="Pencarian cepat">
+                <section className="mt-3.5" aria-label={t.searchPlaceholder}>
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
                     <input
@@ -1184,7 +1206,7 @@ export function App() {
                       onChange={(e) => {
                         setSearchInput(e.target.value);
                       }}
-                      placeholder="Cari item Township, sewa app, atau script..."
+                      placeholder={t.searchPlaceholder}
                       className="ed-card h-11 w-full rounded-full pl-10 pr-10 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
                     />
                     {searchInput && (
@@ -1193,7 +1215,7 @@ export function App() {
                         onClick={() => {
                           setSearchInput("");
                         }}
-                        aria-label="Hapus pencarian"
+                        aria-label={t.clearSearch}
                         className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink)]"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1201,23 +1223,23 @@ export function App() {
                     )}
                   </div>
 
-                  {/* Segmented Mode Switcher: Semua | Township (24) | Sewa & Script (2) */}
+                  {/* Segmented Mode Switcher: All | Township (24) | Sewa (2) */}
                   <div
                     role="tablist"
-                    aria-label="Pilih katalog"
+                    aria-label="Store mode"
                     className="ed-card mt-2.5 grid grid-cols-3 gap-1 rounded-full p-1"
                   >
                     {(
                       [
-                        { id: "all", label: "Semua", icon: null },
+                        { id: "all", label: t.modeAll, icon: null },
                         {
                           id: "township",
-                          label: `Township (${TOWNSHIP_SERVICES.length})`,
+                          label: `${t.modeTownship} (${TOWNSHIP_SERVICES.length})`,
                           icon: LayoutGrid,
                         },
                         {
                           id: "sewa",
-                          label: `Sewa (${WORKSPACE_AND_SCRIPT_PRODUCTS.length})`,
+                          label: `${t.modeSewa} (${WORKSPACE_AND_SCRIPT_PRODUCTS.length})`,
                           icon: Layers,
                         },
                       ] as const
@@ -1253,7 +1275,7 @@ export function App() {
                               className={`relative z-10 h-3.5 w-3.5 shrink-0 ${
                                 active
                                   ? "text-[var(--lime)]"
-                                  : "text-[var(--cobalt)]"
+                                  : "text-[var(--ink-muted)]"
                               }`}
                             />
                           )}
@@ -1268,16 +1290,17 @@ export function App() {
                   {matchedDirectAssets.length > 0 && (
                     <div className="ed-card mt-3 rounded-3xl p-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[var(--cobalt)]">
-                          Aset Visual Cocok ({matchedDirectAssets.length})
+                        <span className="text-[11px] font-bold text-[var(--ink)]">
+                          {t.directSearchResults} ({matchedDirectAssets.length})
                         </span>
                         <span className="text-[10.5px] text-[var(--ink-muted)]">
-                          Ketuk buka halaman item
+                          {t.qtySetTap}
                         </span>
                       </div>
                       <div className="mt-2 grid grid-cols-3 gap-2">
                         {matchedDirectAssets.map(({ group, item }, idx) => {
                           const entry = selectedEntryByPath.get(item.p);
+                          const displayName = getAssetName(item, lang);
                           return (
                             <KineticSequenceItem
                               key={item.p}
@@ -1288,7 +1311,7 @@ export function App() {
                                 type="button"
                                 onClick={() =>
                                   navigateWithVeil(
-                                    item.n,
+                                    displayName,
                                     `#item/asset/${group}/${encodeURIComponent(item.s || group)}/${encodeURIComponent(item.p)}`,
                                     {
                                       type: "item",
@@ -1313,13 +1336,13 @@ export function App() {
                                 <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-card)]">
                                   <img
                                     src={item.p}
-                                    alt={item.n}
+                                    alt={displayName}
                                     loading="lazy"
                                     className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                                   />
                                 </div>
                                 <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-[var(--ink)]">
-                                  {item.n}
+                                  {displayName}
                                 </span>
                               </button>
                             </KineticSequenceItem>
@@ -1336,7 +1359,7 @@ export function App() {
                   id="sewa"
                   ref={digitalRef}
                   className="mt-5 scroll-mt-20"
-                  aria-label="Sewa App dan Script GG"
+                  aria-label={`${t.sewaTitle} ${t.sewaHighlight}`}
                 >
                   <div className="flex items-end justify-between gap-2">
                     <div>
@@ -1344,29 +1367,30 @@ export function App() {
                         index={0}
                         className="mono-font block text-[10.5px] font-medium text-[var(--ink-muted)]"
                       >
-                        ( Harga Tetap · Aktivasi Cepat )
+                        {t.sewaEyebrow}
                       </KineticSequenceItem>
                       <KineticChars
                         as="h2"
                         stagger={0.08}
-                        text="Sewa App &"
-                        italicText="Script GG"
+                        text={`${t.sewaTitle} ${t.sewaHighlight}`}
                         className="display-font mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink)]"
-                        triggerKey="sec-digital"
+                        triggerKey={`sec-digital-${lang}`}
                       />
                     </div>
                     <span className="tabular-nums shrink-0 rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--lime-ink)]">
-                      {filteredDigitalProducts.length} Paket
+                      {filteredDigitalProducts.length} {t.sewaCountSuffix}
                     </span>
                   </div>
 
                   {filteredDigitalProducts.length === 0 ? (
                     <div className="ed-card mt-3 rounded-2xl p-5 text-center text-xs text-[var(--ink-muted)]">
-                      Tidak ada paket Sewa App atau Script GG yang cocok.
+                      {t.sewaEmpty}
                     </div>
                   ) : (
                     <div className="mt-3 space-y-2.5">
-                      {filteredDigitalProducts.map((product, idx) => (
+                      {filteredDigitalProducts.map((rawProduct, idx) => {
+                        const product = getLocalizedProduct(rawProduct, lang);
+                        return (
                         <KineticSequenceItem
                           key={product.id}
                           index={idx}
@@ -1403,8 +1427,8 @@ export function App() {
                                     }`}
                                   >
                                     {product.category === "workspace"
-                                      ? "Sewa App"
-                                      : "Script GG"}
+                                      ? t.badgeSewaApp
+                                      : t.badgeScriptGg}
                                   </span>
                                   {product.badge && (
                                     <span className="truncate text-[10px] font-medium text-[var(--ink-muted)]">
@@ -1422,12 +1446,12 @@ export function App() {
 
                               <div className="flex shrink-0 items-center gap-1.5">
                                 <div className="text-right tabular-nums">
-                                  <span className="block text-[13px] font-extrabold text-[var(--cobalt)]">
-                                    {formatRupiah(product.price)}
+                                  <span className="block text-[13px] font-extrabold text-[var(--ink)]">
+                                    {formatRupiah(product.price, lang)}
                                   </span>
                                   {product.originalPrice && (
                                     <span className="block text-[10px] text-[var(--ink-muted)] line-through">
-                                      {formatRupiah(product.originalPrice)}
+                                      {formatRupiah(product.originalPrice, lang)}
                                     </span>
                                   )}
                                 </div>
@@ -1436,19 +1460,20 @@ export function App() {
                             </button>
                           </TiltCard>
                         </KineticSequenceItem>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>
                 )}
 
-                {/* Section 2: Layanan & Aset Township (No Clunky Pagination + Clear Pricing Hint) */}
+                {/* Section 2: Layanan & Aset Township */}
                 {storeSectionMode !== "sewa" && (
                 <section
                   id="township"
                   ref={catalogRef}
                   className={storeSectionMode === "township" ? "mt-5 scroll-mt-20" : "mt-7 scroll-mt-20"}
-                  aria-label="Layanan dan Aset Township"
+                  aria-label={`${t.townshipTitle} ${t.townshipHighlight}`}
                 >
                   <div className="flex items-end justify-between gap-2">
                     <div>
@@ -1456,19 +1481,18 @@ export function App() {
                         index={0}
                         className="mono-font block text-[10.5px] font-medium text-[var(--ink-muted)]"
                       >
-                        ( Custom Qty · Harga via Admin WA )
+                        {t.townshipEyebrow}
                       </KineticSequenceItem>
                       <KineticChars
                         as="h2"
                         stagger={0.08}
-                        text="Layanan &"
-                        italicText="Aset Township"
+                        text={`${t.townshipTitle} ${t.townshipHighlight}`}
                         className="display-font mt-0.5 text-xl font-extrabold tracking-tight text-[var(--ink)]"
-                        triggerKey="sec-township"
+                        triggerKey={`sec-township-${lang}`}
                       />
                     </div>
                     <span className="tabular-nums shrink-0 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--ink)]">
-                      {filteredTownshipServices.length} Kategori
+                      {filteredTownshipServices.length} {t.townshipCountSuffix}
                     </span>
                   </div>
 
@@ -1478,33 +1502,33 @@ export function App() {
                       {[
                         {
                           id: "all" as const,
-                          label: "Semua",
+                          label: t.filterAll,
                           count: TOWNSHIP_SERVICES.length,
                         },
                         {
                           id: "item" as const,
-                          label: "Item & Kupon",
+                          label: t.filterItem,
                           count: TOWNSHIP_SERVICES.filter(
                             (s) => getTownshipFilterGroup(s.id) === "item",
                           ).length,
                         },
                         {
                           id: "kota" as const,
-                          label: "Kota & Dekorasi",
+                          label: t.filterKota,
                           count: TOWNSHIP_SERVICES.filter(
                             (s) => getTownshipFilterGroup(s.id) === "kota",
                           ).length,
                         },
                         {
                           id: "profil" as const,
-                          label: "Profil & Stiker",
+                          label: t.filterProfil,
                           count: TOWNSHIP_SERVICES.filter(
                             (s) => getTownshipFilterGroup(s.id) === "profil",
                           ).length,
                         },
                         {
                           id: "jasa" as const,
-                          label: "Jasa & Paket",
+                          label: t.filterJasa,
                           count: TOWNSHIP_SERVICES.filter(
                             (s) => getTownshipFilterGroup(s.id) === "jasa",
                           ).length,
@@ -1555,7 +1579,7 @@ export function App() {
                     {visibleTownshipServices.length === 0 ? (
                       <div className="ed-card rounded-3xl p-6 text-center">
                         <p className="text-xs font-bold text-[var(--ink)]">
-                          Kategori tidak ditemukan
+                          {t.townshipEmpty}
                         </p>
                         <button
                           type="button"
@@ -1563,19 +1587,24 @@ export function App() {
                             setTownshipFilter("all");
                             setSearchInput("");
                           }}
-                          className="mt-2 text-xs font-bold text-[var(--cobalt)] underline"
+                          className="mt-2 text-xs font-bold text-[var(--ink)] underline"
                         >
-                          Reset Filter
+                          {t.resetFilter}
                         </button>
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-3">
                         {visibleTownshipServices.map((service, idx) => {
                           const hasVisuals = Boolean(service.galleries?.length);
+                          const displayTitle = getServiceTitle(service, lang);
+                          const previewItems = service.items
+                            .slice(0, 2)
+                            .map((opt) => getServiceOptionLabel(opt, lang))
+                            .join(", ");
 
                           const openCategoryPage = () =>
                             navigateWithVeil(
-                              service.title,
+                              displayTitle,
                               `#kategori/${service.id}`,
                               { type: "category", id: service.id },
                             );
@@ -1595,7 +1624,7 @@ export function App() {
                                   <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[var(--bg-muted)]">
                                     <img
                                       src={service.thumb}
-                                      alt={service.title}
+                                      alt={displayTitle}
                                       loading="lazy"
                                       className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                                     />
@@ -1608,26 +1637,26 @@ export function App() {
                                       }`}
                                     >
                                       {hasVisuals
-                                        ? `${service.items.length} · Foto`
-                                        : `${service.items.length} Item`}
+                                        ? `${service.items.length} · ${t.fotoSuffix}`
+                                        : `${service.items.length} ${t.itemSuffix}`}
                                     </span>
                                   </div>
 
                                   <div className="mt-2.5 flex min-w-0 flex-1 flex-col justify-between px-0.5">
                                     <div>
                                       <h3 className="display-font line-clamp-1 text-[13.5px] font-extrabold text-[var(--ink)]">
-                                        {service.title}
+                                        {displayTitle}
                                       </h3>
                                       <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-muted)]">
-                                        {service.items.slice(0, 2).join(", ")}
+                                        {previewItems}
                                       </p>
                                     </div>
 
                                     <div className="mt-2.5 flex items-center justify-between border-t border-[var(--border)] pt-2">
-                                      <span className="text-[11px] font-bold text-[var(--cobalt)]">
+                                      <span className="text-[11px] font-bold text-[var(--ink)]">
                                         {hasVisuals
-                                          ? "Buka Galeri"
-                                          : "Pilih Item"}
+                                          ? t.openGallery
+                                          : t.chooseItem}
                                       </span>
                                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink)]">
                                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1646,10 +1675,13 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => setShowAllTownship(true)}
-                        className="ed-card mt-3.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-xs font-bold text-[var(--cobalt)] active:scale-[0.98]"
+                        className="ed-card mt-3.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-xs font-bold text-[var(--ink)] active:scale-[0.98]"
                       >
                         <span>
-                          Tampilkan Semua {filteredTownshipServices.length} Kategori ({hiddenTownshipCount} lainnya)
+                          {t.showAllCategories(
+                            filteredTownshipServices.length,
+                            hiddenTownshipCount,
+                          )}
                         </span>
                         <ChevronDown className="h-4 w-4" />
                       </button>
@@ -1664,7 +1696,7 @@ export function App() {
                           onClick={() => setShowAllTownship(false)}
                           className="mt-3 flex h-9 w-full items-center justify-center text-[11.5px] font-bold text-[var(--ink-muted)] underline underline-offset-2"
                         >
-                          Ringkas jadi {INITIAL_TOWNSHIP_COUNT} kategori teratas
+                          {t.collapseCategories(INITIAL_TOWNSHIP_COUNT)}
                         </button>
                       )}
                   </div>
@@ -1673,14 +1705,14 @@ export function App() {
 
                 {/* Editorial WhatsApp Help CTA + Footer */}
                 <KineticSequenceItem index={0} className="mt-8">
-                  <section aria-label="Bantuan admin">
+                  <section aria-label={t.helpTitle}>
                     <div className="flex items-center justify-between gap-3 rounded-3xl bg-[var(--midnight)] p-4 text-[var(--midnight-ink)] shadow-lg">
                       <div className="min-w-0">
                         <p className="display-font text-sm font-extrabold">
-                          Butuh bantuan pilih item?
+                          {t.helpTitle}
                         </p>
                         <p className="mt-0.5 text-[11px] opacity-80">
-                          Admin aktif {STORE_CONFIG.supportHours}
+                          {t.helpHours}
                         </p>
                       </div>
                       <a
@@ -1706,9 +1738,9 @@ export function App() {
                       href="https://pevitaworkspace.my.id"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-bold text-[var(--cobalt)] underline underline-offset-2"
+                      className="font-bold text-[var(--ink)] underline underline-offset-2"
                     >
-                      Portal Utama
+                      {t.footerPortal}
                     </a>
                   </div>
                 </footer>
@@ -1725,7 +1757,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() =>
-                    navigateWithVeil("Keranjang Belanja", "#keranjang", {
+                    navigateWithVeil(t.veilCart, "#keranjang", {
                       type: "cart",
                     })
                   }
@@ -1734,11 +1766,11 @@ export function App() {
                   <span className="inline-flex items-center gap-2 text-xs font-bold">
                     <ShoppingBag className="h-4 w-4 text-[var(--lime)]" />
                     <span className="tabular-nums">
-                      {cartTotalCount} item di keranjang
+                      {t.bottomCartItems(cartTotalCount)}
                     </span>
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-3 py-1 text-[11px] font-bold text-[var(--lime-ink)]">
-                    <span>Lihat Keranjang</span>
+                    <span>{t.bottomCartCta}</span>
                     <ArrowRight className="h-3 w-3" />
                   </span>
                 </button>

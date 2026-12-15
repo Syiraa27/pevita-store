@@ -1,8 +1,10 @@
 import { RotateCw } from "lucide-react";
 import React, { useRef, useState } from "react";
+import { UI_COPY, type Lang } from "../i18n";
 
 interface PullToRefreshScrollProps {
   scrollRef: React.RefObject<HTMLDivElement | null>;
+  lang?: Lang;
   className?: string;
   children: React.ReactNode;
 }
@@ -12,9 +14,11 @@ const MAX_PULL = 84;
 
 export function PullToRefreshScroll({
   scrollRef,
+  lang = "id",
   className = "",
   children,
 }: PullToRefreshScrollProps) {
+  const t = UI_COPY[lang];
   const [pullY, setPullY] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const startYRef = useRef<number | null>(null);
@@ -102,10 +106,10 @@ export function PullToRefreshScroll({
             />
             <span>
               {refreshing
-                ? "Memuat ulang..."
+                ? t.refreshing
                 : readyToTrigger
-                  ? "Lepas untuk refresh"
-                  : "Tarik untuk refresh"}
+                  ? t.releaseToRefresh
+                  : t.pullToRefresh}
             </span>
           </div>
         </div>

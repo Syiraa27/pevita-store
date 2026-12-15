@@ -10,6 +10,14 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getServiceOptionThumb } from "../data/townshipServices";
+import {
+  UI_COPY,
+  getAssetName,
+  getAssetSubLabel,
+  getServiceOptionLabel,
+  getServiceTitle,
+  type Lang,
+} from "../i18n";
 import type {
   AssetGroupId,
   AssetItem,
@@ -34,6 +42,7 @@ export interface ItemDetailTarget {
 
 interface ItemDetailViewProps {
   target: ItemDetailTarget;
+  lang: Lang;
   initialQuantity: number;
   isAlreadyInCart: boolean;
   relatedAssets: AssetItem[];
@@ -50,6 +59,7 @@ const QTY_PRESETS = [1, 5, 10, 100, 500, 1000] as const;
 
 export function ItemDetailView({
   target,
+  lang,
   initialQuantity,
   isAlreadyInCart,
   relatedAssets,
@@ -61,6 +71,7 @@ export function ItemDetailView({
   onSelectRelatedOption,
   onOpenCart,
 }: ItemDetailViewProps) {
+  const t = UI_COPY[lang];
   const [qtyInput, setQtyInput] = useState(
     initialQuantity > 0 ? initialQuantity : 1,
   );
@@ -68,20 +79,26 @@ export function ItemDetailView({
 
   const itemTitle =
     target.kind === "asset"
-      ? (target.item?.n ?? "Item Township")
-      : (target.optionLabel ?? "Layanan Township");
+      ? target.item
+        ? getAssetName(target.item, lang)
+        : "Township Item"
+      : getServiceOptionLabel(target.optionLabel ?? "Layanan Township", lang);
 
   const itemImage =
     target.kind === "asset"
       ? (target.item?.p ?? "")
       : getServiceOptionThumb(target.service, target.optionLabel);
 
+  const localizedCategoryTitle = target.service
+    ? getServiceTitle(target.service, lang)
+    : target.categoryTitle;
+
   const itemSubLabel =
     target.kind === "asset"
       ? target.item?.s && target.item.s !== "Semua"
-        ? target.item.s
-        : target.categoryTitle
-      : target.categoryTitle;
+        ? getAssetSubLabel(target.item.s, lang)
+        : localizedCategoryTitle
+      : localizedCategoryTitle;
 
   const itemKey =
     target.kind === "asset"
@@ -112,7 +129,7 @@ export function ItemDetailView({
       {/* Breadcrumb + Back */}
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <span className="mono-font truncate text-[11px] font-medium text-[var(--ink-muted)]">
-          ( Detail Item · {itemSubLabel} )
+          {t.detailItemCrumb(itemSubLabel)}
         </span>
         <button
           type="button"
@@ -120,14 +137,14 @@ export function ItemDetailView({
           className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--ink)] active:scale-95"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Kembali</span>
+          <span>{t.back}</span>
         </button>
       </div>
 
       {/* Showcase Image Stage with Subtle Blueprint Backdrop */}
       <KineticMediaReveal immediate delay={0.06} className="mt-4">
         <div className="ed-card relative h-56 w-full overflow-hidden rounded-3xl bg-[var(--bg-muted)]">
-          <BlueprintBackdrop label={target.categoryTitle.toUpperCase()} />
+          <BlueprintBackdrop label={localizedCategoryTitle.toUpperCase()} />
           <div className="relative z-10 flex h-full w-full items-center justify-center p-6">
             {itemImage && (
               <img
@@ -163,8 +180,8 @@ export function ItemDetailView({
           className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]"
           text={
             target.kind === "asset" && target.item?.c
-              ? `Kode aset ${target.item.c}. Atur jumlah lalu masuk keranjang. Harga dikonfirmasi admin via WA.`
-              : `Layanan ${target.categoryTitle}. Tentukan jumlah pesanan lalu masuk keranjang. Harga dikonfirmasi admin via WA.`
+              ? t.detailDescAsset(target.item.c)
+              : t.detailDescOpt(localizedCategoryTitle)
           }
           triggerKey={`item-desc-${itemKey}`}
         />
@@ -181,7 +198,7 @@ export function ItemDetailView({
         <div className="ed-card space-y-3.5 rounded-3xl p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--ink)]">
-              Jumlah Custom (Qty)
+              {t.qtyCustomTitle}
             </span>
             <div className="flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-0.5">
               <button
@@ -224,7 +241,7 @@ export function ItemDetailView({
 
           <div>
             <span className="mono-font mb-1.5 block text-[10.5px] font-medium text-[var(--ink-muted)]">
-              Pilih cepat:
+              {t.quickSelectTitle}:
             </span>
             <div className="grid grid-cols-3 gap-2">
               {QTY_PRESETS.map((presetQty) => {
@@ -271,8 +288,8 @@ export function ItemDetailView({
               className="h-11 flex-1 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-[0.98]"
             >
               {isAlreadyInCart
-                ? `Perbarui di Keranjang (×${qtyInput.toLocaleString("id-ID")})`
-                : `+ Masuk Keranjang (×${qtyInput.toLocaleString("id-ID")})`}
+                ? t.saveUpdateCart(qtyInput.toLocaleString("id-ID"))
+                : t.addToCartBtn(qtyInput.toLocaleString("id-ID"))}
             </button>
           </div>
 
@@ -280,7 +297,7 @@ export function ItemDetailView({
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--lime)] px-3.5 py-2.5 text-[var(--lime-ink)]">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                 <CheckCircle2 className="h-4 w-4" />
-                Tersimpan (×{qtyInput.toLocaleString("id-ID")})
+                {t.savedBanner(qtyInput.toLocaleString("id-ID"))}
               </span>
               <button
                 type="button"
@@ -288,7 +305,7 @@ export function ItemDetailView({
                 className="inline-flex items-center gap-1 rounded-full bg-[var(--midnight)] px-3 py-1 text-[11px] font-bold text-[var(--midnight-ink)]"
               >
                 <ShoppingBag className="h-3 w-3" />
-                <span>Keranjang</span>
+                <span>{t.cartShort}</span>
                 <ArrowRight className="h-3 w-3" />
               </button>
             </div>
@@ -298,16 +315,17 @@ export function ItemDetailView({
 
       {/* Sibling Items Strip for Seamless Next-Item Browsing */}
       {target.kind === "asset" && relatedAssets.length > 0 && (
-        <section className="mt-7" aria-label="Item lain di kategori ini">
+        <section className="mt-7" aria-label={t.relatedAssetsTitle}>
           <KineticChars
             as="h2"
-            text="Item Lain di"
-            italicText="Kategori Ini"
+            text={`${t.relatedAssetsTitle} ${t.relatedHighlight}`}
             className="display-font text-base font-extrabold text-[var(--ink)]"
             triggerKey={`rel-h-${itemKey}`}
           />
           <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-            {relatedAssets.map((rel, idx) => (
+            {relatedAssets.map((rel, idx) => {
+              const relName = getAssetName(rel, lang);
+              return (
               <KineticSequenceItem
                 key={rel.p}
                 index={idx}
@@ -321,27 +339,27 @@ export function ItemDetailView({
                   <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]">
                     <img
                       src={rel.p}
-                      alt={rel.n}
+                      alt={relName}
                       loading="lazy"
                       className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                     />
                   </div>
                   <span className="mt-1.5 line-clamp-2 text-[10px] font-semibold leading-tight text-[var(--ink)]">
-                    {rel.n}
+                    {relName}
                   </span>
                 </button>
               </KineticSequenceItem>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
 
       {target.kind === "serviceOption" && relatedOptions.length > 0 && (
-        <section className="mt-7" aria-label="Layanan lain di kategori ini">
+        <section className="mt-7" aria-label={t.relatedOptionsTitle}>
           <KineticChars
             as="h2"
-            text="Opsi Lain di"
-            italicText="Kategori Ini"
+            text={`${t.relatedOptionsTitle} ${t.relatedHighlight}`}
             className="display-font text-base font-extrabold text-[var(--ink)]"
             triggerKey={`rel-opt-${itemKey}`}
           />
@@ -358,9 +376,9 @@ export function ItemDetailView({
                   className="ed-card flex w-full items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left active:scale-95"
                 >
                   <span className="line-clamp-1 text-xs font-bold text-[var(--ink)]">
-                    {opt}
+                    {getServiceOptionLabel(opt, lang)}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--cobalt)]" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
                 </button>
               </KineticSequenceItem>
             ))}

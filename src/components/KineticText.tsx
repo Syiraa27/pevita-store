@@ -83,7 +83,7 @@ export function KineticChars({
   text = "",
   italicText = "",
   className = "",
-  italicClassName = "text-[var(--cobalt)]",
+  italicClassName = "",
   immediate = false,
   delay = 0.08,
   stagger = 0.11,
@@ -566,7 +566,7 @@ export function KineticTypewriter({
   return (
     <span className={`tw-shell ${className}`.trim()} aria-label={activePhrase}>
       {prefix && (
-        <span className="font-semibold text-[var(--cobalt)]" aria-hidden="true">
+        <span className="font-semibold text-[var(--ink-muted)]" aria-hidden="true">
           {prefix}
         </span>
       )}

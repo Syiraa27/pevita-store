@@ -9,6 +9,16 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { getServiceOptionThumb } from "../data/townshipServices";
+import {
+  UI_COPY,
+  getAssetName,
+  getAssetSearchText,
+  getAssetSubLabel,
+  getGalleryTabLabel,
+  getServiceOptionLabel,
+  getServiceTitle,
+  type Lang,
+} from "../i18n";
 import type {
   AssetGroupId,
   AssetItem,
@@ -25,6 +35,7 @@ import {
 
 interface CategoryDetailViewProps {
   service: TownshipServiceCategory | null;
+  lang: Lang;
   directGalleryGroup?: AssetGroupId;
   directGalleryLabel?: string;
   directGallerySub?: string;
@@ -70,6 +81,7 @@ const BATCH_SIZE = 60;
 
 export function CategoryDetailView({
   service,
+  lang,
   directGalleryGroup,
   directGalleryLabel,
   directGallerySub,
@@ -87,6 +99,7 @@ export function CategoryDetailView({
   onOpenAssetPage,
   onOpenServiceOptionPage,
 }: CategoryDetailViewProps) {
+  const t = UI_COPY[lang];
   const galleries = service?.galleries ?? [];
   const defaultGallery = galleries[0];
 
@@ -167,11 +180,7 @@ export function CategoryDetailView({
     return groupData.items.filter((item) => {
       if (activeSub !== "Semua" && item.s !== activeSub) return false;
       if (q) {
-        return (
-          item.n.toLowerCase().includes(q) ||
-          item.c.toLowerCase().includes(q) ||
-          item.s.toLowerCase().includes(q)
-        );
+        return getAssetSearchText(item).includes(q);
       }
       return true;
     });
@@ -190,7 +199,11 @@ export function CategoryDetailView({
   const filteredServiceItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return serviceItems;
-    return serviceItems.filter((label) => label.toLowerCase().includes(q));
+    return serviceItems.filter(
+      (label) =>
+        label.toLowerCase().includes(q) ||
+        getServiceOptionLabel(label, "en").toLowerCase().includes(q),
+    );
   }, [serviceItems, query]);
 
   const allServiceSelected =
@@ -203,7 +216,11 @@ export function CategoryDetailView({
         .length
     : 0;
 
-  const pageHeading = service?.title ?? directGalleryLabel ?? activeTitle;
+  const pageHeading = service
+    ? getServiceTitle(service, lang)
+    : directGalleryLabel
+      ? getGalleryTabLabel(directGalleryLabel, lang)
+      : getGalleryTabLabel(activeTitle, lang);
 
   return (
     <motion.div
@@ -215,11 +232,9 @@ export function CategoryDetailView({
     >
       <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
-          ( Katalog ·{" "}
           {viewMode === "gallery"
-            ? `${filteredItems.length.toLocaleString("id-ID")} Aset`
-            : `${serviceItems.length} Layanan`}{" "}
-          )
+            ? t.catCrumbGal(filteredItems.length.toLocaleString("id-ID"))
+            : t.catCrumbOpt(serviceItems.length)}
         </span>
         <button
           type="button"
@@ -227,7 +242,7 @@ export function CategoryDetailView({
           className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--ink)] active:scale-95"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Semua Katalog</span>
+          <span>{t.backAllCatalog}</span>
         </button>
       </div>
 
@@ -252,8 +267,8 @@ export function CategoryDetailView({
               className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]"
               text={
                 galleries.length > 0
-                  ? "Pilih tab gambar untuk item spesifik, atau Paket All untuk layanan sekaligus. Harga dihitung admin di WA."
-                  : "Ketuk item untuk atur jumlah (1–1.000 / custom) atau pakai Tandai Semua. Harga dihitung admin di WA."
+                  ? t.catSubWithGallery
+                  : t.catSubOptionsOnly
               }
               triggerKey={`cat-sub-${pageHeading}`}
             />
@@ -304,7 +319,9 @@ export function CategoryDetailView({
                 {!active && (
                   <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
                 )}
-                <span className="relative z-10">{g.label}</span>
+                <span className="relative z-10">
+                  {getGalleryTabLabel(g.label, lang)}
+                </span>
               </button>
             );
           })}
@@ -332,7 +349,7 @@ export function CategoryDetailView({
                 <span className="absolute inset-0 rounded-full border border-[var(--border)] bg-[var(--bg-card)]" />
               )}
               <span className="relative z-10">
-                Paket All / Layanan ({serviceItems.length})
+                {t.packageAllTab(serviceItems.length)}
               </span>
             </button>
           )}
@@ -352,8 +369,8 @@ export function CategoryDetailView({
             }}
             placeholder={
               viewMode === "gallery"
-                ? "Cari nama atau kode gambar..."
-                : "Cari item layanan..."
+                ? t.searchAssetPlaceholder
+                : t.searchServicePlaceholder
             }
             className="h-11 w-full rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] pl-10 pr-10 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
           />
@@ -395,7 +412,7 @@ export function CategoryDetailView({
                     <span className="absolute inset-0 rounded-full bg-[var(--bg-muted)]" />
                   )}
                   <span className="relative z-10">
-                    {sub === "Tittle" ? "Title" : sub}
+                    {getAssetSubLabel(sub, lang)}
                   </span>
                 </button>
               );
@@ -407,8 +424,8 @@ export function CategoryDetailView({
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
             <span className="tabular-nums text-[11.5px] font-semibold text-[var(--ink-muted)]">
               {isAllGallerySelected
-                ? `Semua ${filteredItems.length.toLocaleString("id-ID")} item ditandai`
-                : `${filteredItems.length.toLocaleString("id-ID")} item tersedia`}
+                ? t.allMarkedGallery(filteredItems.length.toLocaleString("id-ID"))
+                : t.availableGallery(filteredItems.length.toLocaleString("id-ID"))}
             </span>
             <button
               type="button"
@@ -431,8 +448,8 @@ export function CategoryDetailView({
               <CheckCheck className="h-3.5 w-3.5" />
               <span>
                 {isAllGallerySelected
-                  ? "Semua Ditandai · Batal"
-                  : `Tandai Semua (${filteredItems.length.toLocaleString("id-ID")})`}
+                  ? t.markAllDone
+                  : t.markAllBtn(filteredItems.length.toLocaleString("id-ID"))}
               </span>
             </button>
           </div>
@@ -441,7 +458,7 @@ export function CategoryDetailView({
         {viewMode === "options" && service && filteredServiceItems.length > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
             <span className="tabular-nums text-[11.5px] font-semibold text-[var(--ink-muted)]">
-              {markedServiceCount} / {serviceItems.length} ditandai
+              {t.markedFraction(markedServiceCount, serviceItems.length)}
             </span>
             <button
               type="button"
@@ -455,8 +472,8 @@ export function CategoryDetailView({
               <CheckCheck className="h-3.5 w-3.5" />
               <span>
                 {allServiceSelected
-                  ? "Semua Ditandai · Batal"
-                  : `Tandai Semua (${serviceItems.length})`}
+                  ? t.markAllDone
+                  : t.markAllBtn(String(serviceItems.length))}
               </span>
             </button>
           </div>
@@ -478,10 +495,10 @@ export function CategoryDetailView({
           ) : visibleItems.length === 0 ? (
             <div className="ed-card rounded-3xl p-8 text-center">
               <p className="text-sm font-bold text-[var(--ink)]">
-                Item tidak ditemukan
+                {t.assetNotFound}
               </p>
               <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                Coba kata kunci lain atau pilih tab &quot;Semua&quot;.
+                {t.assetNotFoundHint}
               </p>
             </div>
           ) : (
@@ -490,6 +507,7 @@ export function CategoryDetailView({
                 {visibleItems.map((item, idx) => {
                   const selected = selectedMap.get(item.p);
                   const marked = Boolean(selected) || isAllGallerySelected;
+                  const displayName = getAssetName(item, lang);
                   return (
                     <KineticSequenceItem
                       key={item.p}
@@ -542,14 +560,14 @@ export function CategoryDetailView({
                           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]">
                             <img
                               src={item.p}
-                              alt={item.n}
+                              alt={displayName}
                               loading="lazy"
                               className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain"
                             />
                           </div>
 
                           <span className="mt-1.5 line-clamp-2 min-h-[28px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
-                            {item.n}
+                            {displayName}
                           </span>
                         </button>
                       </div>
@@ -565,11 +583,11 @@ export function CategoryDetailView({
                     onClick={() => setLimit((l) => l + BATCH_SIZE)}
                     className="h-10 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-6 text-xs font-bold text-[var(--ink)] active:scale-95"
                   >
-                    Tampilkan lebih banyak (
-                    {(filteredItems.length - visibleItems.length).toLocaleString(
-                      "id-ID",
-                    )}{" "}
-                    lagi)
+                    {t.loadMore(
+                      (filteredItems.length - visibleItems.length).toLocaleString(
+                        "id-ID",
+                      ),
+                    )}
                   </button>
                 </div>
               )}
@@ -582,6 +600,7 @@ export function CategoryDetailView({
             const saved = service
               ? draftQtyById.get(`ts-${service.id}-${label}`)
               : undefined;
+            const displayLabel = getServiceOptionLabel(label, lang);
             return (
               <KineticSequenceItem
                 key={label}
@@ -645,12 +664,16 @@ export function CategoryDetailView({
                     className="mt-2.5 text-left"
                   >
                     <span className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--ink)]">
-                      {label}
+                      {displayLabel}
                     </span>
-                    <span className="mt-1 inline-block text-[11px] font-semibold text-[var(--cobalt)]">
+                    <span
+                      className={`mt-1 inline-block text-[11px] font-semibold ${
+                        saved ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"
+                      }`}
+                    >
                       {saved
-                        ? `Qty: ${saved.quantity.toLocaleString("id-ID")} · Buka detail`
-                        : "Ketuk pilih qty"}
+                        ? t.qtySavedDetail(saved.quantity.toLocaleString("id-ID"))
+                        : t.qtySetTap}
                     </span>
                   </button>
                 </div>

@@ -1,21 +1,28 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
+import { UI_COPY, getLocalizedProduct, type Lang } from "../i18n";
 import type { DigitalProduct, OrderDraftItem } from "../types/store";
 import { formatRupiah } from "../utils/format";
 
 interface DigitalProductViewProps {
   product: DigitalProduct;
+  lang: Lang;
   onBack: () => void;
   onAddDraft: (item: OrderDraftItem) => void;
 }
 
 export function DigitalProductView({
   product,
+  lang,
   onBack,
   onAddDraft,
 }: DigitalProductViewProps) {
-  const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
+  const localized = getLocalizedProduct(product, lang);
+  const t = UI_COPY[lang];
+  const [variantId, setVariantId] = useState(
+    localized.variants[0]?.id ?? "",
+  );
   const [quantity, setQuantity] = useState(1);
   const [targetPrimary, setTargetPrimary] = useState("");
   const [targetSecondary, setTargetSecondary] = useState("");
@@ -23,28 +30,29 @@ export function DigitalProductView({
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
-    setVariantId(product.variants[0]?.id ?? "");
+    setVariantId(localized.variants[0]?.id ?? "");
     setQuantity(1);
     setTargetPrimary("");
     setTargetSecondary("");
     setErrorMsg("");
-  }, [product]);
+  }, [product.id]);
 
   const variant =
-    product.variants.find((v) => v.id === variantId) ?? product.variants[0];
-  const subtotal = (variant?.price ?? product.price) * quantity;
+    localized.variants.find((v) => v.id === variantId) ??
+    localized.variants[0];
+  const subtotal = (variant?.price ?? localized.price) * quantity;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetPrimary.trim()) {
-      setErrorMsg(`Mohon isi "${product.targetLabel}" terlebih dahulu.`);
+      setErrorMsg(t.requiredFieldError(localized.targetLabel));
       return;
     }
     setErrorMsg("");
 
     onAddDraft({
       id: `dp-${product.id}-${variant.id}-${Date.now()}`,
-      title: product.name,
+      title: localized.name,
       subtitle: variant.label,
       image: product.image,
       price: variant.price,
@@ -65,8 +73,8 @@ export function DigitalProductView({
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
-          ( {product.category === "workspace" ? "Sewa App" : "Script GG"} ·{" "}
-          {product.deliveryType} )
+          ( {product.category === "workspace" ? t.badgeSewaApp : t.badgeScriptGg}{" "}
+          · {localized.deliveryType} )
         </span>
         <button
           type="button"
@@ -74,7 +82,7 @@ export function DigitalProductView({
           className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--ink)] active:scale-95"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Kembali</span>
+          <span>{t.back}</span>
         </button>
       </div>
 
@@ -84,7 +92,7 @@ export function DigitalProductView({
           <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)]">
             <img
               src={product.image}
-              alt={product.name}
+              alt={localized.name}
               className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
             />
           </div>
@@ -96,25 +104,25 @@ export function DigitalProductView({
                   : "bg-[var(--coral)] text-[var(--coral-ink)]"
               }`}
             >
-              {product.badge ?? product.deliveryType}
+              {localized.badge ?? localized.deliveryType}
             </span>
             <h1 className="display-font mt-1 text-xl font-extrabold leading-tight text-[var(--ink)]">
-              {product.name}
+              {localized.name}
             </h1>
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[var(--ink-body)]">
-          {product.shortDesc}
+          {localized.shortDesc}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="ed-card rounded-3xl p-4">
           <label className="mono-font block text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
-            1. Pilih Paket / Durasi
+            {t.selectPackageLabel}
           </label>
           <div className="mt-2.5 space-y-2">
-            {product.variants.map((v) => {
+            {localized.variants.map((v) => {
               const active = v.id === variant.id;
               return (
                 <button
@@ -130,8 +138,8 @@ export function DigitalProductView({
                   <span className="text-xs font-bold text-[var(--ink)]">
                     {v.label}
                   </span>
-                  <span className="tabular-nums text-xs font-extrabold text-[var(--cobalt)]">
-                    {formatRupiah(v.price)}
+                  <span className="tabular-nums text-xs font-extrabold text-[var(--ink)]">
+                    {formatRupiah(v.price, lang)}
                   </span>
                 </button>
               );
@@ -142,27 +150,27 @@ export function DigitalProductView({
         <div className="ed-card space-y-3 rounded-3xl p-4">
           <div>
             <label className="block text-xs font-bold text-[var(--ink)]">
-              2. {product.targetLabel} <span className="text-red-500">*</span>
+              2. {localized.targetLabel} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={targetPrimary}
               onChange={(e) => setTargetPrimary(e.target.value)}
-              placeholder={product.targetPlaceholder}
+              placeholder={localized.targetPlaceholder}
               className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
             />
           </div>
 
-          {product.secondaryLabel && (
+          {localized.secondaryLabel && (
             <div>
               <label className="block text-xs font-bold text-[var(--ink)]">
-                {product.secondaryLabel}
+                {localized.secondaryLabel}
               </label>
               <input
                 type="text"
                 value={targetSecondary}
                 onChange={(e) => setTargetSecondary(e.target.value)}
-                placeholder={product.secondaryPlaceholder ?? ""}
+                placeholder={localized.secondaryPlaceholder ?? ""}
                 className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
               />
             </div>
@@ -209,10 +217,10 @@ export function DigitalProductView({
 
             <div className="text-right tabular-nums">
               <span className="block text-[10.5px] text-[var(--ink-muted)]">
-                Subtotal
+                {t.subtotalLabel}
               </span>
               <span className="display-font text-lg font-extrabold text-[var(--ink)]">
-                {formatRupiah(subtotal)}
+                {formatRupiah(subtotal, lang)}
               </span>
             </div>
           </div>
@@ -221,7 +229,7 @@ export function DigitalProductView({
             type="submit"
             className="mt-3.5 h-11 w-full rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] active:scale-[0.98]"
           >
-            + Masuk Keranjang
+            {t.addCartPlus}
           </button>
         </div>
       </form>

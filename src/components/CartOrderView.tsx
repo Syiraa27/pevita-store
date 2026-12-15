@@ -11,8 +11,19 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PAYMENT_METHODS, STORE_CONFIG } from "../config/store";
+import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "../data/products";
+import { TOWNSHIP_SERVICES } from "../data/townshipServices";
+import {
+  GROUP_LABELS_BY_LANG,
+  UI_COPY,
+  getAssetName,
+  getAssetSubLabel,
+  getLocalizedProduct,
+  getServiceOptionLabel,
+  getServiceTitle,
+  type Lang,
+} from "../i18n";
 import type {
-  AssetGroupId,
   OrderDraftItem,
   OrderRecord,
   SelectedAssetEntry,
@@ -25,6 +36,7 @@ import {
 
 interface CartOrderViewProps {
   mode: "cart" | "orders";
+  lang: Lang;
   draftItems: OrderDraftItem[];
   selectedAssets: SelectedAssetEntry[];
   orders: OrderRecord[];
@@ -41,34 +53,71 @@ interface CartOrderViewProps {
   onSwitchMode: (mode: "cart" | "orders") => void;
 }
 
-const GROUP_LABELS: Record<AssetGroupId, string> = {
-  currency: "Dompet & Currency",
-  market: "Pasar & Dealer",
-  statistic: "Statistik Profil",
-  perks: "Buff & Perks",
-  lab: "Laboratorium",
-  token: "Token Event",
-  kupon_booster: "Kupon & Booster",
-  bahan_bangunan: "Bahan Bangunan",
-  tambang: "Pertambangan",
-  puzzle_booster: "Puzzle & Booster",
-  decoration: "Dekorasi",
-  profile: "Profil & Frame",
-  barn: "Isi Lumbung",
-  skin: "Skin",
-  buildings: "Gedung Utama",
-  stickers: "Stiker",
-  achievements: "Prestasi",
-};
-
-function formatAssetQty(entry: SelectedAssetEntry): string {
-  if (entry.modeLabel) return entry.modeLabel;
+function formatAssetQty(entry: SelectedAssetEntry, lang: Lang): string {
+  if (entry.modeLabel) {
+    if (lang === "en") {
+      return `All ${entry.quantity.toLocaleString("id-ID")} Items`;
+    }
+    return entry.modeLabel;
+  }
   return `×${entry.quantity.toLocaleString("id-ID")}`;
 }
 
-function formatDateTime(iso: string): string {
+function getDraftDisplay(
+  item: OrderDraftItem,
+  lang: Lang,
+): { title: string; subtitle: string } {
+  if (item.id.startsWith("ts-")) {
+    const rest = item.id.slice(3);
+    const svc = TOWNSHIP_SERVICES.find((s) => rest.startsWith(`${s.id}-`));
+    if (svc) {
+      return {
+        title: getServiceTitle(svc, lang),
+        subtitle: getServiceOptionLabel(item.subtitle, lang),
+      };
+    }
+  }
+  if (item.id.startsWith("dp-")) {
+    const rest = item.id.slice(3);
+    const prod = WORKSPACE_AND_SCRIPT_PRODUCTS.find((p) =>
+      rest.startsWith(`${p.id}-`),
+    );
+    if (prod) {
+      const lp = getLocalizedProduct(prod, lang);
+      const matchedVar = prod.variants.find((v) =>
+        rest.startsWith(`${prod.id}-${v.id}-`),
+      );
+      const localizedVar = matchedVar
+        ? lp.variants.find((v) => v.id === matchedVar.id)
+        : undefined;
+      return {
+        title: lp.name,
+        subtitle: localizedVar?.label ?? item.subtitle,
+      };
+    }
+  }
+  return { title: item.title, subtitle: item.subtitle };
+}
+
+function getAssetEntryDisplay(entry: SelectedAssetEntry, lang: Lang): string {
+  if (entry.packId) {
+    const parts = entry.packId.split(":");
+    const sub = parts[2] ?? entry.item.s;
+    const baseName =
+      lang === "en"
+        ? `All ${GROUP_LABELS_BY_LANG.en[entry.group]}`
+        : entry.item.n;
+    if (sub && sub !== "Semua" && lang === "en") {
+      return `${baseName} (${getAssetSubLabel(sub, "en")})`;
+    }
+    return baseName;
+  }
+  return getAssetName(entry.item, lang);
+}
+
+function formatDateTime(iso: string, lang: Lang): string {
   try {
-    return new Intl.DateTimeFormat("id-ID", {
+    return new Intl.DateTimeFormat(lang === "en" ? "en-US" : "id-ID", {
       day: "2-digit",
       month: "short",
       hour: "2-digit",
@@ -81,6 +130,7 @@ function formatDateTime(iso: string): string {
 
 export function CartOrderView({
   mode,
+  lang,
   draftItems,
   selectedAssets,
   orders,
@@ -96,6 +146,8 @@ export function CartOrderView({
   onClearOrders,
   onSwitchMode,
 }: CartOrderViewProps) {
+  const t = UI_COPY[lang];
+  const groupLabels = GROUP_LABELS_BY_LANG[lang];
   const [checkoutStep, setCheckoutStep] = useState<"cart" | "checkout">("cart");
   const [townshipTarget, setTownshipTarget] = useState("");
   const [buyerContact, setBuyerContact] = useState("");
@@ -137,41 +189,48 @@ export function CartOrderView({
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (totalLineCount === 0) {
-      setFormError("Keranjang masih kosong.");
+      setFormError(t.emptyCartTitle);
       return;
     }
     if (needsTownshipTarget && !townshipTarget.trim()) {
-      setFormError("Isi Nama Kota atau Kode Invite Township terlebih dahulu.");
+      setFormError(t.errTownshipRequired);
       return;
     }
     if (!buyerContact.trim()) {
-      setFormError("Isi nomor WhatsApp kamu agar admin bisa menghubungi.");
+      setFormError(t.errWaRequired);
       return;
     }
 
     const orderItems: OrderRecord["items"] = [
-      ...draftItems.map((item) => ({
-        productName: item.title,
-        variantLabel: item.subtitle,
-        quantity: item.quantity,
-        subtotal: item.price ? item.price * item.quantity : 0,
-        targetPrimary: item.targetInfo?.trim() || townshipTarget.trim() || "-",
-      })),
+      ...draftItems.map((item) => {
+        const disp = getDraftDisplay(item, lang);
+        return {
+          productName: disp.title,
+          variantLabel: disp.subtitle,
+          quantity: item.quantity,
+          subtotal: item.price ? item.price * item.quantity : 0,
+          targetPrimary: item.targetInfo?.trim() || townshipTarget.trim() || "-",
+        };
+      }),
       ...selectedAssets.map((entry) => ({
-        productName: entry.item.n,
-        variantLabel: `${GROUP_LABELS[entry.group]}${entry.modeLabel ? ` (${entry.modeLabel})` : ""}`,
+        productName: getAssetEntryDisplay(entry, lang),
+        variantLabel: `${groupLabels[entry.group]}${entry.modeLabel ? ` (${formatAssetQty(entry, lang)})` : ""}`,
         quantity: entry.modeLabel ? 1 : entry.quantity,
         subtotal: 0,
         targetPrimary: townshipTarget.trim() || "-",
       })),
     ];
 
+    const localizedPayName =
+      t.paymentMethods[selectedPayment.id as keyof typeof t.paymentMethods]
+        ?.name ?? selectedPayment.name;
+
     const newOrder: OrderRecord = {
       orderId: generateOrderId(),
       createdAt: new Date().toISOString(),
       items: orderItems,
       totalAmount: fixedPriceTotal,
-      paymentMethodName: selectedPayment.name,
+      paymentMethodName: localizedPayName,
       buyerContact: buyerContact.trim(),
       note: note.trim() || undefined,
       status: "Menunggu Konfirmasi Admin",
@@ -183,7 +242,7 @@ export function CartOrderView({
     setFormError("");
     setCheckoutStep("cart");
 
-    const waUrl = buildWhatsAppOrderUrl(newOrder);
+    const waUrl = buildWhatsAppOrderUrl(newOrder, lang);
     window.open(waUrl, "_blank", "noopener,noreferrer");
     onSwitchMode("orders");
   };
@@ -199,7 +258,7 @@ export function CartOrderView({
       {/* Top Breadcrumb Row */}
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
-          ( {mode === "cart" ? "Keranjang & Checkout" : "Riwayat Invoice"} )
+          {mode === "cart" ? t.cartCrumb : t.ordersCrumb}
         </span>
         {mode === "cart" && checkoutStep === "checkout" ? (
           <button
@@ -211,7 +270,7 @@ export function CartOrderView({
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--ink)] active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Kembali ke Keranjang</span>
+            <span>{t.backToCart}</span>
           </button>
         ) : (
           <button
@@ -220,7 +279,7 @@ export function CartOrderView({
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3.5 text-xs font-bold text-[var(--ink)] active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Lanjut Belanja</span>
+            <span>{t.continueShopping}</span>
           </button>
         )}
       </div>
@@ -238,7 +297,7 @@ export function CartOrderView({
             }`}
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span>Keranjang ({totalLineCount})</span>
+            <span>{t.cartTab(totalLineCount)}</span>
           </button>
           <button
             type="button"
@@ -250,7 +309,7 @@ export function CartOrderView({
             }`}
           >
             <ClipboardList className="h-3.5 w-3.5" />
-            <span>Invoice ({orders.length})</span>
+            <span>{t.invoiceTab(orders.length)}</span>
           </button>
         </div>
       )}
@@ -265,37 +324,37 @@ export function CartOrderView({
                   <ShoppingBag className="h-6 w-6" />
                 </div>
                 <p className="display-font text-base font-extrabold text-[var(--ink)]">
-                  Keranjang masih kosong
+                  {t.emptyCartTitle}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  Ketuk kategori Township, Sewa Workspace, atau Script GG lalu
-                  tentukan jumlah item yang kamu inginkan.
+                  {t.emptyCartDesc}
                 </p>
                 <button
                   type="button"
                   onClick={onBack}
                   className="mt-4 h-10 rounded-full bg-[var(--cobalt)] px-6 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
                 >
-                  Lihat Katalog
+                  {t.viewCatalogBtn}
                 </button>
               </div>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] px-3.5 py-2.5">
                   <p className="text-[11.5px] leading-snug text-[var(--ink-body)]">
-                    Invoice belum dibuat. Atur item dan jumlahnya dulu sebelum
-                    lanjut checkout.
+                    {t.cartHint}
                   </p>
                   <button
                     type="button"
                     onClick={onClearAllDrafts}
                     className="shrink-0 text-[11px] font-bold text-red-500 underline underline-offset-2"
                   >
-                    Kosongkan
+                    {t.clearCartBtn}
                   </button>
                 </div>
 
-                {draftItems.map((item) => (
+                {draftItems.map((item) => {
+                  const disp = getDraftDisplay(item, lang);
+                  return (
                   <div
                     key={item.id}
                     className="ed-card flex items-center gap-3 rounded-2xl p-3"
@@ -304,30 +363,30 @@ export function CartOrderView({
                       {item.image ? (
                         <img
                           src={item.image}
-                          alt={item.title}
+                          alt={disp.title}
                           className="h-10 w-10 object-contain"
                         />
                       ) : (
-                        <ShoppingBag className="h-5 w-5 text-[var(--cobalt)]" />
+                        <ShoppingBag className="h-5 w-5 text-[var(--ink)]" />
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-bold text-[var(--ink)]">
-                        {item.title}
+                        {disp.title}
                       </p>
                       <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                        {item.subtitle}
+                        {disp.subtitle}
                       </p>
                       {item.targetInfo && (
-                        <p className="mt-0.5 truncate text-[10.5px] font-semibold text-[var(--cobalt)]">
-                          Akun: {item.targetInfo}
+                        <p className="mt-0.5 truncate text-[10.5px] font-semibold text-[var(--ink-body)]">
+                          {t.accountPrefix} {item.targetInfo}
                         </p>
                       )}
                       <p className="mt-1 text-xs font-extrabold text-[var(--ink)]">
                         {item.price && item.price > 0
-                          ? formatRupiah(item.price * item.quantity)
-                          : "Harga konfirmasi admin"}
+                          ? formatRupiah(item.price * item.quantity, lang)
+                          : t.priceAdminConfirm}
                       </p>
                     </div>
 
@@ -379,10 +438,16 @@ export function CartOrderView({
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
 
                 {selectedAssets.map((entry) => {
                   const assetKey = entry.packId ?? entry.item.p;
+                  const assetName = getAssetEntryDisplay(entry, lang);
+                  const subDisplay =
+                    entry.item.s && entry.item.s !== "Semua"
+                      ? ` · ${getAssetSubLabel(entry.item.s, lang)}`
+                      : "";
                   return (
                     <div
                       key={assetKey}
@@ -391,25 +456,25 @@ export function CartOrderView({
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] p-1">
                         <img
                           src={entry.item.p}
-                          alt={entry.item.n}
+                          alt={assetName}
                           className="h-full w-full object-contain"
                         />
                       </div>
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-bold text-[var(--ink)]">
-                          {entry.item.n}
+                          {assetName}
                         </p>
                         <p className="truncate text-[11px] text-[var(--ink-muted)]">
-                          {GROUP_LABELS[entry.group]}
-                          {entry.item.s ? ` · ${entry.item.s}` : ""}
+                          {groupLabels[entry.group]}
+                          {subDisplay}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           <span className="inline-block rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--lime-ink)]">
-                            {formatAssetQty(entry)}
+                            {formatAssetQty(entry, lang)}
                           </span>
                           <span className="text-[10.5px] font-semibold text-[var(--ink-muted)]">
-                            Harga via Admin WA
+                            {t.priceViaAdminWa}
                           </span>
                         </div>
                       </div>
@@ -486,19 +551,19 @@ export function CartOrderView({
             <div className="ed-card rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[var(--ink-muted)]">
-                  Total Item Dipilih
+                  {t.totalItemsLabel}
                 </span>
                 <span className="font-bold text-[var(--ink)]">
-                  {totalLineCount} item
+                  {totalLineCount} {t.itemUnit}
                 </span>
               </div>
               {fixedPriceTotal > 0 && (
                 <div className="mt-2 flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
                   <span className="text-[var(--ink-muted)]">
-                    Subtotal Produk
+                    {t.subtotalFixedLabel}
                   </span>
-                  <span className="font-extrabold text-[var(--cobalt)]">
-                    {formatRupiah(fixedPriceTotal)}
+                  <span className="font-extrabold text-[var(--ink)]">
+                    {formatRupiah(fixedPriceTotal, lang)}
                   </span>
                 </div>
               )}
@@ -507,13 +572,13 @@ export function CartOrderView({
             {needsTownshipTarget && (
               <div className="ed-card rounded-2xl p-3.5">
                 <label className="mb-1.5 block text-xs font-bold text-[var(--ink)]">
-                  Nama Kota / Kode Invite Township *
+                  {t.townNameLabel}
                 </label>
                 <input
                   type="text"
                   value={townshipTarget}
                   onChange={(e) => setTownshipTarget(e.target.value)}
-                  placeholder="Contoh: Kota Pevita / #ABC123"
+                  placeholder={t.townNamePlaceholder}
                   className="h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
                 />
               </div>
@@ -521,24 +586,26 @@ export function CartOrderView({
 
             <div className="ed-card rounded-2xl p-3.5">
               <label className="mb-1.5 block text-xs font-bold text-[var(--ink)]">
-                Nomor WhatsApp *
+                {t.waNumberLabel}
               </label>
               <input
                 type="tel"
                 value={buyerContact}
                 onChange={(e) => setBuyerContact(e.target.value)}
-                placeholder="Contoh: 08968849xxxx"
+                placeholder={t.waNumberPlaceholder}
                 className="h-11 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
               />
             </div>
 
             <div className="ed-card space-y-2 rounded-2xl p-3.5">
               <label className="block text-xs font-bold text-[var(--ink)]">
-                Metode Pembayaran
+                {t.paymentMethodLabel}
               </label>
               <div className="space-y-2">
                 {PAYMENT_METHODS.map((method) => {
                   const active = paymentId === method.id;
+                  const payCopy =
+                    t.paymentMethods[method.id as keyof typeof t.paymentMethods];
                   return (
                     <button
                       key={method.id}
@@ -551,10 +618,10 @@ export function CartOrderView({
                       }`}
                     >
                       <p className="text-xs font-bold text-[var(--ink)]">
-                        {method.name}
+                        {payCopy?.name ?? method.name}
                       </p>
                       <p className="text-[11px] text-[var(--ink-muted)]">
-                        {method.note}
+                        {payCopy?.note ?? method.note}
                       </p>
                     </button>
                   );
@@ -569,7 +636,7 @@ export function CartOrderView({
                     className="h-40 w-40 rounded-lg border border-[var(--border)] bg-white p-1.5 object-contain"
                   />
                   <p className="mt-2 text-center text-[11px] text-[var(--ink-muted)]">
-                    Scan QRIS lalu kirim bukti bayar ke WA admin.
+                    {t.qrisGuide}
                   </p>
                 </div>
               )}
@@ -577,13 +644,13 @@ export function CartOrderView({
 
             <div className="ed-card rounded-2xl p-3.5">
               <label className="mb-1.5 block text-xs font-bold text-[var(--ink)]">
-                Catatan Tambahan (Opsional)
+                {t.noteLabel}
               </label>
               <textarea
                 rows={2}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Contoh: minta diproses sore atau tambahan detail item..."
+                placeholder={t.notePlaceholder}
                 className="w-full resize-none rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
               />
             </div>
@@ -604,26 +671,24 @@ export function CartOrderView({
                   <ClipboardList className="h-6 w-6" />
                 </div>
                 <p className="display-font text-base font-extrabold text-[var(--ink)]">
-                  Belum ada invoice tersimpan
+                  {t.ordersEmptyTitle}
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                  Invoice baru otomatis muncul di sini setelah kamu tekan Buat
-                  Invoice saat checkout.
+                  {t.ordersEmptyDesc}
                 </p>
               </div>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] px-3.5 py-2.5">
                   <p className="text-[11.5px] leading-snug text-[var(--ink-body)]">
-                    Arsip pesanan tersimpan di perangkat ini. Kamu bisa hapus
-                    kapan saja.
+                    {t.ordersArchiveHint}
                   </p>
                   <button
                     type="button"
                     onClick={onClearOrders}
                     className="shrink-0 text-[11px] font-bold text-red-500 underline underline-offset-2"
                   >
-                    Bersihkan
+                    {t.clearOrdersBtn}
                   </button>
                 </div>
 
@@ -638,13 +703,13 @@ export function CartOrderView({
                         {order.orderId}
                       </p>
                       <p className="text-[11px] text-[var(--ink-muted)]">
-                        {formatDateTime(order.createdAt)} ·{" "}
+                        {formatDateTime(order.createdAt, lang)} ·{" "}
                         {order.paymentMethodName}
                       </p>
                     </div>
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--lime)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--lime-ink)]">
                       <CheckCircle2 className="h-3 w-3" />
-                      {order.status}
+                      {t.statusWaiting}
                     </span>
                   </div>
 
@@ -657,7 +722,7 @@ export function CartOrderView({
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-[var(--ink)]">
                             {item.productName}{" "}
-                            <span className="text-[var(--cobalt)]">
+                            <span className="text-[var(--ink-muted)]">
                               ({item.quantity.toLocaleString("id-ID")}×)
                             </span>
                           </p>
@@ -667,8 +732,8 @@ export function CartOrderView({
                         </div>
                         <span className="shrink-0 font-semibold text-[var(--ink)]">
                           {item.subtotal > 0
-                            ? formatRupiah(item.subtotal)
-                            : "Konfirmasi"}
+                            ? formatRupiah(item.subtotal, lang)
+                            : t.confirmShort}
                         </span>
                       </div>
                     ))}
@@ -677,31 +742,31 @@ export function CartOrderView({
                   <div className="flex items-center justify-between pt-1">
                     <div>
                       <p className="text-[10.5px] text-[var(--ink-muted)]">
-                        Total Tercatat
+                        {t.recordedTotalLabel}
                       </p>
                       <p className="text-[13px] font-extrabold text-[var(--ink)]">
                         {order.totalAmount > 0
-                          ? formatRupiah(order.totalAmount)
-                          : "Konfirmasi Admin WA"}
+                          ? formatRupiah(order.totalAmount, lang)
+                          : t.confirmAdminWa}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onDeleteOrder(order.orderId)}
-                        aria-label={`Hapus invoice ${order.orderId}`}
-                        title="Hapus invoice"
+                        aria-label={`${t.deleteInvoiceLabel} ${order.orderId}`}
+                        title={t.deleteInvoiceLabel}
                         className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 active:scale-95"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                       <a
-                        href={buildWhatsAppOrderUrl(order)}
+                        href={buildWhatsAppOrderUrl(order, lang)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cobalt)] px-3.5 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
                       >
-                        <span>Kirim ke WA</span>
+                        <span>{t.sendToWaBtn}</span>
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </div>
@@ -722,13 +787,13 @@ export function CartOrderView({
               <div className="min-w-0">
                 <p className="text-[10.5px] text-[var(--ink-muted)]">
                   {fixedPriceTotal > 0
-                    ? "Estimasi produk tetap"
-                    : `${totalLineCount} item siap checkout`}
+                    ? t.estFixedLabel
+                    : t.readyCheckoutLabel(totalLineCount)}
                 </p>
                 <p className="truncate text-xs font-extrabold text-[var(--ink)]">
                   {fixedPriceTotal > 0
-                    ? formatRupiah(fixedPriceTotal)
-                    : "Konfirmasi harga di WA"}
+                    ? formatRupiah(fixedPriceTotal, lang)
+                    : t.confirmWaPriceShort}
                   {fixedPriceTotal > 0 && hasCustomPriceItems
                     ? " + Custom"
                     : ""}
@@ -743,7 +808,7 @@ export function CartOrderView({
                 }}
                 className="h-10 shrink-0 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
               >
-                Lanjut Checkout ({totalLineCount})
+                {t.proceedCheckoutBtn(totalLineCount)}
               </button>
             </div>
           ) : (
@@ -752,7 +817,7 @@ export function CartOrderView({
               form="pevita-checkout-form"
               className="h-12 w-full rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98]"
             >
-              Buat Invoice &amp; Kirim WA
+              {t.createInvoiceBtn}
             </button>
           )}
         </div>

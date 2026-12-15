@@ -1,8 +1,11 @@
 import { STORE_CONFIG } from "../config/store";
+import type { Lang } from "../i18n";
 import type { OrderRecord } from "../types/store";
 
-export function formatRupiah(amount: number): string {
-  if (amount <= 0) return "Konfirmasi Admin";
+export function formatRupiah(amount: number, lang: Lang = "id"): string {
+  if (amount <= 0) {
+    return lang === "en" ? "Admin Quote" : "Konfirmasi Admin";
+  }
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
@@ -20,25 +23,49 @@ export function generateOrderId(): string {
   return `PVT-${yymmdd}-${rand}`;
 }
 
-export function buildWhatsAppOrderUrl(order: OrderRecord): string {
+export function buildWhatsAppOrderUrl(
+  order: OrderRecord,
+  lang: Lang = "id",
+): string {
+  const isEn = lang === "en";
   const lines = [
-    `Halo Admin *${STORE_CONFIG.brandName}*, saya mau order:`,
+    isEn
+      ? `Hello *${STORE_CONFIG.brandName}* Admin, I would like to order:`
+      : `Halo Admin *${STORE_CONFIG.brandName}*, saya mau order:`,
     ``,
     `*Order ID:* ${order.orderId}`,
-    `*Metode Bayar:* ${order.paymentMethodName}`,
-    `*Kontak Pembeli:* ${order.buyerContact}`,
+    isEn
+      ? `*Payment Method:* ${order.paymentMethodName}`
+      : `*Metode Bayar:* ${order.paymentMethodName}`,
+    isEn
+      ? `*Buyer Contact:* ${order.buyerContact}`
+      : `*Kontak Pembeli:* ${order.buyerContact}`,
     ``,
-    `*Daftar Item:*`,
+    isEn ? `*Item List:*` : `*Daftar Item:*`,
     ...order.items.map((item, idx) => {
-      const priceText = item.subtotal > 0 ? ` (${formatRupiah(item.subtotal)})` : "";
-      const secondary = item.targetSecondary ? ` (${item.targetSecondary})` : "";
-      return `${idx + 1}. *${item.productName}* [${item.variantLabel}] ×${item.quantity}${priceText}\n   Tujuan/Detail: ${item.targetPrimary}${secondary}`;
+      const priceText =
+        item.subtotal > 0 ? ` (${formatRupiah(item.subtotal, lang)})` : "";
+      const secondary = item.targetSecondary
+        ? ` (${item.targetSecondary})`
+        : "";
+      const detailLabel = isEn ? "Target/Detail" : "Tujuan/Detail";
+      return `${idx + 1}. *${item.productName}* [${item.variantLabel}] ×${item.quantity}${priceText}\n   ${detailLabel}: ${item.targetPrimary}${secondary}`;
     }),
     ``,
-    order.totalAmount > 0 ? `*Estimasi Total:* ${formatRupiah(order.totalAmount)}` : `*Total:* Mohon info total harga ya min`,
-    order.note ? `*Catatan:* ${order.note}` : "",
+    order.totalAmount > 0
+      ? isEn
+        ? `*Estimated Total:* ${formatRupiah(order.totalAmount, lang)}`
+        : `*Estimasi Total:* ${formatRupiah(order.totalAmount, lang)}`
+      : isEn
+        ? `*Total:* Please share the price quote, thanks!`
+        : `*Total:* Mohon info total harga ya min`,
+    order.note
+      ? isEn
+        ? `*Note:* ${order.note}`
+        : `*Catatan:* ${order.note}`
+      : "",
     ``,
-    `Terima kasih!`,
+    isEn ? `Thank you!` : `Terima kasih!`,
   ].filter((line) => line !== "");
 
   return `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
