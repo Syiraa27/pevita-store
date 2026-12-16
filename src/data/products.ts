@@ -6,7 +6,7 @@ export const WORKSPACE_AND_SCRIPT_PRODUCTS: DigitalProduct[] = [
     name: "Sewa Pevita Workspace Pro",
     category: "workspace",
     badge: "Promo Natal & Tahun Baru",
-    image: "/images/workspace/pevita-pro.svg",
+    image: "/images/workspace/pevita-pro.webp",
     price: 159000,
     shortDesc:
       "Welcoming Christmas & New Year Promo (Credits: EX-TEAM). Aplikasi Android Explicator Hub buatan Pevita untuk manajemen save data Township, 994+ dekorasi, 309 skin, 475 profil & 58+ fitur.",
@@ -119,7 +119,7 @@ export const WORKSPACE_AND_SCRIPT_PRODUCTS: DigitalProduct[] = [
     name: "Script GG All-in-One VIP",
     category: "script",
     badge: "Lengkap",
-    image: "/images/scripts/script-vip.svg",
+    image: "/images/scripts/script-vip.webp",
     price: 90000,
     shortDesc:
       "Script GameGuardian VIP Explicator Team untuk Township: 16 menu aset lengkap, Advance Gameplay Mods, Duplikat Kartu & dukungan Regatta.",

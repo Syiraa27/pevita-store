@@ -556,7 +556,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Unlock Christmas Park": "/township/decoration/1400_christmas_decoration.webp",
       "Unlock All Island": "/township/buildings/transport/island_i3_tropica.webp",
       "Unlock Legendary Card": "/township/perks_stats/token/08_star_card_token.webp",
-      "Duplicate Jumlah Kartu": "/images/items/account-clone.svg",
+      "Duplicate Jumlah Kartu": "/images/items/account-clone.webp",
       "Ubah Skor Pesawat": "/township/buildings/main/airport.webp",
       "Box Pasar (Item)": "/township/ui_assets/market/market_offer.png",
       "Box Pasar (Slot)": "/township/ui_assets/market/market_slot.png",
@@ -567,7 +567,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "reset",
     title: "Reset",
     tone: "mint",
-    thumb: "/images/items/reset-sync.svg",
+    thumb: "/images/items/reset-sync.webp",
     items: [
       "Reset Coin & Tcash",
       "Reset Barn Inventory",
@@ -633,7 +633,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "delete-building",
     title: "Delete Building",
     tone: "rose",
-    thumb: "/images/items/delete-building.svg",
+    thumb: "/images/items/delete-building.webp",
     items: [
       "Semua",
       "Kandang",
@@ -657,7 +657,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "akun",
     title: "Akun",
     tone: "mint",
-    thumb: "/images/items/account-shield.svg",
+    thumb: "/images/items/account-shield.webp",
     items: [
       "Unblock Akun",
       "Clone Akun",
@@ -666,8 +666,8 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Perbaikan Bug Panah Pulau",
     ],
     itemThumbs: {
-      "Unblock Akun": "/images/items/account-shield.svg",
-      "Clone Akun": "/images/items/account-clone.svg",
+      "Unblock Akun": "/images/items/account-shield.webp",
+      "Clone Akun": "/images/items/account-clone.webp",
       "Copy Layout Kota": "/township/buildings/main/cityhall_v1.webp",
       "Akun Baru": "/township/buildings/main/citysign.webp",
       "Perbaikan Bug Panah Pulau":

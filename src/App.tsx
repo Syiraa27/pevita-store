@@ -1461,7 +1461,7 @@ export function App() {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <span
-                                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                                    className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
                                       product.category === "workspace"
                                         ? "bg-[var(--lime)] text-[var(--lime-ink)]"
                                         : "bg-[var(--coral)] text-[var(--coral-ink)]"
