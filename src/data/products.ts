@@ -203,7 +203,7 @@ export const WORKSPACE_AND_SCRIPT_PRODUCTS: DigitalProduct[] = [
       },
     ],
     targetLabel: "WhatsApp / Telegram Pengiriman",
-    targetPlaceholder: "Contoh: 0896xxxx atau @username",
+    targetPlaceholder: "Contoh: 0859xxxx atau @username",
     secondaryLabel: "Versi GG / Arsitektur",
     secondaryPlaceholder: "Contoh: ARM64 / GG v101.1",
     deliveryType: "Kirim File Script + Panduan",

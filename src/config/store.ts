@@ -3,12 +3,12 @@ export const STORE_CONFIG = {
   parentBrand: "Pevita Workspace",
   domain: "store.pevitaworkspace.my.id",
   tagline: "Layanan Township, sewa Pevita Workspace, dan Script GG.",
-  whatsappNumber: "6289688492472",
-  whatsappDisplay: "0896-8849-2472",
+  whatsappNumber: "6285959144553",
+  whatsappDisplay: "0859-5914-4553",
   telegramUsername: "pevitaworkspace",
   supportHours: "Setiap hari, 08.00 - 23.00 WIB",
-  qrisImage: "/images/qris/qris-sample.svg",
-  qrisMerchantName: "PEVITA STORE",
+  qrisImage: "/images/qris/qris-ernot.webp",
+  qrisMerchantName: "ERNOT STORE",
 } as const;
 
 export const PAYMENT_METHODS = [

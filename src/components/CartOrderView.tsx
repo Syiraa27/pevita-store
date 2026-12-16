@@ -629,13 +629,20 @@ export function CartOrderView({
               </div>
 
               {paymentId === "qris" && (
-                <div className="mt-2 flex flex-col items-center rounded-xl bg-[var(--bg-muted)] p-3">
+                <div
+                  data-protect-media="true"
+                  className="mt-2 flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] p-3.5"
+                >
+                  <span className="mono-font mb-2 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                    QRIS · {STORE_CONFIG.qrisMerchantName}
+                  </span>
                   <img
                     src={STORE_CONFIG.qrisImage}
-                    alt="QRIS Pevita Store"
-                    className="h-40 w-40 rounded-lg border border-[var(--border)] bg-white p-1.5 object-contain"
+                    alt={`QRIS ${STORE_CONFIG.qrisMerchantName}`}
+                    decoding="async"
+                    className="w-56 rounded-xl border border-[var(--border)] bg-white p-1.5 shadow-sm object-contain"
                   />
-                  <p className="mt-2 text-center text-[11px] text-[var(--ink-muted)]">
+                  <p className="mt-2.5 text-center text-[11px] text-[var(--ink-muted)]">
                     {t.qrisGuide}
                   </p>
                 </div>
