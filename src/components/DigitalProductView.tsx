@@ -193,7 +193,7 @@ export function DigitalProductView({
 
         {localized.highlights && localized.highlights.length > 0 && (
           <div className="mt-3.5 border-t border-[var(--border)] pt-3">
-            <span className="mono-font block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+            <span className="mono-font block text-[10.5px] font-semibold tracking-tight text-[var(--ink-muted)]">
               {t.includedFeaturesTitle}
             </span>
             <ul className="mt-2 space-y-1.5">
@@ -216,7 +216,7 @@ export function DigitalProductView({
         <div className="ed-card mt-4 rounded-3xl p-4">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <span className="mono-font block text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              <span className="mono-font block text-[11px] font-semibold tracking-tight text-[var(--ink-muted)]">
                 {t.previewGalleryTitle}
               </span>
               <p className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">
@@ -288,7 +288,7 @@ export function DigitalProductView({
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="ed-card rounded-3xl p-4">
-          <label className="mono-font block text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+          <label className="mono-font block text-[11px] font-semibold tracking-tight text-[var(--ink-muted)]">
             {t.selectPackageLabel}
           </label>
           <div className="mt-2.5 space-y-2">

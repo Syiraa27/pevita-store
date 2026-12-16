@@ -470,23 +470,23 @@ html[data-theme="dark"] .brand-emblem-tile {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-/* Remotion Keynote Dashboard Hero Stage (Titanium-Cobalt Layered Backdrop) */
+/* Soft Porcelain White Pastel Keynote Hero Stage (Light & Dark Responsive) */
 .hero-keynote-stage {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(138deg, #151b30 0%, #202a4b 54%, #2b3863 100%);
-  border: 1px solid rgba(143, 162, 214, 0.28);
+  background: linear-gradient(142deg, #ffffff 0%, #f7f9fe 58%, #f3f7ef 100%);
+  border: 1px solid var(--border);
   box-shadow:
-    0 18px 40px -14px rgba(20, 26, 48, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    var(--shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 html[data-theme="dark"] .hero-keynote-stage {
-  background: linear-gradient(138deg, #111629 0%, #1a223f 56%, #243056 100%);
-  border-color: rgba(216, 231, 188, 0.24);
+  background: linear-gradient(142deg, #232942 0%, #1d233a 58%, #252e4a 100%);
+  border-color: rgba(245, 242, 235, 0.16);
   box-shadow:
-    0 20px 44px -14px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(216, 231, 188, 0.16);
+    var(--shadow-card),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .hero-aurora-a,
@@ -504,8 +504,8 @@ html[data-theme="dark"] .hero-keynote-stage {
   height: 170px;
   background: radial-gradient(
     circle,
-    rgba(125, 156, 245, 0.34) 0%,
-    rgba(125, 156, 245, 0) 70%
+    rgba(143, 162, 214, 0.22) 0%,
+    rgba(143, 162, 214, 0) 70%
   );
   animation: heroDriftA 9.5s ease-in-out infinite alternate;
 }
@@ -513,14 +513,30 @@ html[data-theme="dark"] .hero-keynote-stage {
 .hero-aurora-b {
   right: -36px;
   bottom: -48px;
-  width: 195px;
-  height: 170px;
+  width: 205px;
+  height: 175px;
   background: radial-gradient(
     circle,
-    rgba(216, 231, 188, 0.24) 0%,
+    rgba(216, 231, 188, 0.42) 0%,
     rgba(216, 231, 188, 0) 70%
   );
   animation: heroDriftB 11s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] .hero-aurora-a {
+  background: radial-gradient(
+    circle,
+    rgba(125, 156, 245, 0.24) 0%,
+    rgba(125, 156, 245, 0) 70%
+  );
+}
+
+html[data-theme="dark"] .hero-aurora-b {
+  background: radial-gradient(
+    circle,
+    rgba(216, 231, 188, 0.18) 0%,
+    rgba(216, 231, 188, 0) 70%
+  );
 }
 
 @keyframes heroDriftA {
@@ -546,8 +562,8 @@ html[data-theme="dark"] .hero-keynote-stage {
   inset: 0;
   background-size: 32px 32px;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(27, 32, 52, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 32, 52, 0.045) 1px, transparent 1px);
   -webkit-mask-image: radial-gradient(
     ellipse 92% 85% at 50% 42%,
     #000 32%,
@@ -561,20 +577,36 @@ html[data-theme="dark"] .hero-keynote-stage {
   pointer-events: none;
 }
 
+html[data-theme="dark"] .hero-grid-overlay {
+  background-image:
+    linear-gradient(to right, rgba(245, 242, 235, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 242, 235, 0.05) 1px, transparent 1px);
+}
+
 .hero-keynote-sweep {
   position: absolute;
   inset: -40% -25%;
   background: linear-gradient(
     112deg,
     transparent 42%,
-    rgba(255, 255, 255, 0.09) 50%,
-    rgba(216, 231, 188, 0.08) 54%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(223, 240, 200, 0.35) 54%,
     transparent 62%
   );
   transform: translateX(-110%) skewX(-16deg);
   animation: heroBeamSweep 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   pointer-events: none;
   will-change: transform;
+}
+
+html[data-theme="dark"] .hero-keynote-sweep {
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(216, 231, 188, 0.08) 54%,
+    transparent 62%
+  );
 }
 
 @keyframes heroBeamSweep {
@@ -596,7 +628,7 @@ html[data-theme="dark"] .hero-keynote-stage {
 @keyframes heroFloat {
   0%,
   100% {
-    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+    transform: translate3d(0, 0, 0) rotate(-1deg);
   }
   50% {
     transform: translate3d(0, -4px, 0) rotate(1deg);
@@ -604,19 +636,26 @@ html[data-theme="dark"] .hero-keynote-stage {
 }
 
 .hero-highlight-span .kw-word-inner {
-  background: linear-gradient(96deg, #ffffff 0%, #dff0c8 50%, #b4cbff 100%);
+  background: linear-gradient(96deg, #1b2034 0%, #445896 58%, #5b72b5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] .hero-highlight-span .kw-word-inner {
+  background: linear-gradient(96deg, #ffffff 0%, #dff0c8 56%, #b4cbff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .hero-typewriter-pill .tw-shell > span:first-child {
-  color: #dff0c8;
-  opacity: 0.9;
+  color: var(--cobalt);
+  opacity: 0.95;
 }
 
 .hero-typewriter-pill .tw-cursor {
-  background: #dff0c8;
+  background: var(--cobalt);
 }
 
 .hero-cross {
@@ -624,14 +663,15 @@ html[data-theme="dark"] .hero-keynote-stage {
   font-family: "DM Mono", ui-monospace, monospace;
   font-size: 0.72rem;
   line-height: 1;
-  color: rgba(223, 240, 200, 0.38);
+  color: var(--ink-muted);
+  opacity: 0.34;
   user-select: none;
 }
 
 .hero-cross.is-tl { top: 9px; left: 11px; }
 .hero-cross.is-tr { top: 9px; right: 11px; }
-.hero-cross.is-bl { bottom: 9px; left: 11px; color: rgba(255, 255, 255, 0.28); }
-.hero-cross.is-br { bottom: 9px; right: 11px; color: rgba(255, 255, 255, 0.28); }
+.hero-cross.is-bl { bottom: 9px; left: 11px; }
+.hero-cross.is-br { bottom: 9px; right: 11px; }
 
 @media (prefers-reduced-motion: reduce) {
   .brand-emblem-ring,

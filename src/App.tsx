@@ -1117,31 +1117,31 @@ export function App() {
           ) : (
             <>
               <main className="px-4 pb-8 pt-2.5">
-                {/* Remotion Keynote Dashboard Hero Stage */}
+                {/* Soft White Pastel Remotion Keynote Hero */}
                 <section
                   ref={heroRef}
                   aria-label="Beranda Pevita Store"
-                  className="hero-keynote-stage rounded-3xl p-3.5 text-white"
+                  className="hero-keynote-stage rounded-3xl p-3.5 text-[var(--ink)]"
                 >
                   <RemotionHeroBackdrop />
 
                   <div className="relative z-10">
                     {/* Top Eyebrow Strip: Terminal Ticker + Live Chip */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="hero-typewriter-pill inline-flex min-w-0 flex-1 items-center rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1">
+                      <div className="hero-typewriter-pill inline-flex min-w-0 flex-1 items-center rounded-full border border-[var(--border)] bg-[var(--bg-muted)]/85 px-2.5 py-1">
                         <KineticTypewriter
                           phrases={[...t.heroPhrases]}
-                          className="mono-font text-[10px] font-medium text-[#e4e9fa]"
+                          className="mono-font text-[10px] font-medium text-[var(--ink-body)]"
                         />
                       </div>
 
-                      <span className="brand-pill-tag mono-font inline-flex shrink-0 items-center gap-1 rounded-full bg-[#dff0c8] px-2 py-[3px] text-[9px] font-bold tracking-[0.1em] text-[#171d33]">
+                      <span className="brand-pill-tag inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--lime)] px-2.5 py-[3px] text-[10px] font-bold text-[var(--lime-ink)]">
                         <span className="brand-live-dot shrink-0" aria-hidden="true" />
                         <span>{t.heroLiveBadge}</span>
                       </span>
                     </div>
 
-                    {/* Main Keynote Split: Gradient Typography + Floating 3D Tile */}
+                    {/* Main Keynote Split: Gradient Typography + Clean 3D Studio Visual */}
                     <div className="mt-2.5 flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <KineticChars
@@ -1151,7 +1151,7 @@ export function App() {
                           stagger={0.075}
                           text={t.heroTitle}
                           italicText={t.heroHighlight}
-                          className="display-font text-[21px] font-extrabold leading-[1.08] tracking-tight text-white"
+                          className="display-font text-[21px] font-extrabold leading-[1.08] tracking-tight text-[var(--ink)]"
                           italicClassName="hero-highlight-span"
                           triggerKey={`hero-headline-${lang}`}
                         />
@@ -1161,23 +1161,20 @@ export function App() {
                           immediate
                           delay={0.14}
                           stagger={0.036}
-                          className="mt-1.5 text-[11.5px] leading-snug text-white/75"
+                          className="mt-1.5 text-[11.5px] leading-snug text-[var(--ink-muted)]"
                           text={t.heroDesc}
                           triggerKey={`hero-sub-${lang}`}
                         />
                       </div>
 
                       <KineticMediaReveal immediate delay={0.1} className="shrink-0">
-                        <TiltCard tiltDeg={-1.5} className="hero-float-tile">
-                          <div className="relative h-[86px] w-[86px] overflow-hidden rounded-2xl border border-white/30 bg-gradient-to-br from-white via-[#f3f6ff] to-[#e6f0d8] p-1 shadow-[0_14px_30px_rgba(0,0,0,0.34)]">
+                        <TiltCard tiltDeg={-1} className="hero-float-tile">
+                          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-2xl border border-[var(--border)] bg-white p-1 shadow-[0_10px_24px_rgba(27,32,52,0.08)]" data-protect-media="true">
                             <img
                               src="/images/pevita-hero-brand.webp"
                               alt="Pevita Store Showcase"
                               className="h-full w-full rounded-xl object-cover"
                             />
-                            <span className="mono-font absolute bottom-1.5 left-1.5 rounded-md bg-[#161c33]/90 px-1.5 py-[1px] text-[8px] font-bold tracking-[0.06em] text-[#dff0c8] shadow-sm">
-                              EX-TEAM
-                            </span>
                           </div>
                         </TiltCard>
                       </KineticMediaReveal>
@@ -1189,12 +1186,12 @@ export function App() {
                         index={0}
                         immediate
                         baseDelay={0.12}
-                        className="rounded-xl border border-white/12 bg-white/[0.07] px-2.5 py-1.5"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-2.5 py-1.5"
                       >
-                        <p className="display-font text-[13px] font-extrabold leading-tight text-[#dff0c8]">
+                        <p className="display-font text-[13px] font-extrabold leading-tight text-[var(--ink)]">
                           <KineticCounter target={2567} suffix="+" duration={900} />
                         </p>
-                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-white/70">
+                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-[var(--ink-muted)]">
                           {t.heroStatAssets}
                         </p>
                       </KineticSequenceItem>
@@ -1203,12 +1200,12 @@ export function App() {
                         index={1}
                         immediate
                         baseDelay={0.12}
-                        className="rounded-xl border border-white/12 bg-white/[0.07] px-2.5 py-1.5"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-2.5 py-1.5"
                       >
-                        <p className="display-font text-[13px] font-extrabold leading-tight text-white">
+                        <p className="display-font text-[13px] font-extrabold leading-tight text-[var(--cobalt)]">
                           <KineticCounter target={24} duration={720} />
                         </p>
-                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-white/70">
+                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-[var(--ink-muted)]">
                           {t.heroStatCategories}
                         </p>
                       </KineticSequenceItem>
@@ -1217,30 +1214,30 @@ export function App() {
                         index={2}
                         immediate
                         baseDelay={0.12}
-                        className="rounded-xl border border-white/12 bg-white/[0.07] px-2.5 py-1.5"
+                        className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-2.5 py-1.5"
                       >
-                        <p className="display-font text-[13px] font-extrabold leading-tight text-[#b4cbff]">
+                        <p className="display-font text-[13px] font-extrabold leading-tight text-[var(--ink)]">
                           5-15m
                         </p>
-                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-white/70">
+                        <p className="mt-0.5 truncate text-[9.5px] font-medium text-[var(--ink-muted)]">
                           {t.heroStatSpeed}
                         </p>
                       </KineticSequenceItem>
                     </div>
 
                     {/* Collapsible 3-Step Order Guide + Payment Trust Strip */}
-                    <div className="mt-3 border-t border-white/12 pt-2.5">
+                    <div className="mt-3 border-t border-[var(--border)] pt-2.5">
                       <button
                         type="button"
                         onClick={() => setShowHowToOrder((v) => !v)}
                         aria-expanded={showHowToOrder}
                         className="flex w-full items-center justify-between gap-2 text-left"
                       >
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">
-                          <HelpCircle className="h-3.5 w-3.5 text-[#dff0c8]" />
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink)]">
+                          <HelpCircle className="h-3.5 w-3.5 text-[var(--cobalt)]" />
                           <span>{t.howToOrderLabel}</span>
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.09] px-2 py-0.5 text-[10px] font-semibold text-[#dff0c8]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-body)]">
                           <span>
                             {showHowToOrder
                               ? t.howToOrderOpen
@@ -1267,15 +1264,15 @@ export function App() {
                               {t.steps.map((st) => (
                                 <div
                                   key={st.no}
-                                  className="rounded-2xl border border-white/14 bg-white/[0.08] px-2.5 py-2"
+                                  className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2"
                                 >
-                                  <span className="mono-font text-[9.5px] font-bold text-[#dff0c8]">
+                                  <span className="mono-font text-[9.5px] font-bold text-[var(--cobalt)]">
                                     {st.no}
                                   </span>
-                                  <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-white">
+                                  <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">
                                     {st.title}
                                   </p>
-                                  <p className="mt-0.5 text-[9.5px] leading-snug text-white/70">
+                                  <p className="mt-0.5 text-[9.5px] leading-snug text-[var(--ink-muted)]">
                                     {st.desc}
                                   </p>
                                 </div>
@@ -1841,19 +1838,11 @@ export function App() {
                 </KineticSequenceItem>
 
                 <footer className="mt-6 border-t border-[var(--border)] pt-4 pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--ink-muted)]">
+                  <div className="flex items-center justify-center text-center text-[11px] text-[var(--ink-muted)]">
                     <span>
                       © {new Date().getFullYear()} {STORE_CONFIG.brandName} ·{" "}
                       {STORE_CONFIG.domain}
                     </span>
-                    <a
-                      href="https://pevitaworkspace.my.id"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-[var(--ink)] underline underline-offset-2"
-                    >
-                      {t.footerPortal}
-                    </a>
                   </div>
                 </footer>
               </main>

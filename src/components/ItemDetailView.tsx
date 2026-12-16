@@ -232,7 +232,7 @@ export function ItemDetailView({
           {isUnitOnly ? (
             <div className="flex items-center justify-between gap-2">
               <div>
-                <span className="mono-font block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                <span className="mono-font block text-[10.5px] font-semibold tracking-tight text-[var(--ink-muted)]">
                   {t.unitFixedBadge}
                 </span>
                 <span className="text-xs font-bold text-[var(--ink)]">
@@ -247,7 +247,7 @@ export function ItemDetailView({
             </div>
           ) : isTiered && pricingSpec.tiers ? (
             <div>
-              <span className="mono-font mb-2 block text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+              <span className="mono-font mb-2 block text-[11px] font-semibold tracking-tight text-[var(--ink-muted)]">
                 {t.selectTierTitle}
               </span>
               <div className="space-y-2">

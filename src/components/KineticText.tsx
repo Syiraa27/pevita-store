@@ -509,8 +509,8 @@ export function KineticTypewriter({
   prefix = ">_",
   typeSpeed = 48,
   deleteSpeed = 24,
-  holdMs = 1900,
-  pauseMs = 260,
+  holdMs = 2100,
+  pauseMs = 120,
 }: {
   phrases: string[];
   className?: string;
@@ -521,13 +521,13 @@ export function KineticTypewriter({
   pauseMs?: number;
 }) {
   const [phraseIdx, setPhraseIdx] = useState(0);
-  const [charCount, setCharCount] = useState(0);
+  const [charCount, setCharCount] = useState(() => (phrases[0] ?? "").length);
   const [deleting, setDeleting] = useState(false);
 
   const keySig = phrases.join("|");
   useEffect(() => {
     setPhraseIdx(0);
-    setCharCount(0);
+    setCharCount((phrases[0] ?? "").length);
     setDeleting(false);
   }, [keySig]);
 
@@ -607,7 +607,7 @@ export function RemotionHeroBackdrop() {
 
       <svg
         viewBox="0 0 360 180"
-        className="absolute inset-0 h-full w-full opacity-55"
+        className="hero-orbit-svg absolute inset-0 h-full w-full"
         fill="none"
         preserveAspectRatio="none"
       >
@@ -617,14 +617,14 @@ export function RemotionHeroBackdrop() {
           strokeWidth="1.25"
           strokeDasharray="4 4"
           initial={{ pathLength: 0, opacity: 0 }}
-          animate={{ pathLength: 1, opacity: 0.7 }}
+          animate={{ pathLength: 1, opacity: 0.75 }}
           transition={{ duration: 1.15, ease: REMOTION_EASE }}
         />
         <defs>
           <linearGradient id="heroOrbitGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#8fa2d6" stopOpacity="0.1" />
-            <stop offset="55%" stopColor="#dff0c8" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#b4cbff" stopOpacity="0.2" />
+            <stop offset="0%" stopColor="#8fa2d6" stopOpacity="0.14" />
+            <stop offset="55%" stopColor="#55669c" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#b5d38f" stopOpacity="0.65" />
           </linearGradient>
         </defs>
       </svg>
@@ -633,13 +633,13 @@ export function RemotionHeroBackdrop() {
 }
 
 export function KineticBrandLogo({
-  label = "store",
+  label = "Store",
   onClick,
 }: {
   label?: string;
   onClick: () => void;
 }) {
-  const brandChars = ["P", "E", "V", "I", "T", "A"];
+  const brandChars = ["P", "e", "v", "i", "t", "a"];
 
   return (
     <motion.button
@@ -691,42 +691,46 @@ export function KineticBrandLogo({
       </motion.span>
 
       <span className="flex min-w-0 flex-col justify-center leading-none">
-        <span className="display-font inline-flex text-[13.5px] font-black tracking-[0.04em] text-[var(--ink)]">
-          {brandChars.map((ch, idx) => (
-            <motion.span
-              key={`${ch}-${idx}`}
-              initial={{ y: 7, opacity: 0, scale: 0.9 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: 260,
-                damping: 20,
-                delay: idx * 0.028,
-              }}
-              className="inline-block"
-            >
-              {ch}
-            </motion.span>
-          ))}
-        </span>
+        <span className="display-font inline-flex items-baseline gap-1 text-[14.5px] font-extrabold tracking-[-0.015em] text-[var(--ink)]">
+          <span>
+            {brandChars.map((ch, idx) => (
+              <motion.span
+                key={`${ch}-${idx}`}
+                initial={{ y: 7, opacity: 0, scale: 0.9 }}
+                animate={{ y: 0, opacity: 1, scale: 1 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 260,
+                  damping: 20,
+                  delay: idx * 0.028,
+                }}
+                className="inline-block"
+              >
+                {ch}
+              </motion.span>
+            ))}
+          </span>
 
-        <motion.span
-          initial={{ scale: 0.86, opacity: 0, y: 2 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          transition={{
-            type: "spring",
-            stiffness: 240,
-            damping: 19,
-            delay: 0.16,
-          }}
-          className="mt-[2.5px] inline-flex items-center gap-1 self-start"
-        >
-          <span className="brand-pill-tag mono-font inline-flex items-center gap-1 rounded-md bg-[var(--lime)] px-1.5 py-[1px] text-[8.5px] font-bold uppercase tracking-[0.14em] text-[var(--lime-ink)]">
+          <motion.span
+            initial={{ scale: 0.86, opacity: 0, y: 2 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            transition={{
+              type: "spring",
+              stiffness: 240,
+              damping: 19,
+              delay: 0.16,
+            }}
+            className="brand-pill-tag inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-1.5 py-[1.5px] text-[10px] font-bold tracking-normal text-[var(--lime-ink)]"
+          >
             <span className="brand-sheen-layer" />
             <span className="brand-live-dot shrink-0" aria-hidden="true" />
             <span className="relative z-10">{label}</span>
-          </span>
-        </motion.span>
+          </motion.span>
+        </span>
+
+        <span className="mono-font mt-[2px] truncate text-[9px] font-medium tracking-tight text-[var(--ink-muted)]">
+          store.pevita
+        </span>
       </span>
     </motion.button>
   );
