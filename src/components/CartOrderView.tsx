@@ -424,6 +424,10 @@ export function CartOrderView({
   >(null);
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
+  const onUpdateOrderRef = useRef(onUpdateOrder);
+  onUpdateOrderRef.current = onUpdateOrder;
+  const inFlightSyncRef = useRef<Set<string>>(new Set());
+  const lastPollAtRef = useRef(0);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -433,6 +437,8 @@ export function CartOrderView({
 
   const syncOrderStatus = useCallback(
     async (orderId: string, silent = false) => {
+      if (silent && inFlightSyncRef.current.has(orderId)) return;
+      inFlightSyncRef.current.add(orderId);
       if (!silent) {
         setCheckingOrderId(orderId);
         setManualFeedback((prev) => {
@@ -469,7 +475,7 @@ export function CartOrderView({
           existing.paidAt !== (data.order.paidAt ?? null) ||
           existing.payerSender !== (data.order.payerSender ?? null)
         ) {
-          onUpdateOrder({
+          onUpdateOrderRef.current({
             ...existing,
             status: data.order.status,
             baseAmount: data.order.baseAmount ?? existing.baseAmount,
@@ -490,12 +496,13 @@ export function CartOrderView({
       } catch {
         // ignore transient polling error
       } finally {
+        inFlightSyncRef.current.delete(orderId);
         if (!silent) {
           setCheckingOrderId((curr) => (curr === orderId ? null : curr));
         }
       }
     },
-    [onUpdateOrder, t.checkPendingFeedback],
+    [t.checkPendingFeedback],
   );
 
   const hasPendingOrders = useMemo(
@@ -505,7 +512,12 @@ export function CartOrderView({
 
   useEffect(() => {
     if (mode !== "orders" || !hasPendingOrders) return;
-    const pollPending = () => {
+
+    const pollPending = (force = false) => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (!force && now - lastPollAtRef.current < 2500) return;
+      lastPollAtRef.current = now;
       const pendingList = ordersRef.current.filter(
         (o) => o.status === "PENDING" && Boolean(o.qrisPayload),
       );
@@ -513,9 +525,22 @@ export function CartOrderView({
         void syncOrderStatus(o.orderId, true);
       });
     };
-    pollPending();
-    const timer = window.setInterval(pollPending, 5000);
-    return () => window.clearInterval(timer);
+
+    const handleResume = () => {
+      if (document.visibilityState === "visible") {
+        pollPending(false);
+      }
+    };
+
+    pollPending(true);
+    const timer = window.setInterval(() => pollPending(false), 10000);
+    document.addEventListener("visibilitychange", handleResume);
+    window.addEventListener("focus", handleResume);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleResume);
+      window.removeEventListener("focus", handleResume);
+    };
   }, [mode, hasPendingOrders, syncOrderStatus]);
 
   const totalLineCount = draftItems.length + selectedAssets.length;
