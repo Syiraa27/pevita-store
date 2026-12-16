@@ -219,6 +219,11 @@ function parseDanaNotificationAmount(text: string): number | null {
     return null;
   }
 
+  // Strict merchant whitelist matching Ernot Store DANA QRIS notifications
+  if (!lower.includes("pembayaran masuk") || !lower.includes("ernot store")) {
+    return null;
+  }
+
   // Match Rp50.142, Rp 50.142, IDR 50,142, Rp50.142,00, etc.
   const regex = /(?:rp\.?\s*|idr\s*)([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]+)(?:[.,]([0-9]{2}))?(?![0-9])/gi;
   const matches = Array.from(text.matchAll(regex));
