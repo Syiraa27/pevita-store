@@ -427,14 +427,19 @@ async function allocateUniquePayAmount(
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const buf = new Uint16Array(1);
     crypto.getRandomValues(buf);
-    const uniqueCode = 101 + (buf[0] % 799); // 101..899
+    const uniqueCode = 100 + (buf[0] % 101); // 100..200
     const payAmount = baseAmount + uniqueCode;
     if (!activeAmounts.has(payAmount)) {
       return { uniqueCode, payAmount };
     }
   }
 
-  for (let code = 101; code <= 999; code += 1) {
+  for (let code = 100; code <= 200; code += 1) {
+    if (!activeAmounts.has(baseAmount + code)) {
+      return { uniqueCode: code, payAmount: baseAmount + code };
+    }
+  }
+  for (let code = 201; code <= 999; code += 1) {
     if (!activeAmounts.has(baseAmount + code)) {
       return { uniqueCode: code, payAmount: baseAmount + code };
     }

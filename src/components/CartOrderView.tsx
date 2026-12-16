@@ -385,6 +385,9 @@ export function CartOrderView({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingOrderId, setCheckingOrderId] = useState<string | null>(null);
   const [manualFeedback, setManualFeedback] = useState<Record<string, string>>({});
+  const [confirmDelete, setConfirmDelete] = useState<
+    { type: "single"; orderId: string } | { type: "all" } | null
+  >(null);
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
 
@@ -1162,7 +1165,7 @@ export function CartOrderView({
                   </p>
                   <button
                     type="button"
-                    onClick={onClearOrders}
+                    onClick={() => setConfirmDelete({ type: "all" })}
                     className="shrink-0 text-[11px] font-bold text-red-500 underline underline-offset-2"
                   >
                     {t.clearOrdersBtn}
@@ -1309,7 +1312,12 @@ export function CartOrderView({
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => onDeleteOrder(order.orderId)}
+                            onClick={() =>
+                              setConfirmDelete({
+                                type: "single",
+                                orderId: order.orderId,
+                              })
+                            }
                             aria-label={`${t.deleteInvoiceLabel} ${order.orderId}`}
                             title={t.deleteInvoiceLabel}
                             className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 active:scale-95"
@@ -1400,6 +1408,59 @@ export function CartOrderView({
               </span>
             </button>
           )}
+        </div>
+      )}
+      {confirmDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setConfirmDelete(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-5 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="ed-card w-full max-w-xs space-y-4 rounded-3xl p-5 shadow-2xl"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 border border-red-200">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="display-font text-sm font-extrabold text-[var(--ink)]">
+                  {confirmDelete.type === "all"
+                    ? t.confirmDeleteAllTitle
+                    : t.confirmDeleteSingleTitle(confirmDelete.orderId)}
+                </h3>
+                <p className="mt-1 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+                  {t.confirmDeleteDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(null)}
+                className="h-10 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] text-xs font-bold text-[var(--ink)] active:scale-95"
+              >
+                {t.cancelDeleteBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmDelete.type === "all") {
+                    onClearOrders();
+                  } else {
+                    onDeleteOrder(confirmDelete.orderId);
+                  }
+                  setConfirmDelete(null);
+                }}
+                className="h-10 rounded-full bg-red-600 text-xs font-bold text-white shadow-sm active:scale-95"
+              >
+                {t.confirmDeleteBtn}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </motion.div>
