@@ -106,7 +106,8 @@ function resolveAssetLinePricing(entry: SelectedAssetEntry): {
   subtotal: number;
 } {
   if (entry.packId) {
-    const packPrice = getGalleryPackAllPrice(entry.group);
+    const sub = entry.packId.split(":")[2] ?? entry.item.s;
+    const packPrice = getGalleryPackAllPrice(entry.group, sub);
     return { mode: packPrice > 0 ? "unit" : "quote", subtotal: packPrice };
   }
   const spec = getAssetPricing(entry.group, entry.item);

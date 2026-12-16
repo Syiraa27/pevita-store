@@ -159,7 +159,7 @@ export function DigitalProductView({
               className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
             />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span
               className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                 product.category === "workspace"
@@ -172,6 +172,19 @@ export function DigitalProductView({
             <h1 className="display-font mt-1 text-xl font-extrabold leading-tight text-[var(--ink)]">
               {localized.name}
             </h1>
+            <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
+              <span className="display-font text-base font-extrabold text-[var(--ink)]">
+                {formatRupiah(variant?.price ?? localized.price, lang)}
+              </span>
+              {(variant?.originalPrice ?? localized.originalPrice) && (
+                <span className="text-xs font-medium text-[var(--ink-muted)] line-through">
+                  {formatRupiah(
+                    (variant?.originalPrice ?? localized.originalPrice)!,
+                    lang,
+                  )}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[var(--ink-body)]">
@@ -295,8 +308,15 @@ export function DigitalProductView({
                   <span className="text-xs font-bold text-[var(--ink)]">
                     {v.label}
                   </span>
-                  <span className="tabular-nums text-xs font-extrabold text-[var(--ink)]">
-                    {formatRupiah(v.price, lang)}
+                  <span className="flex items-baseline gap-1.5 tabular-nums">
+                    {v.originalPrice && (
+                      <span className="text-[11px] font-medium text-[var(--ink-muted)] line-through">
+                        {formatRupiah(v.originalPrice, lang)}
+                      </span>
+                    )}
+                    <span className="text-xs font-extrabold text-[var(--ink)]">
+                      {formatRupiah(v.price, lang)}
+                    </span>
                   </span>
                 </button>
               );

@@ -11,9 +11,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   formatShortRate,
   getAssetPricing,
+  getGalleryPackAllPrice,
   getServiceOptionPricing,
 } from "../data/pricing";
 import { getServiceOptionThumb } from "../data/townshipServices";
+import { formatRupiah } from "../utils/format";
 import {
   UI_COPY,
   getAssetName,
@@ -425,13 +427,24 @@ export function CategoryDetailView({
           </div>
         )}
 
-        {viewMode === "gallery" && !loadingAssets && filteredItems.length > 0 && (
+        {viewMode === "gallery" && !loadingAssets && filteredItems.length > 0 && (() => {
+          const packAllPrice = getGalleryPackAllPrice(activeGroup, activeSub);
+          return (
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
-            <span className="tabular-nums text-[11.5px] font-semibold text-[var(--ink-muted)]">
-              {isAllGallerySelected
-                ? t.allMarkedGallery(filteredItems.length.toLocaleString("id-ID"))
-                : t.availableGallery(filteredItems.length.toLocaleString("id-ID"))}
-            </span>
+            <div className="min-w-0">
+              <span className="tabular-nums block text-[11.5px] font-semibold text-[var(--ink-muted)]">
+                {isAllGallerySelected
+                  ? t.allMarkedGallery(filteredItems.length.toLocaleString("id-ID"))
+                  : t.availableGallery(filteredItems.length.toLocaleString("id-ID"))}
+              </span>
+              {packAllPrice > 0 && (
+                <span className="tabular-nums mt-0.5 block text-[11px] font-extrabold text-[var(--ink)]">
+                  {activeSub !== "Semua"
+                    ? `${lang === "en" ? "Category Pack" : "Paket Kategori"}: ${formatRupiah(packAllPrice, lang)}`
+                    : `${lang === "en" ? "All Pack" : "Paket All"}: ${formatRupiah(packAllPrice, lang)}`}
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -444,7 +457,7 @@ export function CategoryDetailView({
                   filteredItems.length,
                 )
               }
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-bold transition-transform active:scale-95 ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-bold transition-transform active:scale-95 ${
                 isAllGallerySelected
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "bg-[var(--lime)] text-[var(--lime-ink)]"
@@ -458,7 +471,8 @@ export function CategoryDetailView({
               </span>
             </button>
           </div>
-        )}
+          );
+        })()}
 
         {viewMode === "options" && service && filteredServiceItems.length > 0 && (
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
@@ -587,7 +601,7 @@ export function CategoryDetailView({
                           <span className="mt-1.5 line-clamp-2 min-h-[26px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
                             {displayName}
                           </span>
-                          <span className="mono-font mt-0.5 truncate px-0.5 text-[9.5px] font-bold text-[var(--ink-muted)]">
+                          <span className="display-font tabular-nums mt-0.5 truncate px-0.5 text-[10.5px] font-bold text-[var(--cobalt)]">
                             {shortRate}
                           </span>
                         </button>
@@ -697,7 +711,7 @@ export function CategoryDetailView({
                     <span className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--ink)]">
                       {displayLabel}
                     </span>
-                    <span className="mono-font mt-1 block text-[10.5px] font-bold text-[var(--ink)]">
+                    <span className="display-font tabular-nums mt-1 block text-[11.5px] font-bold text-[var(--ink)]">
                       {rateLabel}
                     </span>
                     <span
