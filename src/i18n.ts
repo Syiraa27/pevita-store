@@ -367,9 +367,9 @@ const PRODUCT_EN: Record<
 > = {
   "workspace-pro": {
     name: "Pevita Workspace Pro Rental",
-    badge: "Popular",
+    badge: "Christmas & New Year Promo",
     shortDesc:
-      "All-in-one Android app (Explicator Hub by Pevita) to manage Township save data, unlock 994+ decors, 309 skins, 475 profile items & 58+ tools.",
+      "Welcoming Christmas & New Year Promo (Credits: EX-TEAM). All-in-one Android app (Explicator Hub) for Township save data, 994+ decors, 309 skins, 475 profile items & 58+ tools.",
     highlights: [
       "58+ Feature Catalog (XP Train/Plane, Coins, Barn, Balloon)",
       "309 Skins (13 Categories) & 475 Profile Customizations",
@@ -400,11 +400,14 @@ const PRODUCT_EN: Record<
     targetPlaceholder: "Example: user@pevitaworkspace.my.id",
     secondaryLabel: "Device / OS (Optional)",
     secondaryPlaceholder: "Example: Android 14",
-    deliveryType: "5-15 Min Account Activation",
+    deliveryType: "EX-TEAM Promo · 5-15 Min Activation",
     variants: {
-      "7d": "7-Day Rental",
-      "30d": "30-Day Rental",
-      "90d": "90-Day Rental",
+      "7d": "7 + 5 Days ($10 USD)",
+      "15d": "15 + 10 Days ($15 USD)",
+      "30d": "30 + 15 Days ($25 USD)",
+      "90d": "90 + 20 Days ($55 USD)",
+      "180d": "180 + 25 Days ($90 USD)",
+      "365d": "365 + 30 Days ($145 USD)",
     },
   },
   "script-gg-vip": {

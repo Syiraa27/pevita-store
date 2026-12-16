@@ -18,10 +18,13 @@ PETUNJUK PENGISIAN HARGA:
 ========================================================================
 BAGIAN A : SEWA APLIKASI & SCRIPT GG (HARGA PAKET TETAP)
 ========================================================================
-[1] Sewa Pevita Workspace Pro
-    - Sewa 7 Hari                 | Harga = Rp 15.000
-    - Sewa 30 Hari                | Harga = Rp 35.000 (Coret: Rp 45.000)
-    - Sewa 90 Hari                | Harga = Rp 90.000 (Coret: Rp 120.000)
+[1] Sewa Pevita Workspace Pro (Welcoming Christmas & New Year Promo · EX-TEAM)
+    - 7 + 5 Hari   | Harga = Rp 159.000 ($10 USD)
+    - 15 + 10 Hari | Harga = Rp 249.000 ($15 USD)
+    - 30 + 15 Hari | Harga = Rp 399.000 ($25 USD)
+    - 90 + 20 Hari | Harga = Rp 899.000 ($55 USD)
+    - 180 + 25 Hari| Harga = Rp 1.499.000 ($90 USD)
+    - 365 + 30 Hari| Harga = Rp 2.499.000 ($145 USD)
 
 [2] Script GG All-in-One VIP
     - Lisensi 2 minggu            | Harga = Rp 90.000 (Coret: Rp 65.000)
