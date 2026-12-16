@@ -136,8 +136,8 @@ export function DigitalProductView({
     >
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
         <span className="mono-font text-[11px] font-medium text-[var(--ink-muted)]">
-          ( {product.category === "workspace" ? t.badgeSewaApp : t.badgeScriptGg}{" "}
-          · {localized.deliveryType} )
+          {product.category === "workspace" ? t.badgeSewaApp : t.badgeScriptGg}{" "}
+          · {localized.deliveryType}
         </span>
         <button
           type="button"
@@ -248,11 +248,13 @@ export function DigitalProductView({
                 onClick={() => openLightbox(idx)}
                 className="group relative w-[114px] shrink-0 snap-start rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1.5 text-left transition-transform active:scale-95"
               >
-                <div className="relative aspect-[9/17] w-full overflow-hidden rounded-xl bg-[#101420]">
+                <div className="relative aspect-[9/17] w-full overflow-hidden rounded-xl bg-[#101420]" data-protect-media="true">
                   <img
                     src={shot.src}
                     alt={shot.label}
                     loading="lazy"
+                    decoding="async"
+                    draggable={false}
                     className="h-full w-full object-cover object-top"
                   />
                   <span className="mono-font absolute left-1.5 top-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
@@ -428,6 +430,8 @@ export function DigitalProductView({
             <div
               ref={lightboxTrackRef}
               onClick={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+              data-protect-media="true"
               onScroll={(e) => {
                 const el = e.currentTarget;
                 if (!el.clientWidth) return;
@@ -445,13 +449,19 @@ export function DigitalProductView({
               {localized.gallery.map((shot) => (
                 <div
                   key={shot.src}
-                  className="flex h-full w-full shrink-0 snap-center snap-always items-center justify-center px-3"
+                  className="relative flex h-full w-full shrink-0 snap-center snap-always items-center justify-center px-3"
                 >
                   <img
                     src={shot.src}
                     alt={shot.label}
+                    decoding="async"
                     draggable={false}
                     className="max-h-[65vh] w-auto select-none rounded-2xl border border-white/15 bg-[#0f1320] object-contain shadow-2xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="absolute inset-0 z-10"
                   />
                 </div>
               ))}

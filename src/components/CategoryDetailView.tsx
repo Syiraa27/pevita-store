@@ -514,6 +514,7 @@ export function CategoryDetailView({
                       index={idx % 6}
                       immediate={idx < 9}
                       triggerKey={`gal-${item.p}`}
+                      className="cv-grid-item"
                     >
                       <div
                         className={`ed-card relative flex h-full flex-col rounded-2xl p-1.5 transition-transform active:scale-[0.97] ${
@@ -557,11 +558,12 @@ export function CategoryDetailView({
                           }
                           className="flex flex-1 flex-col text-left"
                         >
-                          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]">
+                          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[var(--bg-muted)]" data-protect-media="true">
                             <img
                               src={item.p}
                               alt={displayName}
                               loading="lazy"
+                              decoding="async"
                               className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain"
                             />
                           </div>

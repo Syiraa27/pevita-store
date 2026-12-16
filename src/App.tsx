@@ -16,13 +16,31 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { CartOrderView } from "./components/CartOrderView";
-import { CategoryDetailView } from "./components/CategoryDetailView";
-import { DigitalProductView } from "./components/DigitalProductView";
-import { ItemDetailView, type ItemDetailTarget } from "./components/ItemDetailView";
+import type { ItemDetailTarget } from "./components/ItemDetailView";
 import { PullToRefreshScroll } from "./components/PullToRefresh";
+
+const CartOrderView = lazy(() =>
+  import("./components/CartOrderView").then((m) => ({
+    default: m.CartOrderView,
+  })),
+);
+const CategoryDetailView = lazy(() =>
+  import("./components/CategoryDetailView").then((m) => ({
+    default: m.CategoryDetailView,
+  })),
+);
+const DigitalProductView = lazy(() =>
+  import("./components/DigitalProductView").then((m) => ({
+    default: m.DigitalProductView,
+  })),
+);
+const ItemDetailView = lazy(() =>
+  import("./components/ItemDetailView").then((m) => ({
+    default: m.ItemDetailView,
+  })),
+);
 import {
   BlueprintBackdrop,
   KineticBrandLogo,
@@ -748,9 +766,40 @@ export function App() {
     }
   }
 
+  useEffect(() => {
+    const prefetchChunks = () => {
+      void import("./components/CategoryDetailView");
+      void import("./components/DigitalProductView");
+      void import("./components/ItemDetailView");
+      void import("./components/CartOrderView");
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const id = w.requestIdleCallback(prefetchChunks, { timeout: 1800 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(prefetchChunks, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="fixed inset-0 flex justify-center overflow-hidden bg-[var(--bg)] text-[var(--ink-body)]">
+      <div
+        onContextMenu={(e) => {
+          const el = e.target as HTMLElement | null;
+          if (el && (el.tagName === "IMG" || el.closest("[data-protect-media='true']"))) {
+            e.preventDefault();
+          }
+        }}
+        onDragStart={(e) => {
+          const el = e.target as HTMLElement | null;
+          if (el?.tagName === "IMG") e.preventDefault();
+        }}
+        className="fixed inset-0 flex justify-center overflow-hidden bg-[var(--bg)] text-[var(--ink-body)]"
+      >
         <div className="relative flex h-full w-full max-w-[460px] flex-col overflow-hidden">
           <RemotionScrollBar containerRef={scrollContainerRef} />
 
@@ -842,7 +891,8 @@ export function App() {
 
           {/* Hash-Routed Pages */}
           {activeView?.type === "item" && resolvedItemTarget ? (
-            <ItemDetailView
+            <Suspense fallback={null}>
+              <ItemDetailView
               target={resolvedItemTarget}
               lang={lang}
               initialQuantity={resolvedInitialQty}
@@ -920,7 +970,8 @@ export function App() {
                   type: "cart",
                 })
               }
-            />
+              />
+            </Suspense>
           ) : activeView?.type === "item" && !resolvedItemTarget ? (
             <div className="px-4 py-12 text-center">
               <div className="ed-card rounded-3xl p-8">
@@ -939,7 +990,8 @@ export function App() {
               </div>
             </div>
           ) : activeView?.type === "category" && activeCategoryService ? (
-            <CategoryDetailView
+            <Suspense fallback={null}>
+              <CategoryDetailView
               service={activeCategoryService}
               lang={lang}
               assets={assets}
@@ -980,9 +1032,11 @@ export function App() {
                   },
                 )
               }
-            />
+              />
+            </Suspense>
           ) : activeView?.type === "gallery" ? (
-            <CategoryDetailView
+            <Suspense fallback={null}>
+              <CategoryDetailView
               service={null}
               lang={lang}
               directGalleryGroup={activeView.group}
@@ -1026,9 +1080,11 @@ export function App() {
                   },
                 )
               }
-            />
+              />
+            </Suspense>
           ) : activeView?.type === "digital" && activeDigitalProduct ? (
-            <DigitalProductView
+            <Suspense fallback={null}>
+              <DigitalProductView
               product={activeDigitalProduct}
               lang={lang}
               onBack={() => backToHome("sewa")}
@@ -1038,9 +1094,11 @@ export function App() {
                   type: "cart",
                 });
               }}
-            />
+              />
+            </Suspense>
           ) : activeView?.type === "cart" || activeView?.type === "orders" ? (
-            <CartOrderView
+            <Suspense fallback={null}>
+              <CartOrderView
               mode={activeView.type}
               lang={lang}
               draftItems={draftItems}
@@ -1075,7 +1133,8 @@ export function App() {
                   { type: nextMode },
                 )
               }
-            />
+              />
+            </Suspense>
           ) : (
             <>
               <main className="px-4 pb-8 pt-2.5">
@@ -1222,15 +1281,17 @@ export function App() {
                   >
                     {(
                       [
-                        { id: "all", label: t.modeAll, icon: null },
+                        { id: "all", label: t.modeAll, count: null, icon: null },
                         {
                           id: "township",
-                          label: `${t.modeTownship} (${TOWNSHIP_SERVICES.length})`,
+                          label: t.modeTownship,
+                          count: TOWNSHIP_SERVICES.length,
                           icon: LayoutGrid,
                         },
                         {
                           id: "sewa",
-                          label: `${t.modeSewa} (${WORKSPACE_AND_SCRIPT_PRODUCTS.length})`,
+                          label: t.modeSewa,
+                          count: WORKSPACE_AND_SCRIPT_PRODUCTS.length,
                           icon: Layers,
                         },
                       ] as const
@@ -1270,8 +1331,19 @@ export function App() {
                               }`}
                             />
                           )}
-                          <span className="relative z-10 truncate">
-                            {tab.label}
+                          <span className="relative z-10 inline-flex items-center gap-1 truncate">
+                            <span>{tab.label}</span>
+                            {tab.count !== null && (
+                              <span
+                                className={`tabular-nums rounded-full px-1.5 py-0.5 text-[9.5px] font-bold leading-none ${
+                                  active
+                                    ? "bg-white/15 text-[var(--lime)]"
+                                    : "bg-[var(--bg-muted)] text-[var(--ink-muted)]"
+                                }`}
+                              >
+                                {tab.count}
+                              </span>
+                            )}
                           </span>
                         </button>
                       );
@@ -1610,6 +1682,7 @@ export function App() {
                               key={service.id}
                               index={idx % 6}
                               triggerKey={`svc-${service.id}`}
+                              className="cv-grid-item"
                             >
                               <TiltCard>
                                 <button
@@ -1617,11 +1690,12 @@ export function App() {
                                   onClick={openCategoryPage}
                                   className="ed-card flex h-full w-full min-w-0 flex-col rounded-3xl p-2.5 text-left active:scale-[0.98] transition-transform"
                                 >
-                                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[var(--bg-muted)]">
+                                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[var(--bg-muted)]" data-protect-media="true">
                                     <img
                                       src={service.thumb}
                                       alt={displayTitle}
                                       loading="lazy"
+                                      decoding="async"
                                       className="absolute inset-0 m-auto max-h-[80%] max-w-[80%] object-contain"
                                     />
 
