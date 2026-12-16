@@ -79,15 +79,15 @@ export function getServiceOptionPricing(
       const isCash = optionLabel.toLowerCase().includes("cash") || optionLabel.toLowerCase().includes("dollar");
       return {
         mode: "qty",
-        basePrice: isCash ? 25000 : 15000,
+        basePrice: isCash ? 25000 : 1000,
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
           ? "Rp 25.000 per 5 Juta TCash (bisa pilih mulai 1 Jt / custom)"
-          : "Rp 15.000 per 5 Juta Coin (bisa pilih mulai 1 Jt / custom)",
+          : "Mode Tes: Rp 200 per 1 Juta Coin (Rp 1.000 / 5 Jt)",
         bonusNoteEn: isCash
           ? "Rp 25,000 per 5M TCash (customizable from 1M+)"
-          : "Rp 15,000 per 5M Coins (customizable from 1M+)",
+          : "Test Mode: Rp 200 per 1M Coins (Rp 1,000 / 5M)",
       };
     }
 
@@ -314,15 +314,15 @@ export function getAssetPricing(
       const isCash = (item?.c ?? "").toLowerCase().includes("cash") || (item?.n ?? "").toLowerCase().includes("cash");
       return {
         mode: "qty",
-        basePrice: isCash ? 25000 : 15000,
+        basePrice: isCash ? 25000 : 1000,
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
           ? "Rp 25.000 per 5 Juta TCash (bisa pilih mulai 1 Jt / custom)"
-          : "Rp 15.000 per 5 Juta Coin (bisa pilih mulai 1 Jt / custom)",
+          : "Mode Tes: Rp 200 per 1 Juta Coin (Rp 1.000 / 5 Jt)",
         bonusNoteEn: isCash
           ? "Rp 25,000 per 5M TCash (customizable from 1M+)"
-          : "Rp 15,000 per 5M Coins (customizable from 1M+)",
+          : "Test Mode: Rp 200 per 1M Coins (Rp 1,000 / 5M)",
       };
     }
 
