@@ -118,8 +118,7 @@ export const WORKSPACE_AND_SCRIPT_PRODUCTS: DigitalProduct[] = [
     category: "script",
     badge: "Lengkap",
     image: "/images/scripts/script-vip.svg",
-    price: 50000,
-    originalPrice: 65000,
+    price: 90000,
     shortDesc:
       "Script GameGuardian VIP Explicator Team untuk Township: 16 menu aset lengkap, Advance Gameplay Mods, Duplikat Kartu & dukungan Regatta.",
     highlights: [
@@ -208,8 +207,9 @@ export const WORKSPACE_AND_SCRIPT_PRODUCTS: DigitalProduct[] = [
     secondaryPlaceholder: "Contoh: ARM64 / GG v101.1",
     deliveryType: "Kirim File Script + Panduan",
     variants: [
-      { id: "single", label: "Lisensi 1 Device", price: 50000, originalPrice: 65000 },
-      { id: "multi", label: "Lisensi 2 Device + Update", price: 85000, originalPrice: 110000 },
+      { id: "2w", label: "Lisensi 2 Minggu", price: 90000 },
+      { id: "1m", label: "Lisensi 1 Bulan", price: 150000 },
+      { id: "3m", label: "Lisensi 3 Bulan", price: 350000 },
     ],
   },
 ];

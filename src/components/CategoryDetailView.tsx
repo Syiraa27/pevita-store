@@ -8,6 +8,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import {
+  formatShortRate,
+  getAssetPricing,
+  getServiceOptionPricing,
+} from "../data/pricing";
 import { getServiceOptionThumb } from "../data/townshipServices";
 import {
   UI_COPY,
@@ -508,6 +513,13 @@ export function CategoryDetailView({
                   const selected = selectedMap.get(item.p);
                   const marked = Boolean(selected) || isAllGallerySelected;
                   const displayName = getAssetName(item, lang);
+                  const assetSpec = getAssetPricing(activeGroup, item);
+                  const isUnitItem = assetSpec.mode === "unit";
+                  const quickQty =
+                    assetSpec.mode === "qty" || assetSpec.mode === "tiered"
+                      ? assetSpec.baseQty
+                      : 1;
+                  const shortRate = formatShortRate(assetSpec, lang);
                   return (
                     <KineticSequenceItem
                       key={item.p}
@@ -528,7 +540,7 @@ export function CategoryDetailView({
                             if (selected) {
                               onRemoveAsset(item.p);
                             } else {
-                              onSaveAssetQty(activeGroup, item, 1);
+                              onSaveAssetQty(activeGroup, item, quickQty);
                             }
                           }}
                           aria-label={
@@ -543,7 +555,11 @@ export function CategoryDetailView({
                           }`}
                         >
                           {selected ? (
-                            `×${selected.quantity.toLocaleString("id-ID")}`
+                            isUnitItem ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              `×${selected.quantity.toLocaleString("id-ID")}`
+                            )
                           ) : isAllGallerySelected ? (
                             <Check className="h-3 w-3" />
                           ) : (
@@ -568,8 +584,11 @@ export function CategoryDetailView({
                             />
                           </div>
 
-                          <span className="mt-1.5 line-clamp-2 min-h-[28px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
+                          <span className="mt-1.5 line-clamp-2 min-h-[26px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
                             {displayName}
+                          </span>
+                          <span className="mono-font mt-0.5 truncate px-0.5 text-[9.5px] font-bold text-[var(--ink-muted)]">
+                            {shortRate}
                           </span>
                         </button>
                       </div>
@@ -603,6 +622,15 @@ export function CategoryDetailView({
               ? draftQtyById.get(`ts-${service.id}-${label}`)
               : undefined;
             const displayLabel = getServiceOptionLabel(label, lang);
+            const optSpec = service
+              ? getServiceOptionPricing(service.id, label)
+              : { mode: "quote" as const, basePrice: 0, baseQty: 1 };
+            const isUnitOpt = optSpec.mode === "unit";
+            const quickQty =
+              optSpec.mode === "qty" || optSpec.mode === "tiered"
+                ? optSpec.baseQty
+                : 1;
+            const rateLabel = formatShortRate(optSpec, lang);
             return (
               <KineticSequenceItem
                 key={label}
@@ -628,6 +656,7 @@ export function CategoryDetailView({
                         <img
                           src={getServiceOptionThumb(service, label)}
                           alt={label}
+                          decoding="async"
                           className="absolute inset-0 m-auto max-h-[78%] max-w-[78%] object-contain"
                         />
                       )}
@@ -640,7 +669,7 @@ export function CategoryDetailView({
                         if (saved) {
                           onRemoveDraftById(saved.id);
                         } else {
-                          onSaveServiceItemQty(service, label, 1);
+                          onSaveServiceItemQty(service, label, quickQty);
                         }
                       }}
                       aria-label={saved ? `Hapus ${label}` : `Tandai ${label}`}
@@ -668,14 +697,21 @@ export function CategoryDetailView({
                     <span className="line-clamp-2 text-[13px] font-bold leading-snug text-[var(--ink)]">
                       {displayLabel}
                     </span>
+                    <span className="mono-font mt-1 block text-[10.5px] font-bold text-[var(--ink)]">
+                      {rateLabel}
+                    </span>
                     <span
-                      className={`mt-1 inline-block text-[11px] font-semibold ${
-                        saved ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"
+                      className={`mt-0.5 inline-block text-[10.5px] font-semibold ${
+                        saved ? "text-[var(--cobalt)]" : "text-[var(--ink-muted)]"
                       }`}
                     >
                       {saved
-                        ? t.qtySavedDetail(saved.quantity.toLocaleString("id-ID"))
-                        : t.qtySetTap}
+                        ? isUnitOpt
+                          ? t.unitSavedDetail
+                          : t.qtySavedDetail(saved.quantity.toLocaleString("id-ID"))
+                        : isUnitOpt
+                          ? t.tapUnitLabel
+                          : t.qtySetTap}
                     </span>
                   </button>
                 </div>

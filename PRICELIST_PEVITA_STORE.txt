@@ -1,0 +1,179 @@
+========================================================================
+PRICELIST MASTER - PEVITA STORE (store.pevitaworkspace.my.id)
+Admin WA: 0859-5914-4553 | QRIS: Ernot Store (NMID ID1026520723424)
+========================================================================
+
+PETUNJUK PENGISIAN HARGA:
+1. Isi kolom 'Harga = Rp ...' sesuai harga yang kamu inginkan.
+2. BAGIAN B memakai BASIS SATUAN PER 1.000 QTY:
+   -> Sistem akan hitung otomatis proporsional.
+   -> Contoh: jika harga Kupon Muat Barang per 1.000 = Rp 10.000,
+      maka pembeli ambil 500 qty otomatis Rp 5.000 (setengahnya),
+      ambil 100 qty = Rp 1.000, ambil 1 qty = sesuai hitungan/min order.
+3. BAGIAN C TIDAK PAKAI QUANTITY (PAKET / UNLOCK SATUAN):
+   -> Item kosmetik & fitur unlock seperti Skin, Frame, Namestyle,
+      Badge, Avatar, Title, Unlock Gedung, Jasa Akun, & Event Misi
+      tidak memakai input qty 1-1.000, melainkan pilih item / paket satuan.
+
+========================================================================
+BAGIAN A : SEWA APLIKASI & SCRIPT GG (HARGA PAKET TETAP)
+========================================================================
+[1] Sewa Pevita Workspace Pro
+    - Sewa 7 Hari                 | Harga = Rp 15.000
+    - Sewa 30 Hari                | Harga = Rp 35.000 (Coret: Rp 45.000)
+    - Sewa 90 Hari                | Harga = Rp 90.000 (Coret: Rp 120.000)
+
+[2] Script GG All-in-One VIP
+    - Lisensi 2 minggu            | Harga = Rp 90.000 (Coret: Rp 65.000)
+    - Lisensi 1 bulan   | Harga = Rp 150.000 (Coret: Rp 110.000)
+    Lisensi 3 bulan = 350. 000
+
+========================================================================
+BAGIAN B : ITEM & LAYANAN QUANTITY (BASIS HARGA PER 1.000 QTY)
+(Catatan: jika berbeda harga per item tertentu, tulis di masing-masing baris)
+========================================================================
+
+--- 1. DOMPET (CURRENCY) ---
+  * Coin                                             | Harga per 1.000 / 1 Paket = Rp _________   [Catatan unit misal per 1M / 10M Coin: _________]
+  * Dollar (TCash)                                   | Harga per 1.000 TCash = Rp _________
+
+--- 2. KUPON (7 JENIS) ---
+  * Paket Default Semua Jenis Kupon (per 1.000 Qty)  | Harga per 500 Qty = Rp _________50k
+  *   - Kupon Muat Barang (Load Train & Airport)     | Harga per 1.000 Qty = Rp _________ 20k
+  *   - Kupon Sewa Pasar (Hire Dealer)               | Harga per 1.000 Qty = Rp _________ 20k
+  *   - Kupon Buka Lahan (Land Expansion)            | Harga per 1.000 Qty = Rp _________20k
+  *   - Kupon Upgrade Lumbung (Barn Upgrade)         | Harga per 1.000 Qty = Rp _________20k
+  *   - Kupon Upgrade Pabrik (Factory Upgrade)       | Harga per 1.000 Qty = Rp _________20k
+  *   - Kupon Upgrade Kereta (Train Upgrade)         | Harga per 1.000 Qty = Rp _________20k
+  *   - Kupon Upgrade Pulau (Island Upgrade)         | Harga per 1.000 Qty = Rp _________20k
+
+--- 3. LABORATORIUM (9 BOOSTER) ---
+  * All Kupon Laboratorium / Per Jenis Booster Lab   | Harga per 500 Qty = Rp _________ 50k
+  *   - 9 item: 2X Crops, Double Farm, Flashlight, 2X Heli, 2X Factories, 2X Market, 2X Smelter, Lucky Voyage, Coop Boost | Sama rata / beda? _________ per 500 lab 15k ya. 
+
+--- 4. LUMBUNG & BARANG (315 ISI LUMBUNG + PAKAN) ---
+  * Lumbung Permanen (Tambah Kapasitas)              | Harga per Kapasitas = kap 5k= 25k, kap 10k= 45k, kap 20k, 65k, kap 50k= 100k, kap 100k= 150k. 
+  * Lumbung Trial (Bonus Sementara)                  | Harga per presentase 100% Kapasitas / Paket = Rp _________15k
+  * Isi Lumbung (315 Produk, Buah, Tanaman, Makanan) | Harga per 500 Qty = Rp _________ 50k
+  * Pakan Ternak (Cow, Chicken, Sheep, Pig, Bee, Mushroom Feed) | Harga per 1.000 Qty = Rp _________ binus dari isi lumbung. 
+
+--- 5. KONSTRUKSI, BURSA ALAT, ALAT LAHAN & ALAT LUMBUNG (13 ITEM) ---
+  * Bahan Bangunan (Batu Bata, Kaca, Papan/Slab, Tanah Liat) | Harga per 1.000 Qty = Rp _________ 15k
+  * Bursa Alat (Bor Listrik, Jackhammer, Gergaji Mesin) | Harga per 1.000 Qty = Rp _________ 15k
+  * Alat Lahan (Kapak, Beliung Lahan, TNT Lahan)     | Harga per 1.000 Qty = Rp _________ 15k
+  * Alat Lumbung (Paku, Palu, Cat Merah)             | Harga per 1.000 Qty = Rp _________ 15k
+
+--- 6. PERTAMBANGAN (14 ITEM) ---
+  * Alat Tambang (Beliung, Dinamit, TNT Tambang)     | Harga per 1.000 Qty = Rp _________ 15k
+  * Biji Tambang (Perunggu, Perak, Emas, Platinum)   | Harga per 1.000 Qty = Rp _________ 15k
+  * Emas Batangan / Ingot (Perunggu, Perak, Emas, Platinum) | Harga per 1.000 Qty = Rp _________ 20k
+  * Permata Tambang (Topaz, Emerald, Ruby)           | Harga per 1.000 Qty = Rp _________ 15k
+
+--- 7. TOKEN EVENT & BERLIAN (13 JENIS) ---
+  * Paket Default Semua Token Event                  | Harga per 1.000 Qty = Rp _________
+  *   - Mekar Riuh / Buzz Bloom Token                | Harga per 5000 Qty = Rp _________ 15k
+  *   - Harta Beku / Frozen Fortune Token            | Harga per 5.000 Qty = Rp _________ 15k
+  *   - 4 Elemen (Dadu Token)                        | Harga per 5.000 Qty = Rp _________ 15k
+  *   - Event Flip / Flip The Tiles Token            | Harga per 1.000 Qty = Rp _________ 15k
+  *   - Token Kopi / Coffee Cup Token                | Harga per 5.000 Qty = Rp _________ 15k
+  *   - Token Color Match                            | Harga per 5.000 Qty = Rp _________ 15k
+  *   - Rumah Keberuntungan (Lucky Clover)           | Harga per 5.000 Qty = Rp _________"15k
+  *   - Regatta (Berlian Ungu)                       | Harga per 5.000 Qty = Rp _________ 15k
+  *   - Sunglass Token                               | Harga per 5.000 Qty = Rp _________ 15k
+  *   - Christmas Park Token                         | Harga per 50.000 Qty = Rp _________ 20k
+  *   - Energi Biru (Expedition Energy)              | Harga per 50.000 Qty = Rp _________ 20k
+  *   - Berlian (Gems)                               | Harga per 1.000 Qty = Rp _________15k
+  *   - Star Card Token (Bintang Kartu)              | Harga per 10.000 Qty = Rp _________15k
+
+--- 8. PUZZLE BOOSTERS (7 BOOSTER + BUFF PUZZLE) ---
+  * Booster Luar (Rainbow Ball, Rocket, Bomb, dsb.)  | Harga per 1.000 Qty = Rp _________
+  * Booster Dalam (Jackhammer, Drill, Fan, dsb.)     | Harga per 1.000 Qty = Rp _________15k
+  * Booster Luar dengan Waktu (Menit/Jam)            | Harga per 1.000 / Paket = Rp _________15k
+  * Unlimited Lives Day                              | Harga per Paket / Hari = Rp _________15k
+  * Move Puzzle (Extra Moves)                        | Harga per 1.000 / Paket = Rp _________15k
+  * X2 Kuning / X2 Ungu                              | Harga per Paket = Rp _________15k
+
+--- 9. DEKORASI (994 ITEM — JIKA BELI BANYAK/DUPLIKAT) ---
+  * Dekorasi Custom Qty (Jika butuh ratusan/ribuan pcs dekorasi sama) | Harga per 1.000 Qty = Rp _________  (Untuk satuan/unlock lihat Bagian C) per qty 1 dekor buka semua dekor =. 50k, 3 dekor 75k. 5 dekor: 100k, bonus custom quantity pagar, pohon atau dekor lainnya yang dipilih. 
+
+--- 10. EDIT STATISTIK PROFIL (9 FIELD NILAI CUSTOM) ---
+  * Help Given / Lives Sent / Likes Received         | Harga per 1.000 Angka = Rp _________ 20k
+  * Collection Completed / First Try Win / Regatta Task | Harga per 1.000 Angka = Rp _________20k
+  * Match Level / Kedalaman Tambang / Tanggal Akun   | Harga per 1.000 / Paket Flat = Rp _________20k
+
+========================================================================
+BAGIAN C : ITEM & PAKET SATUAN (TANPA QUANTITY / PILIH ITEM & UNLOCK)
+(Untuk item seperti Skin, Frame, Namestyle, Badge, Avatar, Title, Jasa)
+========================================================================
+
+--- 1. PROFIL & KOSMETIK (TANPA QTY — HARGA SATUAN ITEM ATAU PAKET ALL) ---
+  * Satuan 1 Namestyle (pilih 1 desain dari 11 tersedia)                 | Harga per 1 Item = Rp _________50k
+  * Paket ALL NAMESTYLE (Unlock semua 11 Namestyle)                      | Harga Paket = Rp _________25k
+  * Satuan 1 Frame (pilih 1 bingkai dari 18 tersedia)                    | Harga per 1 Item = Rp _________25k
+  * Paket ALL FRAME (Unlock semua 18 Frame)                              | Harga Paket = Rp _________25k
+  * Satuan 1 Avatar (pilih 1 dari 394 tersedia)                          | Harga per 1 Item = Rp _________25k
+  * Paket ALL AVATAR (Unlock semua 394 Avatar)                           | Harga Paket = Rp _________25k
+  * Satuan 1 Badge (pilih 1 dari 20 tersedia)                            | Harga per 1 Item = Rp _________25k
+  * Paket ALL BADGE (Unlock semua 20 Badge)                              | Harga Paket = Rp _________25k
+  * Satuan 1 Title (pilih 1 dari 32 tersedia)                            | Harga per 1 Item = Rp _________25k
+  * Paket ALL TITLE (Unlock semua 32 Title)                              | Harga Paket = Rp _________25k
+  * Up Level Akun (Jasa Naik Level Kota)                                 | Harga Paket / Per Range Level = Rp _________10k
+
+--- 2. SKIN KOTA & TRANSPORT (TANPA QTY — 309 SKIN TOTAL) ---
+  * Satuan 1 Skin (Helipad/Heli/Pesawat/Bandara/Kereta/Kapal/Ternak/Kastil) | Harga per 1 kategori skin = Rp _________25k
+  * Paket ALL SKIN (Unlock semua 309 Skin 13 Kategori)                   | Harga Paket Full = Rp _________50k
+
+--- 3. STIKER CO-OP (TANPA QTY — 104 STIKER TOTAL) ---
+  * Satuan 1 Stiker / Paket Kecil                                        | Harga per 1 Stiker = Rp _________15k
+  * Paket ALL STIKER (Unlock semua 104 Stiker)                           | Harga Paket Full = Rp _________30k
+
+--- 4. DEKORASI UNLOCK SATUAN / PAKET ALL (994 DEKORASI) ---
+  * Satuan 1 Jenis Dekorasi (Bukan kelipatan 1.000)                      | Harga per 1 Dekorasi = Rp _________25k
+  * Paket ALL DEKORASI (Unlock semua 994 Dekorasi)                       | Harga Paket Full = Rp _________50k
+
+--- 5. GOLDEN PASS & SUPERPASS ---
+  * Unlock Goldpass                                                      | Harga = Rp _________25k
+  * Unlock Superpass                                                     | Harga = Rp _________25k
+
+--- 6. PERKS & BUFF PROFIL (AKTIVASI BUFF) ---
+  * Buff Profil                                                          | Harga = Rp _________10k
+  * X2 Tambang                                                           | Harga = Rp _________10k
+  * X2 Kereta                                                            | Harga = Rp _________10k
+  * Speed Harvest                                                        | Harga = Rp _________10k
+  * Speed Plane                                                          | Harga = Rp _________10k
+  * Speed Farms                                                          | Harga = Rp _________10k
+  * Speed Building                                                       | Harga = Rp _________10k
+  * Paket ALL Perks & Buff (7 Item)                                      | Harga Paket = Rp _________50k
+
+--- 7. PERLUASAN, SPEED ACADEMY & UP LEVEL BANGUNAN ---
+  * Buka Lahan Kota (Full Expand)                                        | Harga Paket = Rp _________35k
+  * Speed Factory / Speed Island / Speed Train (masing-masing)           | Harga = Rp _________25k
+  * Level Maksimal Pabrik / Kereta / Pulau (masing-masing)               | Harga = Rp _________65k
+
+--- 8. ACHIEVEMENT, CO-OP FRAME & MUSEUM ---
+  * Unlock All Achievement Coop Frame                                    | Harga Paket = Rp _________75k
+  * Unlock Semua Prestasi (Achievement Hall)                             | Harga Paket = Rp _________50k
+  * Complete Museum (47 Koleksi)                                         | Harga Paket = Rp _________50k
+
+--- 9. EVENT MISI (9 EVENT UNLOCK) ---
+  * Co Pilot / Gift Drift / Farm Chores / Hall Of Fame / Expedition / Rare Treasures / Black Friday / Date Night / Vacation Book 40/40 | Harga per Event = Rp _________15k  | Paket All = Rp _________55k
+
+--- 10. SPESIAL & PASAR ---
+  * BFF Statue (Stage Base-Max)                                          | Harga = Rp _________15k
+  * Unlock Goldpass Hilang / Ekspedisi Hilang / Christmas Park / All Island / Legendary Card | Harga per Fitur = Rp _________20k
+  * Duplicate Jumlah Kartu / Ubah Skor Pesawat                           | Harga = Rp _________20k
+  * Box Pasar (Tambah Item) / Box Pasar (Tambah Slot)                    | Harga per Slot/Paket = Rp _________20k
+
+--- 11. RESET DATA (16 OPSI — PAKET PER AKSI) ---
+  * Reset Coin & Tcash / Barn Inv / Barn Cap / Alat Konstruksi / Kupon / Dekorasi / Puzzle / Lab / Skin / Komunitas / Perumahan / Ladang / Tambang / Semua Kartu / Box Pasar / Score Pesawat | Harga per Opsi Reset = Rp _________  | Reset Full = Rp _________15k per item. 
+
+--- 12. DUPLIKAT GEDUNG & DELETE BUILDING ---
+  * Duplikat Gedung (Gedung Utama / Komunitas / Kandang / Pabrik)        | Harga per Gedung/Kategori = Rp _________20k
+  * Delete Building (Semua / Kandang / Pabrik / Komunitas / Perumahan / Ladang / Dekorasi) | Harga per Kategori = Rp _________20k
+
+--- 13. JASA AKUN & RECOVERY (5 LAYANAN) ---
+  * Unblock Akun                                                         | Harga = Rp _________100k
+  * Clone Akun                                                           | Harga = Rp _________75k
+  * Copy Layout Kota                                                     | Harga = Rp _________75k
+  * Akun Baru                                                            | Harga = Rp _________50k, 100k, 150k,
+  * Perbaikan Bug Panah Pulau                                            | Harga = Rp _________15k.

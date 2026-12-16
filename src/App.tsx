@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { ItemDetailTarget } from "./components/ItemDetailView";
 import { PullToRefreshScroll } from "./components/PullToRefresh";
 
@@ -53,6 +52,10 @@ import {
   TiltCard,
 } from "./components/KineticText";
 import { STORE_CONFIG } from "./config/store";
+import {
+  getAssetPricing,
+  getServiceOptionPricing,
+} from "./data/pricing";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "./data/products";
 import {
   TOWNSHIP_SERVICES,
@@ -453,53 +456,10 @@ export function App() {
   }, [lastCategoryView, navigateWithVeil, backToHome, lang, t.townshipCountSuffix]);
 
   const handleToggleTheme = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+    (_e?: React.MouseEvent<HTMLButtonElement>) => {
       const nextTheme = theme === "light" ? "dark" : "light";
-      const reduceMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-      const doc = document as Document & {
-        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-      };
-
-      if (typeof doc.startViewTransition !== "function" || reduceMotion) {
-        setTheme(nextTheme);
-        return;
-      }
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const endRadius = Math.hypot(
-        Math.max(cx, window.innerWidth - cx),
-        Math.max(cy, window.innerHeight - cy),
-      );
-
-      const transition = doc.startViewTransition(() => {
-        flushSync(() => {
-          setTheme(nextTheme);
-        });
-        document.documentElement.setAttribute("data-theme", nextTheme);
-      });
-
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [
-                `circle(0px at ${cx}px ${cy}px)`,
-                `circle(${endRadius}px at ${cx}px ${cy}px)`,
-              ],
-            },
-            {
-              duration: 500,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-              pseudoElement: "::view-transition-new(root)",
-            },
-          );
-        })
-        .catch(() => {});
+      document.documentElement.setAttribute("data-theme", nextTheme);
+      setTheme(nextTheme);
     },
     [theme],
   );
@@ -663,13 +623,18 @@ export function App() {
       const existingIds = new Set(prev.map((d) => d.id));
       const additions: OrderDraftItem[] = service.items
         .filter((label) => !existingIds.has(`ts-${service.id}-${label}`))
-        .map((label) => ({
-          id: `ts-${service.id}-${label}`,
-          title: service.title,
-          subtitle: label,
-          image: getServiceOptionThumb(service, label),
-          quantity: 1,
-        }));
+        .map((label) => {
+          const spec = getServiceOptionPricing(service.id, label);
+          const defaultQty =
+            spec.mode === "qty" || spec.mode === "tiered" ? spec.baseQty : 1;
+          return {
+            id: `ts-${service.id}-${label}`,
+            title: service.title,
+            subtitle: label,
+            image: getServiceOptionThumb(service, label),
+            quantity: defaultQty,
+          };
+        });
       return [...prev, ...additions];
     });
   };
@@ -738,8 +703,13 @@ export function App() {
           categoryTitle: activeView.categoryTitle,
         };
         const existing = selectedEntryByPath.get(foundItem.p);
+        const assetSpec = getAssetPricing(activeView.group, foundItem);
         resolvedInCart = Boolean(existing);
-        resolvedInitialQty = existing?.quantity ?? 1;
+        resolvedInitialQty =
+          existing?.quantity ??
+          (assetSpec.mode === "qty" || assetSpec.mode === "tiered"
+            ? assetSpec.baseQty
+            : 1);
         relatedAssetsForItem = (assets?.[activeView.group]?.items ?? [])
           .filter((i) => i.p !== foundItem.p)
           .slice(0, 6);
@@ -757,8 +727,16 @@ export function App() {
         };
         const draftId = `ts-${foundSvc.id}-${activeView.optionLabel}`;
         const existing = draftItems.find((d) => d.id === draftId);
+        const svcSpec = getServiceOptionPricing(
+          foundSvc.id,
+          activeView.optionLabel,
+        );
         resolvedInCart = Boolean(existing);
-        resolvedInitialQty = existing?.quantity ?? 1;
+        resolvedInitialQty =
+          existing?.quantity ??
+          (svcSpec.mode === "qty" || svcSpec.mode === "tiered"
+            ? svcSpec.baseQty
+            : 1);
         relatedOptionsForItem = foundSvc.items
           .filter((o) => o !== activeView.optionLabel)
           .slice(0, 6);

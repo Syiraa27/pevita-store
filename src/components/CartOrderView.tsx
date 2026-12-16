@@ -11,6 +11,13 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PAYMENT_METHODS, STORE_CONFIG } from "../config/store";
+import {
+  computeSpecPrice,
+  getAssetPricing,
+  getGalleryPackAllPrice,
+  getServiceOptionPricing,
+  parseServiceDraftId,
+} from "../data/pricing";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "../data/products";
 import { TOWNSHIP_SERVICES } from "../data/townshipServices";
 import {
@@ -60,7 +67,53 @@ function formatAssetQty(entry: SelectedAssetEntry, lang: Lang): string {
     }
     return entry.modeLabel;
   }
+  const spec = getAssetPricing(entry.group, entry.item);
+  if (spec.mode === "unit") {
+    return lang === "en" ? "Unit Pack" : "Paket Satuan";
+  }
   return `×${entry.quantity.toLocaleString("id-ID")}`;
+}
+
+function resolveDraftLinePricing(item: OrderDraftItem): {
+  mode: "qty" | "unit" | "tiered" | "quote";
+  subtotal: number;
+  isFreeBonus: boolean;
+} {
+  if (item.price && item.price > 0) {
+    return {
+      mode: "qty",
+      subtotal: item.price * item.quantity,
+      isFreeBonus: false,
+    };
+  }
+  const parsed = parseServiceDraftId(item.id);
+  if (!parsed) {
+    return { mode: "quote", subtotal: 0, isFreeBonus: false };
+  }
+  const spec = getServiceOptionPricing(parsed.serviceId, parsed.optionLabel);
+  if (spec.mode === "unit" && spec.basePrice === 0) {
+    return { mode: "unit", subtotal: 0, isFreeBonus: true };
+  }
+  return {
+    mode: spec.mode,
+    subtotal: computeSpecPrice(spec, item.quantity),
+    isFreeBonus: false,
+  };
+}
+
+function resolveAssetLinePricing(entry: SelectedAssetEntry): {
+  mode: "qty" | "unit" | "tiered" | "quote";
+  subtotal: number;
+} {
+  if (entry.packId) {
+    const packPrice = getGalleryPackAllPrice(entry.group);
+    return { mode: packPrice > 0 ? "unit" : "quote", subtotal: packPrice };
+  }
+  const spec = getAssetPricing(entry.group, entry.item);
+  return {
+    mode: spec.mode,
+    subtotal: computeSpecPrice(spec, entry.quantity),
+  };
 }
 
 function getDraftDisplay(
@@ -162,20 +215,28 @@ export function CartOrderView({
   }, [mode]);
 
   const totalLineCount = draftItems.length + selectedAssets.length;
-  const fixedPriceTotal = useMemo(
-    () =>
-      draftItems.reduce(
-        (sum, item) => sum + (item.price ? item.price * item.quantity : 0),
-        0,
-      ),
-    [draftItems],
-  );
-  const hasCustomPriceItems = useMemo(
-    () =>
-      selectedAssets.length > 0 ||
-      draftItems.some((item) => !item.price || item.price <= 0),
-    [draftItems, selectedAssets],
-  );
+  const fixedPriceTotal = useMemo(() => {
+    const draftSum = draftItems.reduce(
+      (sum, item) => sum + resolveDraftLinePricing(item).subtotal,
+      0,
+    );
+    const assetSum = selectedAssets.reduce(
+      (sum, entry) => sum + resolveAssetLinePricing(entry).subtotal,
+      0,
+    );
+    return draftSum + assetSum;
+  }, [draftItems, selectedAssets]);
+
+  const hasCustomPriceItems = useMemo(() => {
+    const unpricedAsset = selectedAssets.some(
+      (entry) => resolveAssetLinePricing(entry).subtotal <= 0,
+    );
+    const unpricedDraft = draftItems.some((item) => {
+      const p = resolveDraftLinePricing(item);
+      return p.subtotal <= 0 && !p.isFreeBonus;
+    });
+    return unpricedAsset || unpricedDraft;
+  }, [draftItems, selectedAssets]);
   const needsTownshipTarget = useMemo(
     () =>
       selectedAssets.length > 0 ||
@@ -204,21 +265,25 @@ export function CartOrderView({
     const orderItems: OrderRecord["items"] = [
       ...draftItems.map((item) => {
         const disp = getDraftDisplay(item, lang);
+        const linePricing = resolveDraftLinePricing(item);
         return {
           productName: disp.title,
           variantLabel: disp.subtitle,
-          quantity: item.quantity,
-          subtotal: item.price ? item.price * item.quantity : 0,
+          quantity: linePricing.mode === "unit" ? 1 : item.quantity,
+          subtotal: linePricing.subtotal,
           targetPrimary: item.targetInfo?.trim() || townshipTarget.trim() || "-",
         };
       }),
-      ...selectedAssets.map((entry) => ({
-        productName: getAssetEntryDisplay(entry, lang),
-        variantLabel: `${groupLabels[entry.group]}${entry.modeLabel ? ` (${formatAssetQty(entry, lang)})` : ""}`,
-        quantity: entry.modeLabel ? 1 : entry.quantity,
-        subtotal: 0,
-        targetPrimary: townshipTarget.trim() || "-",
-      })),
+      ...selectedAssets.map((entry) => {
+        const linePricing = resolveAssetLinePricing(entry);
+        return {
+          productName: getAssetEntryDisplay(entry, lang),
+          variantLabel: `${groupLabels[entry.group]}${entry.modeLabel || linePricing.mode === "unit" ? ` · ${formatAssetQty(entry, lang)}` : ""}`,
+          quantity: entry.modeLabel || linePricing.mode === "unit" ? 1 : entry.quantity,
+          subtotal: linePricing.subtotal,
+          targetPrimary: townshipTarget.trim() || "-",
+        };
+      }),
     ];
 
     const localizedPayName =
@@ -354,6 +419,9 @@ export function CartOrderView({
 
                 {draftItems.map((item) => {
                   const disp = getDraftDisplay(item, lang);
+                  const linePricing = resolveDraftLinePricing(item);
+                  const isUnitLine =
+                    linePricing.mode === "unit" || linePricing.mode === "tiered";
                   return (
                   <div
                     key={item.id}
@@ -364,6 +432,7 @@ export function CartOrderView({
                         <img
                           src={item.image}
                           alt={disp.title}
+                          decoding="async"
                           className="h-10 w-10 object-contain"
                         />
                       ) : (
@@ -377,6 +446,9 @@ export function CartOrderView({
                       </p>
                       <p className="truncate text-[11px] text-[var(--ink-muted)]">
                         {disp.subtitle}
+                        {linePricing.mode === "tiered"
+                          ? ` · +${item.quantity.toLocaleString("id-ID")}`
+                          : ""}
                       </p>
                       {item.targetInfo && (
                         <p className="mt-0.5 truncate text-[10.5px] font-semibold text-[var(--ink-body)]">
@@ -384,9 +456,13 @@ export function CartOrderView({
                         </p>
                       )}
                       <p className="mt-1 text-xs font-extrabold text-[var(--ink)]">
-                        {item.price && item.price > 0
-                          ? formatRupiah(item.price * item.quantity, lang)
-                          : t.priceAdminConfirm}
+                        {linePricing.subtotal > 0
+                          ? formatRupiah(linePricing.subtotal, lang)
+                          : linePricing.isFreeBonus
+                            ? lang === "en"
+                              ? "Free Bonus"
+                              : "Bonus Gratis"
+                            : t.priceAdminConfirm}
                       </p>
                     </div>
 
@@ -399,6 +475,13 @@ export function CartOrderView({
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      {isUnitLine ? (
+                        <span className="rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10px] font-bold text-[var(--lime-ink)]">
+                          {linePricing.mode === "tiered"
+                            ? `+${(item.quantity / 1000).toLocaleString("id-ID")}K`
+                            : t.unitFixedBadge.split(" · ")[0]}
+                        </span>
+                      ) : (
                       <div className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
                         <button
                           type="button"
@@ -436,6 +519,7 @@ export function CartOrderView({
                           <Plus className="h-3.5 w-3.5" />
                         </button>
                       </div>
+                      )}
                     </div>
                   </div>
                   );
@@ -444,6 +528,8 @@ export function CartOrderView({
                 {selectedAssets.map((entry) => {
                   const assetKey = entry.packId ?? entry.item.p;
                   const assetName = getAssetEntryDisplay(entry, lang);
+                  const linePricing = resolveAssetLinePricing(entry);
+                  const isUnitAsset = linePricing.mode === "unit" || Boolean(entry.packId);
                   const subDisplay =
                     entry.item.s && entry.item.s !== "Semua"
                       ? ` · ${getAssetSubLabel(entry.item.s, lang)}`
@@ -457,6 +543,7 @@ export function CartOrderView({
                         <img
                           src={entry.item.p}
                           alt={assetName}
+                          decoding="async"
                           className="h-full w-full object-contain"
                         />
                       </div>
@@ -473,8 +560,10 @@ export function CartOrderView({
                           <span className="inline-block rounded-full bg-[var(--lime)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--lime-ink)]">
                             {formatAssetQty(entry, lang)}
                           </span>
-                          <span className="text-[10.5px] font-semibold text-[var(--ink-muted)]">
-                            {t.priceViaAdminWa}
+                          <span className="tabular-nums text-[11px] font-extrabold text-[var(--ink)]">
+                            {linePricing.subtotal > 0
+                              ? formatRupiah(linePricing.subtotal, lang)
+                              : t.priceViaAdminWa}
                           </span>
                         </div>
                       </div>
@@ -488,7 +577,7 @@ export function CartOrderView({
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
-                        {!entry.modeLabel && !entry.packId && (
+                        {!entry.modeLabel && !entry.packId && !isUnitAsset && (
                           <div className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
                             <button
                               type="button"

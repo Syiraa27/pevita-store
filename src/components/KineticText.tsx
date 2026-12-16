@@ -600,7 +600,7 @@ export function KineticBrandLogo({
   label?: string;
   onClick: () => void;
 }) {
-  const brandChars = ["p", "e", "v", "i", "t", "a"];
+  const brandChars = ["P", "E", "V", "I", "T", "A"];
 
   return (
     <motion.button
@@ -611,41 +611,55 @@ export function KineticBrandLogo({
       className="group flex min-w-0 items-center gap-2 pl-0.5 text-left"
     >
       <motion.span
-        initial={{ scale: 0.72, rotate: -14, opacity: 0 }}
+        initial={{ scale: 0.72, rotate: -10, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 18, mass: 0.7 }}
+        transition={{ type: "spring", stiffness: 250, damping: 18, mass: 0.7 }}
         className="brand-emblem-tile shrink-0"
         aria-hidden="true"
       >
         <span className="brand-sheen-layer" />
         <motion.svg
           viewBox="0 0 24 24"
-          className="brand-orbit-spark relative z-10 h-4 w-4"
+          className="brand-orbit-spark relative z-10 h-[18px] w-[18px]"
           fill="none"
         >
           <motion.path
-            d="M12 2.2C12.7 7.6 16.4 11.3 21.8 12C16.4 12.7 12.7 16.4 12 21.8C11.3 16.4 7.6 12.7 2.2 12C7.6 11.3 11.3 7.6 12 2.2Z"
-            fill="currentColor"
-            initial={{ pathLength: 0, scale: 0.6 }}
-            animate={{ pathLength: 1, scale: 1 }}
-            transition={{ duration: 0.65, ease: REMOTION_EASE }}
+            d="M7.5 18.5V6H12.6C15.1 6 16.6 7.4 16.6 9.6C16.6 11.8 15.1 13.2 12.6 13.2H7.5"
+            stroke="currentColor"
+            strokeWidth="2.35"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0, opacity: 0.2 }}
+            animate={{ pathLength: 1, opacity: 1 }}
+            transition={{ duration: 0.72, ease: REMOTION_EASE }}
           />
-          <circle cx="18.2" cy="5.8" r="1.45" fill="var(--lime)" />
+          <motion.path
+            d="M17.5 4.2L18.1 5.9L19.8 6.5L18.1 7.1L17.5 8.8L16.9 7.1L15.2 6.5L16.9 5.9L17.5 4.2Z"
+            fill="var(--lime)"
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{
+              type: "spring",
+              stiffness: 280,
+              damping: 16,
+              delay: 0.22,
+            }}
+          />
         </motion.svg>
       </motion.span>
 
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="display-font inline-flex text-[15.5px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
+      <span className="flex min-w-0 flex-col justify-center leading-none">
+        <span className="display-font inline-flex text-[13.5px] font-black tracking-[0.04em] text-[var(--ink)]">
           {brandChars.map((ch, idx) => (
             <motion.span
               key={`${ch}-${idx}`}
-              initial={{ y: 8, opacity: 0, scale: 0.9 }}
+              initial={{ y: 7, opacity: 0, scale: 0.9 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
               transition={{
                 type: "spring",
-                stiffness: 240,
+                stiffness: 260,
                 damping: 20,
-                delay: idx * 0.032,
+                delay: idx * 0.028,
               }}
               className="inline-block"
             >
@@ -655,19 +669,21 @@ export function KineticBrandLogo({
         </span>
 
         <motion.span
-          initial={{ scale: 0.8, opacity: 0, x: -4 }}
-          animate={{ scale: 1, opacity: 1, x: 0 }}
+          initial={{ scale: 0.86, opacity: 0, y: 2 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
           transition={{
             type: "spring",
             stiffness: 240,
             damping: 19,
-            delay: 0.19,
+            delay: 0.16,
           }}
-          className="brand-pill-tag mono-font inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-2 py-0.5 text-[9.5px] font-bold tracking-wide text-[var(--lime-ink)]"
+          className="mt-[2.5px] inline-flex items-center gap-1 self-start"
         >
-          <span className="brand-sheen-layer" />
-          <span className="brand-live-dot shrink-0" aria-hidden="true" />
-          <span className="relative z-10">{label}</span>
+          <span className="brand-pill-tag mono-font inline-flex items-center gap-1 rounded-md bg-[var(--lime)] px-1.5 py-[1px] text-[8.5px] font-bold uppercase tracking-[0.14em] text-[var(--lime-ink)]">
+            <span className="brand-sheen-layer" />
+            <span className="brand-live-dot shrink-0" aria-hidden="true" />
+            <span className="relative z-10">{label}</span>
+          </span>
         </motion.span>
       </span>
     </motion.button>

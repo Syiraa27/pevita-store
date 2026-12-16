@@ -1,0 +1,559 @@
+import type { AssetGroupId, AssetItem } from "../types/store";
+
+export type PricingMode = "qty" | "unit" | "tiered" | "quote";
+
+export interface ItemPricingSpec {
+  mode: PricingMode;
+  /** Base price in IDR: for mode="qty", price per `baseQty` units; for mode="unit", flat price */
+  basePrice: number;
+  baseQty: number;
+  presets?: number[];
+  tiers?: Array<{ qty: number; price: number; labelId: string; labelEn: string }>;
+  bonusNoteId?: string;
+  bonusNoteEn?: string;
+}
+
+const DEFAULT_QTY_PRESETS = [100, 500, 1000, 2500, 5000, 10000];
+const BIG_TOKEN_PRESETS = [5000, 10000, 25000, 50000, 100000, 250000];
+const MID_TOKEN_PRESETS = [1000, 5000, 10000, 25000, 50000, 100000];
+const LAB_PRESETS = [100, 250, 500, 1000, 2500, 5000];
+const BARN_CAPACITY_TIERS: NonNullable<ItemPricingSpec["tiers"]> = [
+  { qty: 5000, price: 25000, labelId: "Kapasitas +5.000", labelEn: "+5,000 Capacity" },
+  { qty: 10000, price: 45000, labelId: "Kapasitas +10.000", labelEn: "+10,000 Capacity" },
+  { qty: 20000, price: 65000, labelId: "Kapasitas +20.000", labelEn: "+20,000 Capacity" },
+  { qty: 50000, price: 100000, labelId: "Kapasitas +50.000", labelEn: "+50,000 Capacity" },
+  { qty: 100000, price: 150000, labelId: "Kapasitas +100.000", labelEn: "+100,000 Capacity" },
+];
+
+const BARN_CAPACITY_PACK_NOTE_ID =
+  "Pilih kapasitas: 5K (Rp 25rb), 10K (Rp 45rb), 20K (Rp 65rb), 50K (Rp 100rb), 100K (Rp 150rb)";
+const BARN_CAPACITY_PACK_NOTE_EN =
+  "Choose capacity tier: 5K (Rp 25k), 10K (Rp 45k), 20K (Rp 65k), 50K (Rp 100k), 100K (Rp 150k)";
+
+const EVENT_PACK_NOTE_ID = "Satuan Rp 15.000 / event · Paket All 9 Event Rp 55.000";
+const EVENT_PACK_NOTE_EN = "Single Rp 15,000 / event · All 9 Events Bundle Rp 55,000";
+
+const PERK_PACK_NOTE_ID = "Satuan Rp 10.000 · Paket All 7 Buff Rp 50.000";
+const PERK_PACK_NOTE_EN = "Single Rp 10,000 · All 7 Buffs Bundle Rp 50,000";
+
+const DECOR_PACK_NOTE_ID =
+  "1 Dekor Rp 25rb · Unlock All 994 Rp 50rb (Paket 3: 75rb, 5: 100rb + bonus qty)";
+const DECOR_PACK_NOTE_EN =
+  "1 Decor Rp 25k · Unlock All 994 Rp 50k (3 Packs: 75k, 5 Packs: 100k + bonus qty)";
+
+const ACCOUNT_NEW_NOTE_ID = "Tersedia pilihan akun Rp 50rb / Rp 100rb / Rp 150rb";
+const ACCOUNT_NEW_NOTE_EN = "Account tiers available: Rp 50k / Rp 100k / Rp 150k";
+
+/** Lookup pricing rule for any Township service option */
+export function getServiceOptionPricing(
+  serviceId: string,
+  optionLabel: string,
+): ItemPricingSpec {
+  switch (serviceId) {
+    case "profil": {
+      if (optionLabel === "Up Level Akun") {
+        return { mode: "unit", basePrice: 10000, baseQty: 1 };
+      }
+      return { mode: "unit", basePrice: 25000, baseQty: 1 };
+    }
+
+    case "dompet":
+      return {
+        mode: "quote",
+        basePrice: 0,
+        baseQty: 1,
+        bonusNoteId: "Harga Coin & TCash dikonfirmasi admin via WhatsApp",
+        bonusNoteEn: "Coin & TCash rates are confirmed by admin via WhatsApp",
+      };
+
+    case "golden-pass":
+      return { mode: "unit", basePrice: 25000, baseQty: 1 };
+
+    case "kupon":
+      return {
+        mode: "qty",
+        basePrice: 20000,
+        baseQty: 1000,
+        presets: [100, 250, 500, 1000, 2500, 5000],
+        bonusNoteId: "Rp 20.000 per 1.000 Qty · Paket All Kupon (500 Qty) Rp 50.000",
+        bonusNoteEn: "Rp 20,000 per 1,000 Qty · All Coupons (500 Qty) Rp 50,000",
+      };
+
+    case "laboratorium":
+      return {
+        mode: "qty",
+        basePrice: 50000,
+        baseQty: 500,
+        presets: LAB_PRESETS,
+        bonusNoteId: "All Kupon Lab Rp 50.000 / 500 Qty (Satuan jenis Rp 15.000 / 500 Qty)",
+        bonusNoteEn: "All Lab Boosters Rp 50,000 / 500 Qty (Single type Rp 15,000 / 500 Qty)",
+      };
+
+    case "perks-buff":
+      return {
+        mode: "unit",
+        basePrice: 10000,
+        baseQty: 1,
+        bonusNoteId: PERK_PACK_NOTE_ID,
+        bonusNoteEn: PERK_PACK_NOTE_EN,
+      };
+
+    case "statistik":
+      return {
+        mode: "unit",
+        basePrice: 20000,
+        baseQty: 1,
+        bonusNoteId: "Rp 20.000 per statistik / 1.000 angka",
+        bonusNoteEn: "Rp 20,000 per stat / 1,000 points",
+      };
+
+    case "perluasan":
+      return { mode: "unit", basePrice: 35000, baseQty: 1 };
+
+    case "lumbung": {
+      if (optionLabel === "Lumbung Permanen") {
+        return {
+          mode: "tiered",
+          basePrice: 25000,
+          baseQty: 5000,
+          tiers: BARN_CAPACITY_TIERS,
+          bonusNoteId: BARN_CAPACITY_PACK_NOTE_ID,
+          bonusNoteEn: BARN_CAPACITY_PACK_NOTE_EN,
+        };
+      }
+      if (optionLabel === "Lumbung Trial") {
+        return { mode: "unit", basePrice: 15000, baseQty: 1 };
+      }
+      if (optionLabel === "Pakan Ternak") {
+        return {
+          mode: "unit",
+          basePrice: 0,
+          baseQty: 1,
+          bonusNoteId: "Gratis bonus dari pemesanan Isi Lumbung",
+          bonusNoteEn: "Free bonus included with Barn Inventory order",
+        };
+      }
+      return {
+        mode: "qty",
+        basePrice: 50000,
+        baseQty: 500,
+        presets: LAB_PRESETS,
+        bonusNoteId: "Rp 50.000 per 500 Qty (sudah termasuk bonus Pakan Ternak)",
+        bonusNoteEn: "Rp 50,000 per 500 Qty (includes bonus Animal Feed)",
+      };
+    }
+
+    case "konstruksi":
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 1000,
+        presets: DEFAULT_QTY_PRESETS,
+      };
+
+    case "pertambangan":
+      return {
+        mode: "qty",
+        basePrice: optionLabel === "Emas Batangan" ? 20000 : 15000,
+        baseQty: 1000,
+        presets: DEFAULT_QTY_PRESETS,
+      };
+
+    case "token": {
+      if (
+        optionLabel === "Christmas Park Token" ||
+        optionLabel === "Energi Biru"
+      ) {
+        return {
+          mode: "qty",
+          basePrice: 20000,
+          baseQty: 50000,
+          presets: BIG_TOKEN_PRESETS,
+        };
+      }
+      if (optionLabel === "Star Card Token (Bintang Kartu)") {
+        return {
+          mode: "qty",
+          basePrice: 15000,
+          baseQty: 10000,
+          presets: MID_TOKEN_PRESETS,
+        };
+      }
+      if (optionLabel === "Event Flip" || optionLabel === "Berlian") {
+        return {
+          mode: "qty",
+          basePrice: 15000,
+          baseQty: 1000,
+          presets: DEFAULT_QTY_PRESETS,
+        };
+      }
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 5000,
+        presets: MID_TOKEN_PRESETS,
+      };
+    }
+
+    case "puzzle": {
+      if (optionLabel === "Booster Luar" || optionLabel === "Booster Dalam") {
+        return {
+          mode: "qty",
+          basePrice: 15000,
+          baseQty: 1000,
+          presets: DEFAULT_QTY_PRESETS,
+        };
+      }
+      return { mode: "unit", basePrice: 15000, baseQty: 1 };
+    }
+
+    case "dekorasi-skin-stiker": {
+      if (optionLabel === "All Stiker") {
+        return { mode: "unit", basePrice: 30000, baseQty: 1 };
+      }
+      return {
+        mode: "unit",
+        basePrice: 50000,
+        baseQty: 1,
+        bonusNoteId: optionLabel === "All Dekorasi" ? DECOR_PACK_NOTE_ID : undefined,
+        bonusNoteEn: optionLabel === "All Dekorasi" ? DECOR_PACK_NOTE_EN : undefined,
+      };
+    }
+
+    case "speed":
+      return { mode: "unit", basePrice: 25000, baseQty: 1 };
+
+    case "uplevel":
+      return { mode: "unit", basePrice: 65000, baseQty: 1 };
+
+    case "coop-frame":
+      return { mode: "unit", basePrice: 75000, baseQty: 1 };
+
+    case "achievement-hall":
+      return { mode: "unit", basePrice: 50000, baseQty: 1 };
+
+    case "selesaikan-misi":
+      return {
+        mode: "unit",
+        basePrice: 15000,
+        baseQty: 1,
+        bonusNoteId: EVENT_PACK_NOTE_ID,
+        bonusNoteEn: EVENT_PACK_NOTE_EN,
+      };
+
+    case "spesial":
+      return {
+        mode: "unit",
+        basePrice: optionLabel === "BFF Statue (Stage Base-Max)" ? 15000 : 20000,
+        baseQty: 1,
+      };
+
+    case "reset":
+      return { mode: "unit", basePrice: 15000, baseQty: 1 };
+
+    case "duplikat-gedung":
+    case "delete-building":
+      return { mode: "unit", basePrice: 20000, baseQty: 1 };
+
+    case "akun": {
+      if (optionLabel === "Unblock Akun") {
+        return { mode: "unit", basePrice: 100000, baseQty: 1 };
+      }
+      if (optionLabel === "Clone Akun" || optionLabel === "Copy Layout Kota") {
+        return { mode: "unit", basePrice: 75000, baseQty: 1 };
+      }
+      if (optionLabel === "Akun Baru") {
+        return {
+          mode: "unit",
+          basePrice: 50000,
+          baseQty: 1,
+          bonusNoteId: ACCOUNT_NEW_NOTE_ID,
+          bonusNoteEn: ACCOUNT_NEW_NOTE_EN,
+        };
+      }
+      return { mode: "unit", basePrice: 15000, baseQty: 1 };
+    }
+
+    default:
+      return { mode: "quote", basePrice: 0, baseQty: 1 };
+  }
+}
+
+/** Lookup pricing rule for any Asset Gallery item */
+export function getAssetPricing(
+  group: AssetGroupId,
+  item?: AssetItem,
+): ItemPricingSpec {
+  switch (group) {
+    case "currency":
+      return { mode: "quote", basePrice: 0, baseQty: 1 };
+
+    case "kupon_booster":
+      if (item?.s === "Kupon") {
+        return {
+          mode: "qty",
+          basePrice: 20000,
+          baseQty: 1000,
+          presets: [100, 250, 500, 1000, 2500, 5000],
+        };
+      }
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 500,
+        presets: LAB_PRESETS,
+      };
+
+    case "lab":
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 500,
+        presets: LAB_PRESETS,
+        bonusNoteId: "Satuan Rp 15.000 / 500 Qty · Paket All 9 Lab Rp 50.000 / 500 Qty",
+        bonusNoteEn: "Single Rp 15,000 / 500 Qty · All 9 Lab Bundle Rp 50,000 / 500 Qty",
+      };
+
+    case "barn":
+      return {
+        mode: "qty",
+        basePrice: 50000,
+        baseQty: 500,
+        presets: LAB_PRESETS,
+      };
+
+    case "bahan_bangunan":
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 1000,
+        presets: DEFAULT_QTY_PRESETS,
+      };
+
+    case "tambang":
+      return {
+        mode: "qty",
+        basePrice: item?.s === "Batangan" ? 20000 : 15000,
+        baseQty: 1000,
+        presets: DEFAULT_QTY_PRESETS,
+      };
+
+    case "puzzle_booster":
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 1000,
+        presets: DEFAULT_QTY_PRESETS,
+      };
+
+    case "token": {
+      const code = item?.c ?? "";
+      if (code.includes("christmas_park") || code.includes("expedition_energy")) {
+        return {
+          mode: "qty",
+          basePrice: 20000,
+          baseQty: 50000,
+          presets: BIG_TOKEN_PRESETS,
+        };
+      }
+      if (code.includes("star_card")) {
+        return {
+          mode: "qty",
+          basePrice: 15000,
+          baseQty: 10000,
+          presets: MID_TOKEN_PRESETS,
+        };
+      }
+      if (code.includes("flip_the_tiles")) {
+        return {
+          mode: "qty",
+          basePrice: 15000,
+          baseQty: 1000,
+          presets: DEFAULT_QTY_PRESETS,
+        };
+      }
+      return {
+        mode: "qty",
+        basePrice: 15000,
+        baseQty: 5000,
+        presets: MID_TOKEN_PRESETS,
+      };
+    }
+
+    case "statistic":
+      return { mode: "unit", basePrice: 20000, baseQty: 1 };
+
+    case "perks":
+      return {
+        mode: "unit",
+        basePrice: 10000,
+        baseQty: 1,
+        bonusNoteId: PERK_PACK_NOTE_ID,
+        bonusNoteEn: PERK_PACK_NOTE_EN,
+      };
+
+    case "profile":
+      if (item?.s === "Namestyle") {
+        return {
+          mode: "unit",
+          basePrice: 50000,
+          baseQty: 1,
+          bonusNoteId: "Satuan 1 Namestyle Rp 50.000 · Paket All 11 Namestyle Rp 25.000",
+          bonusNoteEn: "Single Namestyle Rp 50,000 · All 11 Namestyles Bundle Rp 25,000",
+        };
+      }
+      return { mode: "unit", basePrice: 25000, baseQty: 1 };
+
+    case "skin":
+      return {
+        mode: "unit",
+        basePrice: 25000,
+        baseQty: 1,
+        bonusNoteId: "Rp 25.000 / item/kategori · Paket All 309 Skin Rp 50.000",
+        bonusNoteEn: "Rp 25,000 per skin/category · All 309 Skins Bundle Rp 50,000",
+      };
+
+    case "stickers":
+      return {
+        mode: "unit",
+        basePrice: 15000,
+        baseQty: 1,
+        bonusNoteId: "Satuan Stiker Rp 15.000 · Paket All 104 Stiker Rp 30.000",
+        bonusNoteEn: "Single Sticker Rp 15,000 · All 104 Stickers Bundle Rp 30,000",
+      };
+
+    case "decoration":
+      return {
+        mode: "unit",
+        basePrice: 25000,
+        baseQty: 1,
+        bonusNoteId: DECOR_PACK_NOTE_ID,
+        bonusNoteEn: DECOR_PACK_NOTE_EN,
+      };
+
+    case "achievements":
+      return {
+        mode: "unit",
+        basePrice: 25000,
+        baseQty: 1,
+        bonusNoteId: "Paket Semua Prestasi Rp 50.000 · Co-op Frame Rp 75.000",
+        bonusNoteEn: "All Achievements Bundle Rp 50,000 · Co-op Frame Rp 75,000",
+      };
+
+    case "buildings":
+      return { mode: "unit", basePrice: 20000, baseQty: 1 };
+
+    case "market":
+      return { mode: "unit", basePrice: 20000, baseQty: 1 };
+
+    default:
+      return { mode: "quote", basePrice: 0, baseQty: 1 };
+  }
+}
+
+/** Calculate total IDR from spec & quantity (0 = Admin Quote or Free Bonus) */
+export function computeSpecPrice(spec: ItemPricingSpec, qty: number): number {
+  if (spec.mode === "quote") return 0;
+  if (spec.mode === "unit") return spec.basePrice;
+  if (spec.mode === "tiered" && spec.tiers?.length) {
+    const exact = spec.tiers.find((t) => t.qty === qty);
+    if (exact) return exact.price;
+    const sorted = [...spec.tiers].sort((a, b) => a.qty - b.qty);
+    for (const t of sorted) {
+      if (qty <= t.qty) return Math.round((qty / t.qty) * t.price);
+    }
+    const last = sorted[sorted.length - 1];
+    return Math.round((qty / last.qty) * last.price);
+  }
+  const safeQty = Math.max(1, qty);
+  return Math.round((safeQty / Math.max(1, spec.baseQty)) * spec.basePrice);
+}
+
+/** Pack-all bundle prices when customer selects all items in a gallery */
+export function getGalleryPackAllPrice(group: AssetGroupId): number {
+  switch (group) {
+    case "decoration":
+      return 50000;
+    case "skin":
+      return 50000;
+    case "stickers":
+      return 30000;
+    case "profile":
+      return 25000;
+    case "perks":
+      return 50000;
+    case "achievements":
+      return 50000;
+    case "lab":
+      return 50000;
+    case "kupon_booster":
+      return 50000;
+    default:
+      return 0;
+  }
+}
+
+/** Helper to parse ts-<serviceId>-<optionLabel> IDs back into serviceId + optionLabel */
+export function parseServiceDraftId(id: string): {
+  serviceId: string;
+  optionLabel: string;
+} | null {
+  if (!id.startsWith("ts-")) return null;
+  const knownIds = [
+    "golden-pass",
+    "perks-buff",
+    "dekorasi-skin-stiker",
+    "coop-frame",
+    "achievement-hall",
+    "selesaikan-misi",
+    "duplikat-gedung",
+    "delete-building",
+    "profil",
+    "dompet",
+    "kupon",
+    "laboratorium",
+    "statistik",
+    "perluasan",
+    "lumbung",
+    "konstruksi",
+    "pertambangan",
+    "token",
+    "puzzle",
+    "speed",
+    "uplevel",
+    "spesial",
+    "reset",
+    "akun",
+  ];
+  for (const sid of knownIds) {
+    const prefix = `ts-${sid}-`;
+    if (id.startsWith(prefix)) {
+      return { serviceId: sid, optionLabel: id.slice(prefix.length) };
+    }
+  }
+  return null;
+}
+
+export function formatShortRate(
+  spec: ItemPricingSpec,
+  lang: "id" | "en",
+): string {
+  if (spec.mode === "quote") {
+    return lang === "en" ? "Admin Quote" : "Tanya Admin";
+  }
+  if (spec.basePrice <= 0) {
+    return lang === "en" ? "Free Bonus" : "Bonus Gratis";
+  }
+  const rp = new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(spec.basePrice);
+  if (spec.mode === "unit") {
+    return rp;
+  }
+  if (spec.mode === "tiered") {
+    return `${lang === "en" ? "From" : "Mulai"} ${rp}`;
+  }
+  return `${rp} / ${spec.baseQty.toLocaleString("id-ID")}`;
+}

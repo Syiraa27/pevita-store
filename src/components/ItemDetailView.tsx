@@ -9,7 +9,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  computeSpecPrice,
+  formatShortRate,
+  getAssetPricing,
+  getServiceOptionPricing,
+} from "../data/pricing";
 import { getServiceOptionThumb } from "../data/townshipServices";
+import { formatRupiah } from "../utils/format";
 import {
   UI_COPY,
   getAssetName,
@@ -100,6 +107,21 @@ export function ItemDetailView({
         : localizedCategoryTitle
       : localizedCategoryTitle;
 
+  const pricingSpec =
+    target.kind === "asset" && target.group
+      ? getAssetPricing(target.group, target.item)
+      : target.service && target.optionLabel
+        ? getServiceOptionPricing(target.service.id, target.optionLabel)
+        : { mode: "quote" as const, basePrice: 0, baseQty: 1 };
+
+  const isUnitOnly = pricingSpec.mode === "unit";
+  const isTiered = pricingSpec.mode === "tiered" && Boolean(pricingSpec.tiers?.length);
+  const effectiveQty = isUnitOnly ? 1 : qtyInput;
+  const computedPrice = computeSpecPrice(pricingSpec, effectiveQty);
+  const rateText = formatShortRate(pricingSpec, lang);
+  const bonusNote = lang === "en" ? pricingSpec.bonusNoteEn : pricingSpec.bonusNoteId;
+  const activePresets = pricingSpec.presets ?? QTY_PRESETS;
+
   const itemKey =
     target.kind === "asset"
       ? (target.item?.p ?? itemTitle)
@@ -112,7 +134,7 @@ export function ItemDetailView({
   }, [itemKey, initialQuantity]);
 
   const handleSaveClick = () => {
-    const cleanQty = Math.max(1, qtyInput);
+    const cleanQty = isUnitOnly ? 1 : Math.max(1, qtyInput);
     onSave(cleanQty);
     setSavedFeedback(true);
   };
@@ -157,6 +179,9 @@ export function ItemDetailView({
           <span className="absolute left-3 top-3 z-10 rounded-full bg-[var(--lime)] px-3 py-1 text-[10.5px] font-bold text-[var(--lime-ink)]">
             {itemSubLabel}
           </span>
+          <span className="tabular-nums absolute right-3 top-3 z-10 rounded-full border border-[var(--border)] bg-[var(--bg-card)]/95 px-3 py-1 text-[10.5px] font-extrabold text-[var(--ink)] shadow-sm">
+            {rateText}
+          </span>
         </div>
       </KineticMediaReveal>
 
@@ -179,15 +204,23 @@ export function ItemDetailView({
           stagger={0.038}
           className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)]"
           text={
-            target.kind === "asset" && target.item?.c
-              ? t.detailDescAsset(target.item.c)
-              : t.detailDescOpt(localizedCategoryTitle)
+            isUnitOnly
+              ? t.detailDescUnit(localizedCategoryTitle)
+              : target.kind === "asset" && target.item?.c
+                ? t.detailDescAsset(target.item.c)
+                : t.detailDescOpt(localizedCategoryTitle)
           }
           triggerKey={`item-desc-${itemKey}`}
         />
+
+        {bonusNote && (
+          <p className="mt-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] px-3 py-2 text-[11px] font-semibold text-[var(--ink-body)]">
+            {bonusNote}
+          </p>
+        )}
       </div>
 
-      {/* Quantity Picker Card */}
+      {/* Pricing & Quantity/Package Picker Card */}
       <KineticSequenceItem
         immediate
         index={1}
@@ -196,76 +229,140 @@ export function ItemDetailView({
         triggerKey={`item-qty-${itemKey}`}
       >
         <div className="ed-card space-y-3.5 rounded-3xl p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[var(--ink)]">
-              {t.qtyCustomTitle}
-            </span>
-            <div className="flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-0.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSavedFeedback(false);
-                  setQtyInput((q) => Math.max(1, q - 1));
-                }}
-                aria-label="Kurangi jumlah"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={qtyInput}
-                onChange={(e) => {
-                  setSavedFeedback(false);
-                  const val = parseInt(e.target.value, 10);
-                  setQtyInput(Number.isFinite(val) && val > 0 ? val : 1);
-                }}
-                aria-label="Jumlah custom"
-                className="tabular-nums w-20 bg-transparent text-center text-sm font-extrabold text-[var(--ink)] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setSavedFeedback(false);
-                  setQtyInput((q) => q + 1);
-                }}
-                aria-label="Tambah jumlah"
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
+          {isUnitOnly ? (
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="mono-font block text-[10px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                  {t.unitFixedBadge}
+                </span>
+                <span className="text-xs font-bold text-[var(--ink)]">
+                  {t.unitPackageTitle}
+                </span>
+              </div>
+              <span className="tabular-nums display-font text-lg font-extrabold text-[var(--ink)]">
+                {pricingSpec.basePrice > 0
+                  ? formatRupiah(pricingSpec.basePrice, lang)
+                  : rateText}
+              </span>
             </div>
-          </div>
-
-          <div>
-            <span className="mono-font mb-1.5 block text-[10.5px] font-medium text-[var(--ink-muted)]">
-              {t.quickSelectTitle}:
-            </span>
-            <div className="grid grid-cols-3 gap-2">
-              {QTY_PRESETS.map((presetQty) => {
-                const active = qtyInput === presetQty;
-                return (
+          ) : isTiered && pricingSpec.tiers ? (
+            <div>
+              <span className="mono-font mb-2 block text-[10.5px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+                {t.selectTierTitle}
+              </span>
+              <div className="space-y-2">
+                {pricingSpec.tiers.map((tier) => {
+                  const active = qtyInput === tier.qty;
+                  return (
+                    <button
+                      key={tier.qty}
+                      type="button"
+                      onClick={() => {
+                        setSavedFeedback(false);
+                        setQtyInput(tier.qty);
+                      }}
+                      className={`flex min-h-[44px] w-full items-center justify-between rounded-2xl border px-3.5 py-2 text-left transition-colors ${
+                        active
+                          ? "border-[var(--cobalt)] bg-[var(--bg-muted)] ring-1 ring-[var(--cobalt)]"
+                          : "border-[var(--border)] bg-[var(--bg)]"
+                      }`}
+                    >
+                      <span className="text-xs font-bold text-[var(--ink)]">
+                        {lang === "en" ? tier.labelEn : tier.labelId}
+                      </span>
+                      <span className="tabular-nums text-xs font-extrabold text-[var(--ink)]">
+                        {formatRupiah(tier.price, lang)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[var(--ink)]">
+                  {t.qtyCustomTitle}
+                </span>
+                <div className="flex items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-0.5">
                   <button
-                    key={presetQty}
                     type="button"
                     onClick={() => {
                       setSavedFeedback(false);
-                      setQtyInput(presetQty);
+                      setQtyInput((q) => Math.max(1, q - 1));
                     }}
-                    className={`tabular-nums h-10 rounded-full border text-xs font-bold transition-colors active:scale-95 ${
-                      active
-                        ? "border-[var(--cobalt)] bg-[var(--lime)] text-[var(--lime-ink)]"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-body)]"
-                    }`}
+                    aria-label="Kurangi jumlah"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
                   >
-                    {presetQty.toLocaleString("id-ID")}
+                    <Minus className="h-3.5 w-3.5" />
                   </button>
-                );
-              })}
-            </div>
-          </div>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={qtyInput}
+                    onChange={(e) => {
+                      setSavedFeedback(false);
+                      const val = parseInt(e.target.value, 10);
+                      setQtyInput(Number.isFinite(val) && val > 0 ? val : 1);
+                    }}
+                    aria-label="Jumlah custom"
+                    className="tabular-nums w-20 bg-transparent text-center text-sm font-extrabold text-[var(--ink)] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedFeedback(false);
+                      setQtyInput((q) => q + 1);
+                    }}
+                    aria-label="Tambah jumlah"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink)] active:bg-[var(--bg-muted)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <span className="mono-font mb-1.5 block text-[10.5px] font-medium text-[var(--ink-muted)]">
+                  {t.quickSelectTitle}:
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {activePresets.map((presetQty) => {
+                    const active = qtyInput === presetQty;
+                    return (
+                      <button
+                        key={presetQty}
+                        type="button"
+                        onClick={() => {
+                          setSavedFeedback(false);
+                          setQtyInput(presetQty);
+                        }}
+                        className={`tabular-nums h-10 rounded-full border text-xs font-bold transition-colors active:scale-95 ${
+                          active
+                            ? "border-[var(--cobalt)] bg-[var(--lime)] text-[var(--lime-ink)]"
+                            : "border-[var(--border)] bg-[var(--bg)] text-[var(--ink-body)]"
+                        }`}
+                      >
+                        {presetQty.toLocaleString("id-ID")}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--border)] pt-2.5">
+                <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                  {t.subtotalLabel} ({rateText})
+                </span>
+                <span className="tabular-nums display-font text-base font-extrabold text-[var(--ink)]">
+                  {computedPrice > 0
+                    ? formatRupiah(computedPrice, lang)
+                    : t.confirmAdminWa}
+                </span>
+              </div>
+            </>
+          )}
 
           <div className="flex items-center gap-2 pt-1">
             {isAlreadyInCart && (
@@ -287,9 +384,13 @@ export function ItemDetailView({
               onClick={handleSaveClick}
               className="h-11 flex-1 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-[0.98]"
             >
-              {isAlreadyInCart
-                ? t.saveUpdateCart(qtyInput.toLocaleString("id-ID"))
-                : t.addToCartBtn(qtyInput.toLocaleString("id-ID"))}
+              {isUnitOnly
+                ? isAlreadyInCart
+                  ? t.saveUpdateUnit
+                  : t.addToCartUnitBtn
+                : isAlreadyInCart
+                  ? t.saveUpdateCart(qtyInput.toLocaleString("id-ID"))
+                  : t.addToCartBtn(qtyInput.toLocaleString("id-ID"))}
             </button>
           </div>
 
@@ -297,7 +398,9 @@ export function ItemDetailView({
             <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--lime)] px-3.5 py-2.5 text-[var(--lime-ink)]">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                 <CheckCircle2 className="h-4 w-4" />
-                {t.savedBanner(qtyInput.toLocaleString("id-ID"))}
+                {isUnitOnly
+                  ? t.savedBannerUnit
+                  : t.savedBanner(qtyInput.toLocaleString("id-ID"))}
               </span>
               <button
                 type="button"
