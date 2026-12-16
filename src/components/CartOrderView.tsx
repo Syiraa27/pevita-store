@@ -79,6 +79,7 @@ interface DynamicQrisCardProps {
   expiresAt?: string;
   lang: Lang;
   checking: boolean;
+  pendingFeedback?: string | null;
   onCheckStatus: () => void;
 }
 
@@ -91,6 +92,7 @@ function DynamicQrisCard({
   expiresAt,
   lang,
   checking,
+  pendingFeedback,
   onCheckStatus,
 }: DynamicQrisCardProps) {
   const t = UI_COPY[lang];
@@ -221,6 +223,12 @@ function DynamicQrisCard({
       <p className="text-center text-[10.5px] leading-snug text-[var(--ink-muted)]">
         {t.autoDetectHint}
       </p>
+
+      {pendingFeedback && (
+        <p className="rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-center text-[11px] font-medium text-amber-800">
+          {pendingFeedback}
+        </p>
+      )}
     </div>
   );
 }
@@ -376,6 +384,7 @@ export function CartOrderView({
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingOrderId, setCheckingOrderId] = useState<string | null>(null);
+  const [manualFeedback, setManualFeedback] = useState<Record<string, string>>({});
   const ordersRef = useRef(orders);
   ordersRef.current = orders;
 
@@ -386,8 +395,16 @@ export function CartOrderView({
   }, [mode]);
 
   const syncOrderStatus = useCallback(
-    async (orderId: string) => {
-      setCheckingOrderId(orderId);
+    async (orderId: string, silent = false) => {
+      if (!silent) {
+        setCheckingOrderId(orderId);
+        setManualFeedback((prev) => {
+          if (!prev[orderId]) return prev;
+          const next = { ...prev };
+          delete next[orderId];
+          return next;
+        });
+      }
       try {
         const res = await fetch(
           `${STORE_CONFIG.payApiUrl}/api/orders/${encodeURIComponent(orderId)}`,
@@ -427,14 +444,21 @@ export function CartOrderView({
             expiresAt: data.order.expiresAt ?? existing.expiresAt,
             totalAmount: data.order.payAmount ?? existing.totalAmount,
           });
+        } else if (!silent && data.order.status === "PENDING") {
+          setManualFeedback((prev) => ({
+            ...prev,
+            [orderId]: t.checkPendingFeedback,
+          }));
         }
       } catch {
         // ignore transient polling error
       } finally {
-        setCheckingOrderId((curr) => (curr === orderId ? null : curr));
+        if (!silent) {
+          setCheckingOrderId((curr) => (curr === orderId ? null : curr));
+        }
       }
     },
-    [onUpdateOrder],
+    [onUpdateOrder, t.checkPendingFeedback],
   );
 
   const hasPendingOrders = useMemo(
@@ -447,11 +471,11 @@ export function CartOrderView({
     const pollPending = () => {
       const pendingList = ordersRef.current.filter((o) => o.status === "PENDING");
       pendingList.forEach((o) => {
-        void syncOrderStatus(o.orderId);
+        void syncOrderStatus(o.orderId, true);
       });
     };
     pollPending();
-    const timer = window.setInterval(pollPending, 4000);
+    const timer = window.setInterval(pollPending, 5000);
     return () => window.clearInterval(timer);
   }, [mode, hasPendingOrders, syncOrderStatus]);
 
@@ -1168,7 +1192,7 @@ export function CartOrderView({
                               : t.statusWaiting;
 
                   const badgeStyle = isPaid
-                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                    ? "bg-emerald-600 text-white shadow-sm"
                     : isExpired
                       ? "bg-red-100 text-red-700 border border-red-200"
                       : isPendingQris
@@ -1178,7 +1202,9 @@ export function CartOrderView({
                   return (
                     <div
                       key={order.orderId}
-                      className="ed-card space-y-3 rounded-2xl p-4"
+                      className={`ed-card space-y-3 rounded-2xl p-4 ${
+                        isPaid ? "ring-2 ring-emerald-500/45" : ""
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -1214,17 +1240,23 @@ export function CartOrderView({
                           expiresAt={order.expiresAt}
                           lang={lang}
                           checking={checkingOrderId === order.orderId}
-                          onCheckStatus={() => void syncOrderStatus(order.orderId)}
+                          pendingFeedback={manualFeedback[order.orderId]}
+                          onCheckStatus={() => void syncOrderStatus(order.orderId, false)}
                         />
                       )}
 
                       {isPaid && (
-                        <div className="flex items-start gap-2 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3 py-2.5 text-emerald-900">
-                          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                          <div className="min-w-0 text-[11px] leading-snug">
-                            <p className="font-bold">{t.paidSuccessBanner}</p>
+                        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3.5 py-3">
+                          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                          <div className="min-w-0 text-[11.5px] leading-snug">
+                            <p className="font-extrabold text-emerald-700">
+                              {t.paidSuccessBanner}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[var(--ink-body)]">
+                              {t.paidSuccessSubtext}
+                            </p>
                             {order.paidAt && (
-                              <p className="text-emerald-700">
+                              <p className="mt-1 text-[10.5px] font-medium text-emerald-700">
                                 {formatDateTime(order.paidAt, lang)}
                                 {order.payerSender
                                   ? ` · ${order.payerSender}`
