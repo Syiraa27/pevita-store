@@ -41,7 +41,6 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "All Avatar": "All Avatars",
   "All Badge": "All Badges",
   "All Title": "All Titles",
-  "Up Level Akun": "Account Level Up",
   // Dompet
   Coin: "Coins",
   "Dollar (TCash)": "Township Cash (TCash)",

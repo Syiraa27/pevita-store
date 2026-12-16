@@ -241,7 +241,9 @@ export function App() {
   const [draftItems, setDraftItems] = useState<OrderDraftItem[]>(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
-      return raw ? (JSON.parse(raw) as OrderDraftItem[]) : [];
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as OrderDraftItem[];
+      return parsed.filter((item) => item.id !== "ts-profil-Up Level Akun");
     } catch {
       return [];
     }
@@ -1203,7 +1205,7 @@ export function App() {
                         baseDelay={0.12}
                         className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/85 px-2.5 py-1.5"
                       >
-                        <p className="display-font text-[13px] font-extrabold leading-tight text-[var(--cobalt)]">
+                        <p className="display-font text-[13px] font-extrabold leading-tight text-[var(--ink)]">
                           <KineticCounter target={24} duration={720} />
                         </p>
                         <p className="mt-0.5 truncate text-[9.5px] font-medium text-[var(--ink-muted)]">
@@ -1235,7 +1237,7 @@ export function App() {
                         className="flex w-full items-center justify-between gap-2 text-left"
                       >
                         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink)]">
-                          <HelpCircle className="h-3.5 w-3.5 text-[var(--cobalt)]" />
+                          <HelpCircle className="h-3.5 w-3.5 text-[var(--ink)]" />
                           <span>{t.howToOrderLabel}</span>
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-body)]">
@@ -1267,7 +1269,7 @@ export function App() {
                                   key={st.no}
                                   className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] px-2.5 py-2"
                                 >
-                                  <span className="mono-font text-[9.5px] font-bold text-[var(--cobalt)]">
+                                  <span className="mono-font text-[9.5px] font-bold text-[var(--ink-muted)]">
                                     {st.no}
                                   </span>
                                   <p className="mt-0.5 text-[10.5px] font-bold leading-tight text-[var(--ink)]">

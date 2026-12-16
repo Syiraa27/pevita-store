@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { PAYMENT_METHODS, STORE_CONFIG } from "../config/store";
 import {
+  computeCartBundleAdjustments,
   computeSpecPrice,
   getAssetPricing,
   getGalleryPackAllPrice,
@@ -216,7 +217,7 @@ export function CartOrderView({
   }, [mode]);
 
   const totalLineCount = draftItems.length + selectedAssets.length;
-  const fixedPriceTotal = useMemo(() => {
+  const rawPriceTotal = useMemo(() => {
     const draftSum = draftItems.reduce(
       (sum, item) => sum + resolveDraftLinePricing(item).subtotal,
       0,
@@ -227,6 +228,16 @@ export function CartOrderView({
     );
     return draftSum + assetSum;
   }, [draftItems, selectedAssets]);
+
+  const bundleAdjustments = useMemo(
+    () => computeCartBundleAdjustments(draftItems, selectedAssets),
+    [draftItems, selectedAssets],
+  );
+  const bundleDiscountTotal = useMemo(
+    () => bundleAdjustments.reduce((sum, b) => sum + b.discount, 0),
+    [bundleAdjustments],
+  );
+  const fixedPriceTotal = Math.max(0, rawPriceTotal - bundleDiscountTotal);
 
   const hasCustomPriceItems = useMemo(() => {
     const unpricedAsset = selectedAssets.some(
@@ -291,6 +302,18 @@ export function CartOrderView({
       t.paymentMethods[selectedPayment.id as keyof typeof t.paymentMethods]
         ?.name ?? selectedPayment.name;
 
+    const bundleSummaryText =
+      bundleAdjustments.length > 0
+        ? bundleAdjustments
+            .map((b) =>
+              `${lang === "en" ? b.labelEn : b.labelId} (-${formatRupiah(b.discount, lang)})`,
+            )
+            .join(", ")
+        : "";
+    const mergedNote = [note.trim(), bundleSummaryText]
+      .filter(Boolean)
+      .join(" | ");
+
     const newOrder: OrderRecord = {
       orderId: generateOrderId(),
       createdAt: new Date().toISOString(),
@@ -298,7 +321,7 @@ export function CartOrderView({
       totalAmount: fixedPriceTotal,
       paymentMethodName: localizedPayName,
       buyerContact: buyerContact.trim(),
-      note: note.trim() || undefined,
+      note: mergedNote || undefined,
       status: "Menunggu Konfirmasi Admin",
     };
 
@@ -627,6 +650,19 @@ export function CartOrderView({
                     </div>
                   );
                 })}
+                {bundleAdjustments.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--lime)]/45 px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="font-bold text-[var(--ink)]">
+                      {lang === "en" ? b.labelEn : b.labelId}
+                    </span>
+                    <span className="tabular-nums shrink-0 font-extrabold text-[var(--ink)]">
+                      -{formatRupiah(b.discount, lang)}
+                    </span>
+                  </div>
+                ))}
               </>
             )}
           </>
@@ -647,6 +683,20 @@ export function CartOrderView({
                   {totalLineCount} {t.itemUnit}
                 </span>
               </div>
+              {bundleAdjustments.length > 0 && (
+                <div className="mt-2 space-y-1 border-t border-[var(--border)] pt-2 text-xs">
+                  {bundleAdjustments.map((b) => (
+                    <div key={b.id} className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--ink-muted)]">
+                        {lang === "en" ? b.labelEn : b.labelId}
+                      </span>
+                      <span className="tabular-nums font-bold text-[var(--ink)]">
+                        -{formatRupiah(b.discount, lang)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {fixedPriceTotal > 0 && (
                 <div className="mt-2 flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
                   <span className="text-[var(--ink-muted)]">
@@ -869,6 +919,19 @@ export function CartOrderView({
                     </div>
                   </div>
                 </div>
+                ))}
+                {bundleAdjustments.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--lime)]/45 px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="font-bold text-[var(--ink)]">
+                      {lang === "en" ? b.labelEn : b.labelId}
+                    </span>
+                    <span className="tabular-nums shrink-0 font-extrabold text-[var(--ink)]">
+                      -{formatRupiah(b.discount, lang)}
+                    </span>
+                  </div>
                 ))}
               </>
             )}

@@ -1,4 +1,9 @@
-import type { AssetGroupId, AssetItem } from "../types/store";
+import type {
+  AssetGroupId,
+  AssetItem,
+  OrderDraftItem,
+  SelectedAssetEntry,
+} from "../types/store";
 
 export type PricingMode = "qty" | "unit" | "tiered" | "quote";
 
@@ -61,12 +66,14 @@ export function getServiceOptionPricing(
   optionLabel: string,
 ): ItemPricingSpec {
   switch (serviceId) {
-    case "profil": {
-      if (optionLabel === "Up Level Akun") {
-        return { mode: "unit", basePrice: 10000, baseQty: 1 };
-      }
-      return { mode: "unit", basePrice: 25000, baseQty: 1 };
-    }
+    case "profil":
+      return {
+        mode: "unit",
+        basePrice: 25000,
+        baseQty: 1,
+        bonusNoteId: "1 Kategori Rp 25.000 · Semua (5 Kategori) Rp 50.000",
+        bonusNoteEn: "Rp 25,000 / Category · All 5 Categories Rp 50,000",
+      };
 
     case "dompet": {
       const isCash = optionLabel.toLowerCase().includes("cash") || optionLabel.toLowerCase().includes("dollar");
@@ -431,16 +438,16 @@ export function getAssetPricing(
           mode: "unit",
           basePrice: 2500,
           baseQty: 1,
-          bonusNoteId: "Satuan Rp 2.500 / item · Paket All 11 Namestyle Rp 25.000",
-          bonusNoteEn: "Rp 2,500 / item · All 11 Namestyles Bundle Rp 25,000",
+          bonusNoteId: "Satuan Rp 2.500 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
+          bonusNoteEn: "Rp 2,500 / item · 1 Category Rp 25,000 · All Profile Rp 50,000",
         };
       }
       return {
         mode: "unit",
         basePrice: 1000,
         baseQty: 1,
-        bonusNoteId: "Satuan Rp 1.000 / item · Paket All Kategori Rp 25.000",
-        bonusNoteEn: "Rp 1,000 / item · Full Category Bundle Rp 25,000",
+        bonusNoteId: "Satuan Rp 1.000 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
+        bonusNoteEn: "Rp 1,000 / item · 1 Category Rp 25,000 · All Profile Rp 50,000",
       };
 
     case "skin":
@@ -523,7 +530,7 @@ export function getGalleryPackAllPrice(
     case "stickers":
       return 30000;
     case "profile":
-      return 25000;
+      return sub && sub !== "Semua" ? 25000 : 50000;
     case "perks":
       return 50000;
     case "achievements":
@@ -608,4 +615,116 @@ export function formatShortRate(
     return `${rp} / ${m}${lang === "en" ? "M" : " Jt"}`;
   }
   return `${rp} / ${spec.baseQty.toLocaleString("id-ID")}`;
+}
+
+export interface BundleAdjustment {
+  id: string;
+  labelId: string;
+  labelEn: string;
+  cappedPrice: number;
+  discount: number;
+}
+
+const SERVICE_ALL_BUNDLE_CAPS: Array<{
+  serviceId: string;
+  capPrice: number;
+  labelId: string;
+  labelEn: string;
+}> = [
+  {
+    serviceId: "profil",
+    capPrice: 50000,
+    labelId: "Paket Semua Profil (Rp 50rb)",
+    labelEn: "All Profile Bundle (Rp 50k)",
+  },
+  {
+    serviceId: "perks-buff",
+    capPrice: 50000,
+    labelId: "Paket Semua Perks & Buff (Rp 50rb)",
+    labelEn: "All Perks & Buff Bundle (Rp 50k)",
+  },
+  {
+    serviceId: "selesaikan-misi",
+    capPrice: 55000,
+    labelId: "Paket Semua Event Misi (Rp 55rb)",
+    labelEn: "All Events Bundle (Rp 55k)",
+  },
+];
+
+/** Returns bundle hint text for Service Packs / All header in CategoryDetailView */
+export function getServicePackHint(
+  serviceId: string,
+  lang: "id" | "en",
+): string | null {
+  if (serviceId === "profil") {
+    return lang === "en"
+      ? "Rp 25,000 / Category · All = Rp 50,000"
+      : "1 Kategori Rp 25.000 · Semua Rp 50.000";
+  }
+  if (serviceId === "perks-buff") {
+    return lang === "en"
+      ? "Rp 10,000 each · All (7) = Rp 50,000"
+      : "Satuan Rp 10.000 · Semua (7) Rp 50.000";
+  }
+  if (serviceId === "selesaikan-misi") {
+    return lang === "en"
+      ? "Rp 15,000 each · All (9) = Rp 55,000"
+      : "Satuan Rp 15.000 · Semua (9) Rp 55.000";
+  }
+  return null;
+}
+
+/** Auto-caps multi-category bundles (e.g. Profile 25k/cat -> All 50k) cleanly */
+export function computeCartBundleAdjustments(
+  draftItems: OrderDraftItem[],
+  selectedAssets: SelectedAssetEntry[],
+): BundleAdjustment[] {
+  const adjustments: BundleAdjustment[] = [];
+
+  for (const rule of SERVICE_ALL_BUNDLE_CAPS) {
+    let rawSum = 0;
+    for (const item of draftItems) {
+      const parsed = parseServiceDraftId(item.id);
+      if (parsed?.serviceId === rule.serviceId) {
+        const spec = getServiceOptionPricing(parsed.serviceId, parsed.optionLabel);
+        rawSum += computeSpecPrice(spec, item.quantity);
+      }
+    }
+    if (rule.serviceId === "profil") {
+      for (const entry of selectedAssets) {
+        if (entry.packId && entry.group === "profile") {
+          const sub = entry.packId.split(":")[2] ?? entry.item.s;
+          rawSum += getGalleryPackAllPrice("profile", sub);
+        }
+      }
+    }
+    if (rawSum > rule.capPrice) {
+      adjustments.push({
+        id: `bundle-${rule.serviceId}`,
+        labelId: rule.labelId,
+        labelEn: rule.labelEn,
+        cappedPrice: rule.capPrice,
+        discount: rawSum - rule.capPrice,
+      });
+    }
+  }
+
+  let skinRaw = 0;
+  for (const entry of selectedAssets) {
+    if (entry.packId && entry.group === "skin") {
+      const sub = entry.packId.split(":")[2] ?? entry.item.s;
+      skinRaw += getGalleryPackAllPrice("skin", sub);
+    }
+  }
+  if (skinRaw > 50000) {
+    adjustments.push({
+      id: "bundle-skin",
+      labelId: "Paket Semua Skin (Rp 50rb)",
+      labelEn: "All Skins Bundle (Rp 50k)",
+      cappedPrice: 50000,
+      discount: skinRaw - 50000,
+    });
+  }
+
+  return adjustments;
 }

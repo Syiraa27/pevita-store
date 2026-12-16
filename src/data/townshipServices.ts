@@ -159,7 +159,6 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "All Avatar",
       "All Badge",
       "All Title",
-      "Up Level Akun",
     ],
     itemThumbs: {
       "All Namestyle": "/township/profile/Namestyle/bubble.webp",
@@ -167,7 +166,6 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "All Avatar": "/township/profile/Avatar/ava1.webp",
       "All Badge": "/township/profile/Badge/badge_01_grand.webp",
       "All Title": "/township/profile/Tittle/exp_rank_47_grand.webp",
-      "Up Level Akun": "/township/perks_stats/statistic/01_town_level.webp",
     },
     galleries: [
       { label: "Lihat Namestyle", group: "profile", sub: "Namestyle" },

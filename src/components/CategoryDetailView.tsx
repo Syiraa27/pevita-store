@@ -13,6 +13,7 @@ import {
   getAssetPricing,
   getGalleryPackAllPrice,
   getServiceOptionPricing,
+  getServicePackHint,
 } from "../data/pricing";
 import { getServiceOptionThumb } from "../data/townshipServices";
 import { formatRupiah } from "../utils/format";
@@ -474,15 +475,24 @@ export function CategoryDetailView({
           );
         })()}
 
-        {viewMode === "options" && service && filteredServiceItems.length > 0 && (
+        {viewMode === "options" && service && filteredServiceItems.length > 0 && (() => {
+          const packHint = getServicePackHint(service.id, lang);
+          return (
           <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
-            <span className="tabular-nums text-[11.5px] font-semibold text-[var(--ink-muted)]">
-              {t.markedFraction(markedServiceCount, serviceItems.length)}
-            </span>
+            <div className="min-w-0">
+              <span className="tabular-nums block text-[11.5px] font-semibold text-[var(--ink-muted)]">
+                {t.markedFraction(markedServiceCount, serviceItems.length)}
+              </span>
+              {packHint && (
+                <span className="tabular-nums mt-0.5 block text-[11px] font-extrabold text-[var(--ink)]">
+                  {packHint}
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => onToggleAllServiceItems(service)}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-bold transition-transform active:scale-95 ${
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-bold transition-transform active:scale-95 ${
                 allServiceSelected
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "bg-[var(--lime)] text-[var(--lime-ink)]"
@@ -496,7 +506,8 @@ export function CategoryDetailView({
               </span>
             </button>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Main Grid with Scroll Fade Reveal */}
@@ -601,7 +612,7 @@ export function CategoryDetailView({
                           <span className="mt-1.5 line-clamp-2 min-h-[26px] px-0.5 text-[10.5px] font-semibold leading-tight text-[var(--ink)]">
                             {displayName}
                           </span>
-                          <span className="display-font tabular-nums mt-0.5 truncate px-0.5 text-[10.5px] font-bold text-[var(--cobalt)]">
+                          <span className="display-font tabular-nums mt-0.5 truncate px-0.5 text-[10.5px] font-bold text-[var(--ink)]">
                             {shortRate}
                           </span>
                         </button>
@@ -716,7 +727,7 @@ export function CategoryDetailView({
                     </span>
                     <span
                       className={`mt-0.5 inline-block text-[10.5px] font-semibold ${
-                        saved ? "text-[var(--cobalt)]" : "text-[var(--ink-muted)]"
+                        saved ? "text-[var(--ink-body)]" : "text-[var(--ink-muted)]"
                       }`}
                     >
                       {saved

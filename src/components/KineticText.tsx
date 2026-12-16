@@ -695,7 +695,7 @@ export function KineticBrandLogo({
             damping: 20,
             delay: 0.14,
           }}
-          className="font-semibold text-[var(--cobalt)]"
+          className="font-semibold text-[var(--ink-muted)]"
         >
           {label}
         </motion.span>

@@ -602,26 +602,16 @@ html[data-theme="dark"] .hero-keynote-sweep {
 }
 
 .hero-highlight-span .kw-word-inner {
-  background: linear-gradient(96deg, #1b2034 0%, #445896 58%, #5b72b5 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-html[data-theme="dark"] .hero-highlight-span .kw-word-inner {
-  background: linear-gradient(96deg, #ffffff 0%, #dff0c8 56%, #b4cbff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ink);
 }
 
 .hero-typewriter-pill .tw-shell > span:first-child {
-  color: var(--cobalt);
+  color: var(--ink-muted);
   opacity: 0.95;
 }
 
 .hero-typewriter-pill .tw-cursor {
-  background: var(--cobalt);
+  background: var(--ink);
 }
 
 .hero-cross {
