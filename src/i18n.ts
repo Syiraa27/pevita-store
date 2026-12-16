@@ -743,7 +743,10 @@ export const UI_COPY = {
     confirmWaPriceShort: "Konfirmasi harga di WA",
     proceedCheckoutBtn: (n: number) => `Lanjut Checkout (${n})`,
     createInvoiceBtn: "Buat Invoice & Bayar QRIS",
-    creatingInvoiceBtn: "Membuat QRIS & Invoice...",
+    createInvoiceWaBtn: "Buat Invoice & Chat WA Admin",
+    creatingInvoiceBtn: "Membuat Invoice...",
+    intlWaHint:
+      "Khusus pembeli luar negeri (PayPal, Wise, atau transfer internasional). Admin akan bantu proses pembayaran langsung lewat chat WhatsApp.",
     qrisCheckoutHint:
       "Nominal tepat + kode unik 3 digit dibuat otomatis setelah kamu tekan Buat Invoice, lalu status langsung berubah LUNAS saat dibayar.",
     statusWaiting: "Menunggu Konfirmasi Admin",
@@ -785,16 +788,12 @@ export const UI_COPY = {
     veilOrders: "Riwayat Invoice",
     paymentMethods: {
       qris: {
-        name: "QRIS (Semua E-Wallet & Bank)",
-        note: "DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri",
+        name: "QRIS Otomatis (Rekomendasi)",
+        note: "Semua E-Wallet & Bank Indonesia · Lunas otomatis dalam detik",
       },
-      ewallet: {
-        name: "DANA / GoPay / OVO / ShopeePay",
-        note: "Kirim bukti transfer via WhatsApp",
-      },
-      bank: {
-        name: "Transfer Bank",
-        note: "Konfirmasi cepat via WhatsApp admin",
+      intl_wa: {
+        name: "Pembayaran Luar Negeri (Chat WA)",
+        note: "PayPal / Wise / Transfer Internasional via WhatsApp admin",
       },
     },
   },
@@ -968,7 +967,10 @@ export const UI_COPY = {
     confirmWaPriceShort: "Confirm price on WA",
     proceedCheckoutBtn: (n: number) => `Checkout (${n})`,
     createInvoiceBtn: "Create Invoice & Pay QRIS",
-    creatingInvoiceBtn: "Creating QRIS & Invoice...",
+    createInvoiceWaBtn: "Create Invoice & Chat on WA",
+    creatingInvoiceBtn: "Creating Invoice...",
+    intlWaHint:
+      "For international buyers (PayPal, Wise, or overseas transfer). Our admin will assist your payment directly via WhatsApp chat.",
     qrisCheckoutHint:
       "Exact amount + 3-digit unique code is generated right after checkout, and your invoice automatically turns PAID once transferred.",
     statusWaiting: "Awaiting Admin Confirmation",
@@ -1010,16 +1012,12 @@ export const UI_COPY = {
     veilOrders: "Invoice History",
     paymentMethods: {
       qris: {
-        name: "QRIS (All E-Wallets & Banks)",
-        note: "DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri",
+        name: "Auto QRIS (Recommended)",
+        note: "All Indonesian E-Wallets & Banks · Instant auto-verification",
       },
-      ewallet: {
-        name: "DANA / GoPay / OVO / ShopeePay",
-        note: "Send transfer proof via WhatsApp",
-      },
-      bank: {
-        name: "Bank Transfer",
-        note: "Fast confirmation via WhatsApp admin",
+      intl_wa: {
+        name: "International Payment (WA Chat)",
+        note: "PayPal / Wise / Overseas transfer via WhatsApp admin",
       },
     },
   },

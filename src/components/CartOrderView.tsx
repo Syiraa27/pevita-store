@@ -499,14 +499,16 @@ export function CartOrderView({
   );
 
   const hasPendingOrders = useMemo(
-    () => orders.some((o) => o.status === "PENDING"),
+    () => orders.some((o) => o.status === "PENDING" && Boolean(o.qrisPayload)),
     [orders],
   );
 
   useEffect(() => {
     if (mode !== "orders" || !hasPendingOrders) return;
     const pollPending = () => {
-      const pendingList = ordersRef.current.filter((o) => o.status === "PENDING");
+      const pendingList = ordersRef.current.filter(
+        (o) => o.status === "PENDING" && Boolean(o.qrisPayload),
+      );
       pendingList.forEach((o) => {
         void syncOrderStatus(o.orderId, true);
       });
@@ -1142,7 +1144,7 @@ export function CartOrderView({
                 })}
               </div>
 
-              {paymentId === "qris" && (
+              {paymentId === "qris" ? (
                 <div className="mt-2 flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] p-3.5 text-center">
                   <span className="mono-font mb-1.5 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
                     QRIS · {STORE_CONFIG.qrisMerchantName}
@@ -1151,6 +1153,15 @@ export function CartOrderView({
                     {fixedPriceTotal > 0 && !hasCustomPriceItems
                       ? t.qrisCheckoutHint
                       : t.qrisGuide}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] p-3.5 text-center">
+                  <span className="mono-font mb-1.5 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                    INTERNATIONAL · WHATSAPP ADMIN
+                  </span>
+                  <p className="text-[11.5px] leading-relaxed text-[var(--ink-body)]">
+                    {t.intlWaHint}
                   </p>
                 </div>
               )}
@@ -1222,7 +1233,7 @@ export function CartOrderView({
                         ? t.statusProcessed
                         : order.status === "EXPIRED"
                           ? t.statusExpired
-                          : order.status === "PENDING"
+                          : isPendingQris
                             ? t.statusPending
                             : order.status === "QUOTE"
                               ? t.statusQuote
@@ -1438,7 +1449,11 @@ export function CartOrderView({
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>
-                {isSubmitting ? t.creatingInvoiceBtn : t.createInvoiceBtn}
+                {isSubmitting
+                  ? t.creatingInvoiceBtn
+                  : paymentId === "qris"
+                    ? t.createInvoiceBtn
+                    : t.createInvoiceWaBtn}
               </span>
             </button>
           )}

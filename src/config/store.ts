@@ -15,17 +15,12 @@ export const STORE_CONFIG = {
 export const PAYMENT_METHODS = [
   {
     id: "qris",
-    name: "QRIS (Semua E-Wallet & Bank)",
-    note: "DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri",
+    name: "QRIS Otomatis (Rekomendasi)",
+    note: "DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri · Verifikasi instan",
   },
   {
-    id: "ewallet",
-    name: "DANA / GoPay / OVO / ShopeePay",
-    note: "Kirim bukti transfer via WhatsApp",
-  },
-  {
-    id: "bank",
-    name: "Transfer Bank",
-    note: "Konfirmasi cepat via WhatsApp admin",
+    id: "intl_wa",
+    name: "Pembayaran Luar Negeri (Chat WA)",
+    note: "PayPal / Wise / Transfer Internasional via WhatsApp admin",
   },
 ] as const;
