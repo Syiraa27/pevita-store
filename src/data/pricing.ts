@@ -653,6 +653,34 @@ const PROFILE_OPTION_TO_SUB: Record<string, string> = {
   "All Title": "Tittle",
 };
 
+/** Returns bundle hint text for Service Packs / All header in CategoryDetailView */
+export function getServicePackHint(
+  serviceId: string,
+  lang: "id" | "en",
+): string | null {
+  if (serviceId === "profil") {
+    return lang === "en"
+      ? "Rp 25,000 / Category · All = Rp 50,000"
+      : "1 Kategori Rp 25.000 · Semua Rp 50.000";
+  }
+  if (serviceId === "dekorasi-skin-stiker") {
+    return lang === "en"
+      ? "All Decor/Skin Rp 50k · All Stickers Rp 30k"
+      : "All Dekor/Skin Rp 50rb · All Stiker Rp 30rb";
+  }
+  if (serviceId === "perks-buff") {
+    return lang === "en"
+      ? "Rp 10,000 each · All (7) = Rp 50,000"
+      : "Satuan Rp 10.000 · Semua (7) Rp 50.000";
+  }
+  if (serviceId === "selesaikan-misi") {
+    return lang === "en"
+      ? "Rp 15,000 each · All (9) = Rp 55,000"
+      : "Satuan Rp 15.000 · Semua (9) Rp 55.000";
+  }
+  return null;
+}
+
 /** Auto-caps multi-category & individual item bundles (Profile, Skin, Decor, Stickers) cleanly */
 export function computeCartBundleAdjustments(
   draftItems: OrderDraftItem[],
