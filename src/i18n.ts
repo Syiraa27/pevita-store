@@ -582,6 +582,10 @@ export const UI_COPY = {
     themeToLight: "Ganti ke tema terang",
     langToggleLabel: "Ganti bahasa ke Inggris",
     historyPill: "Riwayat",
+    heroLiveBadge: "ONLINE",
+    heroStatAssets: "Aset Visual",
+    heroStatCategories: "Kategori",
+    heroStatSpeed: "Proses WA",
     heroPhrases: [
       "Township · 2.567 Aset Visual",
       "Sewa Aplikasi Pevita Workspace",
@@ -769,6 +773,10 @@ export const UI_COPY = {
     themeToLight: "Switch to light theme",
     langToggleLabel: "Switch language to Indonesian",
     historyPill: "Orders",
+    heroLiveBadge: "ONLINE",
+    heroStatAssets: "Visual Assets",
+    heroStatCategories: "Categories",
+    heroStatSpeed: "WA Process",
     heroPhrases: [
       "Township · 2,567 Visual Assets",
       "Pevita Workspace App Rental",

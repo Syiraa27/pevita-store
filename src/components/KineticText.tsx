@@ -593,6 +593,45 @@ export function RemotionScrollBar({
   return <motion.div className="remotion-scroll-bar" style={{ scaleX }} aria-hidden="true" />;
 }
 
+export function RemotionHeroBackdrop() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="hero-aurora-a" />
+      <div className="hero-aurora-b" />
+      <div className="hero-grid-overlay" />
+      <div className="hero-keynote-sweep" />
+      <span className="hero-cross is-tl">+</span>
+      <span className="hero-cross is-tr">+</span>
+      <span className="hero-cross is-bl">+</span>
+      <span className="hero-cross is-br">+</span>
+
+      <svg
+        viewBox="0 0 360 180"
+        className="absolute inset-0 h-full w-full opacity-55"
+        fill="none"
+        preserveAspectRatio="none"
+      >
+        <motion.path
+          d="M-12 142 C 96 112, 204 148, 372 44"
+          stroke="url(#heroOrbitGrad)"
+          strokeWidth="1.25"
+          strokeDasharray="4 4"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 0.7 }}
+          transition={{ duration: 1.15, ease: REMOTION_EASE }}
+        />
+        <defs>
+          <linearGradient id="heroOrbitGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#8fa2d6" stopOpacity="0.1" />
+            <stop offset="55%" stopColor="#dff0c8" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#b4cbff" stopOpacity="0.2" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  );
+}
+
 export function KineticBrandLogo({
   label = "store",
   onClick,
@@ -614,38 +653,41 @@ export function KineticBrandLogo({
         initial={{ scale: 0.72, rotate: -10, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 250, damping: 18, mass: 0.7 }}
-        className="brand-emblem-tile shrink-0"
+        className="brand-emblem-shell shrink-0"
         aria-hidden="true"
       >
-        <span className="brand-sheen-layer" />
-        <motion.svg
-          viewBox="0 0 24 24"
-          className="brand-orbit-spark relative z-10 h-[18px] w-[18px]"
-          fill="none"
-        >
-          <motion.path
-            d="M7.5 18.5V6H12.6C15.1 6 16.6 7.4 16.6 9.6C16.6 11.8 15.1 13.2 12.6 13.2H7.5"
-            stroke="currentColor"
-            strokeWidth="2.35"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={{ pathLength: 0, opacity: 0.2 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.72, ease: REMOTION_EASE }}
-          />
-          <motion.path
-            d="M17.5 4.2L18.1 5.9L19.8 6.5L18.1 7.1L17.5 8.8L16.9 7.1L15.2 6.5L16.9 5.9L17.5 4.2Z"
-            fill="var(--lime)"
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{
-              type: "spring",
-              stiffness: 280,
-              damping: 16,
-              delay: 0.22,
-            }}
-          />
-        </motion.svg>
+        <span className="brand-emblem-ring" />
+        <span className="brand-emblem-tile">
+          <span className="brand-sheen-layer" />
+          <motion.svg
+            viewBox="0 0 24 24"
+            className="brand-orbit-spark relative z-10 h-[18px] w-[18px]"
+            fill="none"
+          >
+            <motion.path
+              d="M7.5 18.5V6H12.6C15.1 6 16.6 7.4 16.6 9.6C16.6 11.8 15.1 13.2 12.6 13.2H7.5"
+              stroke="currentColor"
+              strokeWidth="2.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0, opacity: 0.2 }}
+              animate={{ pathLength: 1, opacity: 1 }}
+              transition={{ duration: 0.72, ease: REMOTION_EASE }}
+            />
+            <motion.path
+              d="M17.5 4.2L18.1 5.9L19.8 6.5L18.1 7.1L17.5 8.8L16.9 7.1L15.2 6.5L16.9 5.9L17.5 4.2Z"
+              fill="var(--lime)"
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{
+                type: "spring",
+                stiffness: 280,
+                damping: 16,
+                delay: 0.22,
+              }}
+            />
+          </motion.svg>
+        </span>
       </motion.span>
 
       <span className="flex min-w-0 flex-col justify-center leading-none">
