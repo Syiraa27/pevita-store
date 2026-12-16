@@ -415,16 +415,16 @@ html[data-theme="dark"] .blueprint-grid-spot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   padding: 1.5px;
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 8px 18px rgba(27, 32, 52, 0.22);
+  box-shadow: 0 2px 8px rgba(27, 32, 52, 0.14);
 }
 
 html[data-theme="dark"] .brand-emblem-shell {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.36);
 }
 
 .brand-emblem-ring {
@@ -433,9 +433,9 @@ html[data-theme="dark"] .brand-emblem-shell {
   background: conic-gradient(
     from 0deg,
     #8fa2d6 0deg,
-    #dff0c8 110deg,
+    #dfe6f8 110deg,
     #4b5d96 220deg,
-    #f3d0c0 300deg,
+    #c9d6f4 300deg,
     #8fa2d6 360deg
   );
   animation: brandHaloSpin 7s linear infinite;
@@ -457,11 +457,11 @@ html[data-theme="dark"] .brand-emblem-shell {
   justify-content: center;
   width: 100%;
   height: 100%;
-  border-radius: 10.5px;
-  background: linear-gradient(145deg, #161c31 0%, #273256 58%, #41538a 100%);
+  border-radius: 8.5px;
+  background: linear-gradient(145deg, #161c31 0%, #273256 62%, #3d4f84 100%);
   color: #ffffff;
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 html[data-theme="dark"] .brand-emblem-tile {
@@ -470,72 +470,47 @@ html[data-theme="dark"] .brand-emblem-tile {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
-/* Soft Porcelain White Pastel Keynote Hero Stage (Light & Dark Responsive) */
+/* Spotless Porcelain White Hero Stage (Light & Dark Responsive) */
 .hero-keynote-stage {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(142deg, #ffffff 0%, #f7f9fe 58%, #f3f7ef 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #fcfdff 62%, #f6f8fd 100%);
   border: 1px solid var(--border);
   box-shadow:
     var(--shadow-card),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 html[data-theme="dark"] .hero-keynote-stage {
-  background: linear-gradient(142deg, #232942 0%, #1d233a 58%, #252e4a 100%);
+  background: linear-gradient(155deg, #232942 0%, #1e243b 62%, #242c47 100%);
   border-color: rgba(245, 242, 235, 0.16);
   box-shadow:
     var(--shadow-card),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.hero-aurora-a,
-.hero-aurora-b {
+.hero-aurora-a {
   position: absolute;
   border-radius: 999px;
   pointer-events: none;
   will-change: transform;
-}
-
-.hero-aurora-a {
-  top: -54px;
-  left: -34px;
-  width: 210px;
+  top: -64px;
+  left: -40px;
+  width: 220px;
   height: 170px;
   background: radial-gradient(
     circle,
-    rgba(143, 162, 214, 0.22) 0%,
-    rgba(143, 162, 214, 0) 70%
+    rgba(130, 152, 218, 0.11) 0%,
+    rgba(130, 152, 218, 0) 70%
   );
-  animation: heroDriftA 9.5s ease-in-out infinite alternate;
-}
-
-.hero-aurora-b {
-  right: -36px;
-  bottom: -48px;
-  width: 205px;
-  height: 175px;
-  background: radial-gradient(
-    circle,
-    rgba(216, 231, 188, 0.42) 0%,
-    rgba(216, 231, 188, 0) 70%
-  );
-  animation: heroDriftB 11s ease-in-out infinite alternate;
+  animation: heroDriftA 10s ease-in-out infinite alternate;
 }
 
 html[data-theme="dark"] .hero-aurora-a {
   background: radial-gradient(
     circle,
-    rgba(125, 156, 245, 0.24) 0%,
+    rgba(125, 156, 245, 0.16) 0%,
     rgba(125, 156, 245, 0) 70%
-  );
-}
-
-html[data-theme="dark"] .hero-aurora-b {
-  background: radial-gradient(
-    circle,
-    rgba(216, 231, 188, 0.18) 0%,
-    rgba(216, 231, 188, 0) 70%
   );
 }
 
@@ -544,16 +519,7 @@ html[data-theme="dark"] .hero-aurora-b {
     transform: translate3d(0, 0, 0) scale(1);
   }
   100% {
-    transform: translate3d(28px, 16px, 0) scale(1.12);
-  }
-}
-
-@keyframes heroDriftB {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(-24px, -18px, 0) scale(1.1);
+    transform: translate3d(24px, 14px, 0) scale(1.08);
   }
 }
 
@@ -562,8 +528,8 @@ html[data-theme="dark"] .hero-aurora-b {
   inset: 0;
   background-size: 32px 32px;
   background-image:
-    linear-gradient(to right, rgba(27, 32, 52, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(27, 32, 52, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(27, 32, 52, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 32, 52, 0.04) 1px, transparent 1px);
   -webkit-mask-image: radial-gradient(
     ellipse 92% 85% at 50% 42%,
     #000 32%,
@@ -579,8 +545,8 @@ html[data-theme="dark"] .hero-aurora-b {
 
 html[data-theme="dark"] .hero-grid-overlay {
   background-image:
-    linear-gradient(to right, rgba(245, 242, 235, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 242, 235, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(245, 242, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 242, 235, 0.045) 1px, transparent 1px);
 }
 
 .hero-keynote-sweep {
@@ -589,8 +555,8 @@ html[data-theme="dark"] .hero-grid-overlay {
   background: linear-gradient(
     112deg,
     transparent 42%,
-    rgba(255, 255, 255, 0.72) 50%,
-    rgba(223, 240, 200, 0.35) 54%,
+    rgba(255, 255, 255, 0.68) 50%,
+    rgba(224, 233, 252, 0.24) 54%,
     transparent 62%
   );
   transform: translateX(-110%) skewX(-16deg);
@@ -603,8 +569,8 @@ html[data-theme="dark"] .hero-keynote-sweep {
   background: linear-gradient(
     112deg,
     transparent 42%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(216, 231, 188, 0.08) 54%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(190, 210, 255, 0.06) 54%,
     transparent 62%
   );
 }

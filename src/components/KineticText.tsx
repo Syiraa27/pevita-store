@@ -597,7 +597,6 @@ export function RemotionHeroBackdrop() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <div className="hero-aurora-a" />
-      <div className="hero-aurora-b" />
       <div className="hero-grid-overlay" />
       <div className="hero-keynote-sweep" />
       <span className="hero-cross is-tl">+</span>
@@ -614,17 +613,17 @@ export function RemotionHeroBackdrop() {
         <motion.path
           d="M-12 142 C 96 112, 204 148, 372 44"
           stroke="url(#heroOrbitGrad)"
-          strokeWidth="1.25"
+          strokeWidth="1.2"
           strokeDasharray="4 4"
           initial={{ pathLength: 0, opacity: 0 }}
-          animate={{ pathLength: 1, opacity: 0.75 }}
+          animate={{ pathLength: 1, opacity: 0.45 }}
           transition={{ duration: 1.15, ease: REMOTION_EASE }}
         />
         <defs>
           <linearGradient id="heroOrbitGrad" x1="0" y1="0" x2="360" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#8fa2d6" stopOpacity="0.14" />
-            <stop offset="55%" stopColor="#55669c" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#b5d38f" stopOpacity="0.65" />
+            <stop offset="0%" stopColor="#8fa2d6" stopOpacity="0.1" />
+            <stop offset="55%" stopColor="#55669c" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="#8fa2d6" stopOpacity="0.18" />
           </linearGradient>
         </defs>
       </svg>
@@ -645,14 +644,14 @@ export function KineticBrandLogo({
     <motion.button
       type="button"
       onClick={onClick}
-      whileTap={{ scale: 0.94 }}
+      whileTap={{ scale: 0.95 }}
       transition={{ type: "spring", stiffness: 320, damping: 22 }}
-      className="group flex min-w-0 items-center gap-2 pl-0.5 text-left"
+      className="group flex h-8 min-w-0 items-center gap-2 pl-0.5 text-left"
     >
       <motion.span
-        initial={{ scale: 0.72, rotate: -10, opacity: 0 }}
+        initial={{ scale: 0.78, rotate: -8, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 250, damping: 18, mass: 0.7 }}
+        transition={{ type: "spring", stiffness: 260, damping: 19, mass: 0.65 }}
         className="brand-emblem-shell shrink-0"
         aria-hidden="true"
       >
@@ -661,7 +660,7 @@ export function KineticBrandLogo({
           <span className="brand-sheen-layer" />
           <motion.svg
             viewBox="0 0 24 24"
-            className="brand-orbit-spark relative z-10 h-[18px] w-[18px]"
+            className="brand-orbit-spark relative z-10 h-[16px] w-[16px]"
             fill="none"
           >
             <motion.path
@@ -676,7 +675,7 @@ export function KineticBrandLogo({
             />
             <motion.path
               d="M17.5 4.2L18.1 5.9L19.8 6.5L18.1 7.1L17.5 8.8L16.9 7.1L15.2 6.5L16.9 5.9L17.5 4.2Z"
-              fill="var(--lime)"
+              fill="#b8cdf8"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{
@@ -690,47 +689,39 @@ export function KineticBrandLogo({
         </span>
       </motion.span>
 
-      <span className="flex min-w-0 flex-col justify-center leading-none">
-        <span className="display-font inline-flex items-baseline gap-1 text-[14.5px] font-extrabold tracking-[-0.015em] text-[var(--ink)]">
-          <span>
-            {brandChars.map((ch, idx) => (
-              <motion.span
-                key={`${ch}-${idx}`}
-                initial={{ y: 7, opacity: 0, scale: 0.9 }}
-                animate={{ y: 0, opacity: 1, scale: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 260,
-                  damping: 20,
-                  delay: idx * 0.028,
-                }}
-                className="inline-block"
-              >
-                {ch}
-              </motion.span>
-            ))}
-          </span>
-
-          <motion.span
-            initial={{ scale: 0.86, opacity: 0, y: 2 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 240,
-              damping: 19,
-              delay: 0.16,
-            }}
-            className="brand-pill-tag inline-flex items-center gap-1 rounded-full bg-[var(--lime)] px-1.5 py-[1.5px] text-[10px] font-bold tracking-normal text-[var(--lime-ink)]"
-          >
-            <span className="brand-sheen-layer" />
-            <span className="brand-live-dot shrink-0" aria-hidden="true" />
-            <span className="relative z-10">{label}</span>
-          </motion.span>
+      <span className="display-font inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-[14.5px] leading-none tracking-[-0.02em]">
+        <span className="font-extrabold text-[var(--ink)]">
+          {brandChars.map((ch, idx) => (
+            <motion.span
+              key={`${ch}-${idx}`}
+              initial={{ y: 6, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{
+                type: "spring",
+                stiffness: 260,
+                damping: 20,
+                delay: idx * 0.024,
+              }}
+              className="inline-block"
+            >
+              {ch}
+            </motion.span>
+          ))}
         </span>
 
-        <span className="mono-font mt-[2px] truncate text-[9px] font-medium tracking-tight text-[var(--ink-muted)]">
-          store.pevita
-        </span>
+        <motion.span
+          initial={{ opacity: 0, x: -4 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 240,
+            damping: 20,
+            delay: 0.14,
+          }}
+          className="font-semibold text-[var(--cobalt)]"
+        >
+          {label}
+        </motion.span>
       </span>
     </motion.button>
   );
