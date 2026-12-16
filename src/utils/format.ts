@@ -28,18 +28,70 @@ export function buildWhatsAppOrderUrl(
   lang: Lang = "id",
 ): string {
   const isEn = lang === "en";
+  const isPaid =
+    order.status === "PAID" ||
+    order.status === "PROCESSED" ||
+    order.status === "Selesai";
+  const payTotal = order.payAmount ?? order.totalAmount;
+  const baseTotal = order.baseAmount ?? order.totalAmount;
+
+  const statusLine = isPaid
+    ? isEn
+      ? `*Status:* PAID (QRIS Auto-Verified)`
+      : `*Status:* LUNAS (Terverifikasi Otomatis QRIS)`
+    : order.status === "PENDING"
+      ? isEn
+        ? `*Status:* Awaiting QRIS Payment`
+        : `*Status:* Menunggu Pembayaran QRIS`
+      : "";
+
+  const totalSection =
+    payTotal > 0
+      ? order.uniqueCode && order.uniqueCode > 0
+        ? [
+            isEn
+              ? `*Item Subtotal:* ${formatRupiah(baseTotal, lang)}`
+              : `*Subtotal Item:* ${formatRupiah(baseTotal, lang)}`,
+            isEn
+              ? `*Unique Code:* +Rp ${order.uniqueCode}`
+              : `*Kode Unik QRIS:* +Rp ${order.uniqueCode}`,
+            isEn
+              ? `*Total Transfer:* ${formatRupiah(payTotal, lang)}`
+              : `*Total Transfer:* ${formatRupiah(payTotal, lang)}`,
+          ]
+        : [
+            isEn
+              ? `*Estimated Total:* ${formatRupiah(payTotal, lang)}`
+              : `*Estimasi Total:* ${formatRupiah(payTotal, lang)}`,
+          ]
+      : [
+          isEn
+            ? `*Total:* Please share the price quote, thanks!`
+            : `*Total:* Mohon info total harga ya min`,
+        ];
+
   const lines = [
-    isEn
-      ? `Hello *${STORE_CONFIG.brandName}* Admin, I would like to order:`
-      : `Halo Admin *${STORE_CONFIG.brandName}*, saya mau order:`,
+    isPaid
+      ? isEn
+        ? `Hello *${STORE_CONFIG.brandName}* Admin, I have completed payment for:`
+        : `Halo Admin *${STORE_CONFIG.brandName}*, pembayaran saya sudah LUNAS untuk:`
+      : isEn
+        ? `Hello *${STORE_CONFIG.brandName}* Admin, I would like to order:`
+        : `Halo Admin *${STORE_CONFIG.brandName}*, saya mau order:`,
     ``,
     `*Order ID:* ${order.orderId}`,
+    statusLine,
     isEn
       ? `*Payment Method:* ${order.paymentMethodName}`
       : `*Metode Bayar:* ${order.paymentMethodName}`,
     isEn
       ? `*Buyer Contact:* ${order.buyerContact}`
       : `*Kontak Pembeli:* ${order.buyerContact}`,
+    order.payerSender && isPaid
+      ? isEn
+        ? `*Payer:* ${order.payerSender}`
+        : `*Pengirim:* ${order.payerSender}`
+      : "",
     ``,
     isEn ? `*Item List:*` : `*Daftar Item:*`,
     ...order.items.map((item, idx) => {
@@ -52,13 +104,7 @@ export function buildWhatsAppOrderUrl(
       return `${idx + 1}. *${item.productName}* [${item.variantLabel}] ×${item.quantity}${priceText}\n   ${detailLabel}: ${item.targetPrimary}${secondary}`;
     }),
     ``,
-    order.totalAmount > 0
-      ? isEn
-        ? `*Estimated Total:* ${formatRupiah(order.totalAmount, lang)}`
-        : `*Estimasi Total:* ${formatRupiah(order.totalAmount, lang)}`
-      : isEn
-        ? `*Total:* Please share the price quote, thanks!`
-        : `*Total:* Mohon info total harga ya min`,
+    ...totalSection,
     order.note
       ? isEn
         ? `*Note:* ${order.note}`

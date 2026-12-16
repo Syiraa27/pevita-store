@@ -9,6 +9,7 @@ export const STORE_CONFIG = {
   supportHours: "Setiap hari, 08.00 - 23.00 WIB",
   qrisImage: "/images/qris/qris-ernot.webp",
   qrisMerchantName: "ERNOT STORE",
+  payApiUrl: "https://pay.pevitaworkspace.my.id",
 } as const;
 
 export const PAYMENT_METHODS = [

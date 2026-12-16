@@ -105,6 +105,16 @@ export interface OrderDraftItem {
   targetInfo?: string;
 }
 
+export type OrderStatus =
+  | "PENDING"
+  | "PAID"
+  | "PROCESSED"
+  | "EXPIRED"
+  | "QUOTE"
+  | "Menunggu Konfirmasi Admin"
+  | "Diproses"
+  | "Selesai";
+
 export interface OrderRecord {
   orderId: string;
   createdAt: string;
@@ -117,8 +127,17 @@ export interface OrderRecord {
     targetSecondary?: string;
   }>;
   totalAmount: number;
+  baseAmount?: number;
+  uniqueCode?: number;
+  payAmount?: number;
+  qrisPayload?: string | null;
+  paymentMethod?: string;
   paymentMethodName: string;
   buyerContact: string;
+  townshipTarget?: string;
   note?: string;
-  status: "Menunggu Konfirmasi Admin" | "Diproses" | "Selesai";
+  payerSender?: string | null;
+  paidAt?: string | null;
+  expiresAt?: string;
+  status: OrderStatus;
 }

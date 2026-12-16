@@ -1,15 +1,23 @@
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
   ClipboardList,
+  Clock,
+  Copy,
+  Download,
   ExternalLink,
+  Loader2,
   Minus,
   Plus,
+  RefreshCw,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PAYMENT_METHODS, STORE_CONFIG } from "../config/store";
 import {
   computeCartBundleAdjustments,
@@ -56,9 +64,165 @@ interface CartOrderViewProps {
   onRemoveAsset: (pathOrPackId: string) => void;
   onClearAllDrafts: () => void;
   onCreateOrder: (order: OrderRecord) => void;
+  onUpdateOrder: (order: OrderRecord) => void;
   onDeleteOrder: (orderId: string) => void;
   onClearOrders: () => void;
   onSwitchMode: (mode: "cart" | "orders") => void;
+}
+
+interface DynamicQrisCardProps {
+  orderId: string;
+  qrisPayload: string;
+  baseAmount: number;
+  uniqueCode: number;
+  payAmount: number;
+  expiresAt?: string;
+  lang: Lang;
+  checking: boolean;
+  onCheckStatus: () => void;
+}
+
+function DynamicQrisCard({
+  orderId,
+  qrisPayload,
+  baseAmount,
+  uniqueCode,
+  payAmount,
+  expiresAt,
+  lang,
+  checking,
+  onCheckStatus,
+}: DynamicQrisCardProps) {
+  const t = UI_COPY[lang];
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [copiedAmount, setCopiedAmount] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(qrisPayload, {
+      width: 300,
+      margin: 2,
+      color: { dark: "#111827", light: "#FFFFFF" },
+      errorCorrectionLevel: "M",
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrisPayload]);
+
+  const handleCopyAmount = async () => {
+    try {
+      await navigator.clipboard.writeText(String(payAmount));
+      setCopiedAmount(true);
+      window.setTimeout(() => setCopiedAmount(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-muted)] p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="mono-font rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+          QRIS · {STORE_CONFIG.qrisMerchantName}
+        </span>
+        {expiresAt && (
+          <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--ink-muted)]">
+            <Clock className="h-3 w-3" />
+            {t.expiresAtLabel} {formatDateTime(expiresAt, lang)}
+          </span>
+        )}
+      </div>
+
+      <p className="text-center text-[11.5px] font-semibold text-[var(--ink)]">
+        {t.scanDynamicQrisLabel}
+      </p>
+
+      <div className="flex justify-center">
+        {qrDataUrl ? (
+          <img
+            src={qrDataUrl}
+            alt={`Dynamic QRIS ${orderId}`}
+            className="h-52 w-52 rounded-2xl border border-[var(--border)] bg-white p-2 shadow-sm object-contain"
+          />
+        ) : (
+          <div className="flex h-52 w-52 items-center justify-center rounded-2xl border border-[var(--border)] bg-white text-[var(--ink-muted)]">
+            <Loader2 className="h-6 w-6 animate-spin" />
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-2.5 space-y-1.5">
+        <p className="text-[10.5px] leading-snug text-[var(--ink-muted)]">
+          {t.payExactNotice}
+        </p>
+        <div className="flex items-center justify-between gap-2">
+          <span className="tabular-nums text-base font-extrabold text-[var(--cobalt)]">
+            {formatRupiah(payAmount, lang)}
+          </span>
+          <button
+            type="button"
+            onClick={handleCopyAmount}
+            className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg-muted)] px-2.5 text-[11px] font-bold text-[var(--ink)] active:scale-95"
+          >
+            {copiedAmount ? (
+              <>
+                <Check className="h-3 w-3 text-emerald-600" />
+                <span>{t.copiedAmountBtn}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                <span>{t.copyAmountBtn}</span>
+              </>
+            )}
+          </button>
+        </div>
+        {uniqueCode > 0 && (
+          <div className="flex items-center justify-between border-t border-[var(--border)] pt-1.5 text-[10.5px] text-[var(--ink-muted)]">
+            <span>
+              {t.baseSubtotalLabel}: {formatRupiah(baseAmount, lang)}
+            </span>
+            <span className="font-semibold text-[var(--ink)]">
+              +{formatRupiah(uniqueCode, lang)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {qrDataUrl && (
+          <a
+            href={qrDataUrl}
+            download={`${orderId}-qris.png`}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-card)] px-3 text-[11px] font-bold text-[var(--ink)] active:scale-95"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{t.saveQrisBtn}</span>
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={onCheckStatus}
+          disabled={checking}
+          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[var(--cobalt)] px-3 text-[11px] font-bold text-[var(--cobalt-ink)] active:scale-95 disabled:opacity-60 ${qrDataUrl ? "" : "col-span-2"}`}
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
+          <span>{checking ? t.checkingStatusBtn : t.checkStatusBtn}</span>
+        </button>
+      </div>
+
+      <p className="text-center text-[10.5px] leading-snug text-[var(--ink-muted)]">
+        {t.autoDetectHint}
+      </p>
+    </div>
+  );
 }
 
 function formatAssetQty(entry: SelectedAssetEntry, lang: Lang): string {
@@ -197,6 +361,7 @@ export function CartOrderView({
   onRemoveAsset,
   onClearAllDrafts,
   onCreateOrder,
+  onUpdateOrder,
   onDeleteOrder,
   onClearOrders,
   onSwitchMode,
@@ -209,12 +374,86 @@ export function CartOrderView({
   const [paymentId, setPaymentId] = useState<string>(PAYMENT_METHODS[0].id);
   const [note, setNote] = useState("");
   const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingOrderId, setCheckingOrderId] = useState<string | null>(null);
+  const ordersRef = useRef(orders);
+  ordersRef.current = orders;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
     setCheckoutStep("cart");
     setFormError("");
   }, [mode]);
+
+  const syncOrderStatus = useCallback(
+    async (orderId: string) => {
+      setCheckingOrderId(orderId);
+      try {
+        const res = await fetch(
+          `${STORE_CONFIG.payApiUrl}/api/orders/${encodeURIComponent(orderId)}`,
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          order?: {
+            orderId: string;
+            status: OrderRecord["status"];
+            baseAmount?: number;
+            uniqueCode?: number;
+            payAmount?: number;
+            qrisPayload?: string | null;
+            paidAt?: string | null;
+            payerSender?: string | null;
+            expiresAt?: string;
+          };
+        };
+        if (!data?.ok || !data.order) return;
+        const existing = ordersRef.current.find((o) => o.orderId === orderId);
+        if (!existing) return;
+        if (
+          existing.status !== data.order.status ||
+          existing.paidAt !== (data.order.paidAt ?? null) ||
+          existing.payerSender !== (data.order.payerSender ?? null)
+        ) {
+          onUpdateOrder({
+            ...existing,
+            status: data.order.status,
+            baseAmount: data.order.baseAmount ?? existing.baseAmount,
+            uniqueCode: data.order.uniqueCode ?? existing.uniqueCode,
+            payAmount: data.order.payAmount ?? existing.payAmount,
+            qrisPayload: data.order.qrisPayload ?? existing.qrisPayload,
+            paidAt: data.order.paidAt ?? existing.paidAt,
+            payerSender: data.order.payerSender ?? existing.payerSender,
+            expiresAt: data.order.expiresAt ?? existing.expiresAt,
+            totalAmount: data.order.payAmount ?? existing.totalAmount,
+          });
+        }
+      } catch {
+        // ignore transient polling error
+      } finally {
+        setCheckingOrderId((curr) => (curr === orderId ? null : curr));
+      }
+    },
+    [onUpdateOrder],
+  );
+
+  const hasPendingOrders = useMemo(
+    () => orders.some((o) => o.status === "PENDING"),
+    [orders],
+  );
+
+  useEffect(() => {
+    if (mode !== "orders" || !hasPendingOrders) return;
+    const pollPending = () => {
+      const pendingList = ordersRef.current.filter((o) => o.status === "PENDING");
+      pendingList.forEach((o) => {
+        void syncOrderStatus(o.orderId);
+      });
+    };
+    pollPending();
+    const timer = window.setInterval(pollPending, 4000);
+    return () => window.clearInterval(timer);
+  }, [mode, hasPendingOrders, syncOrderStatus]);
 
   const totalLineCount = draftItems.length + selectedAssets.length;
   const rawPriceTotal = useMemo(() => {
@@ -259,8 +498,9 @@ export function CartOrderView({
   const selectedPayment =
     PAYMENT_METHODS.find((m) => m.id === paymentId) ?? PAYMENT_METHODS[0];
 
-  const handleCheckoutSubmit = (e: React.FormEvent) => {
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (totalLineCount === 0) {
       setFormError(t.emptyCartTitle);
       return;
@@ -273,6 +513,9 @@ export function CartOrderView({
       setFormError(t.errWaRequired);
       return;
     }
+
+    setFormError("");
+    setIsSubmitting(true);
 
     const orderItems: OrderRecord["items"] = [
       ...draftItems.map((item) => {
@@ -305,8 +548,9 @@ export function CartOrderView({
     const bundleSummaryText =
       bundleAdjustments.length > 0
         ? bundleAdjustments
-            .map((b) =>
-              `${lang === "en" ? b.labelEn : b.labelId} (-${formatRupiah(b.discount, lang)})`,
+            .map(
+              (b) =>
+                `${lang === "en" ? b.labelEn : b.labelId} (-${formatRupiah(b.discount, lang)})`,
             )
             .join(", ")
         : "";
@@ -314,25 +558,94 @@ export function CartOrderView({
       .filter(Boolean)
       .join(" | ");
 
-    const newOrder: OrderRecord = {
-      orderId: generateOrderId(),
-      createdAt: new Date().toISOString(),
-      items: orderItems,
-      totalAmount: fixedPriceTotal,
-      paymentMethodName: localizedPayName,
-      buyerContact: buyerContact.trim(),
-      note: mergedNote || undefined,
-      status: "Menunggu Konfirmasi Admin",
-    };
+    let finalOrder: OrderRecord | null = null;
+    try {
+      const res = await fetch(`${STORE_CONFIG.payApiUrl}/api/checkout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          draftItems,
+          selectedAssets,
+          paymentMethod: paymentId,
+          paymentMethodName: localizedPayName,
+          buyerContact: buyerContact.trim(),
+          townshipTarget: townshipTarget.trim(),
+          note: note.trim(),
+          lang,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        order?: {
+          orderId: string;
+          status: OrderRecord["status"];
+          baseAmount: number;
+          uniqueCode: number;
+          payAmount: number;
+          qrisPayload?: string | null;
+          paymentMethod: string;
+          paymentMethodName: string;
+          buyerContact: string;
+          townshipTarget?: string;
+          note?: string;
+          items?: OrderRecord["items"];
+          createdAt: string;
+          expiresAt?: string;
+        };
+      } | null;
 
-    onCreateOrder(newOrder);
+      if (res.ok && data?.ok && data.order) {
+        finalOrder = {
+          orderId: data.order.orderId,
+          createdAt: data.order.createdAt,
+          items: data.order.items?.length ? data.order.items : orderItems,
+          totalAmount: data.order.payAmount || fixedPriceTotal,
+          baseAmount: data.order.baseAmount,
+          uniqueCode: data.order.uniqueCode,
+          payAmount: data.order.payAmount,
+          qrisPayload: data.order.qrisPayload ?? null,
+          paymentMethod: data.order.paymentMethod,
+          paymentMethodName: data.order.paymentMethodName || localizedPayName,
+          buyerContact: data.order.buyerContact || buyerContact.trim(),
+          townshipTarget: data.order.townshipTarget || townshipTarget.trim() || "-",
+          note: data.order.note ?? (mergedNote || undefined),
+          expiresAt: data.order.expiresAt,
+          status: data.order.status,
+        };
+      }
+    } catch {
+      // fallback cleanly to local invoice + WA if API unreachable
+    }
+
+    const isRemoteQrisPending = Boolean(
+      finalOrder && finalOrder.status === "PENDING" && finalOrder.qrisPayload,
+    );
+
+    if (!finalOrder) {
+      finalOrder = {
+        orderId: generateOrderId(),
+        createdAt: new Date().toISOString(),
+        items: orderItems,
+        totalAmount: fixedPriceTotal,
+        paymentMethod: paymentId,
+        paymentMethodName: localizedPayName,
+        buyerContact: buyerContact.trim(),
+        townshipTarget: townshipTarget.trim() || "-",
+        note: mergedNote || undefined,
+        status: "Menunggu Konfirmasi Admin",
+      };
+    }
+
+    onCreateOrder(finalOrder);
     onClearAllDrafts();
     setNote("");
-    setFormError("");
     setCheckoutStep("cart");
+    setIsSubmitting(false);
 
-    const waUrl = buildWhatsAppOrderUrl(newOrder, lang);
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (!isRemoteQrisPending) {
+      const waUrl = buildWhatsAppOrderUrl(finalOrder, lang);
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
     onSwitchMode("orders");
   };
 
@@ -769,21 +1082,14 @@ export function CartOrderView({
               </div>
 
               {paymentId === "qris" && (
-                <div
-                  data-protect-media="true"
-                  className="mt-2 flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] p-3.5"
-                >
-                  <span className="mono-font mb-2 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
+                <div className="mt-2 flex flex-col items-center rounded-2xl border border-[var(--border)] bg-[var(--bg-muted)] p-3.5 text-center">
+                  <span className="mono-font mb-1.5 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--ink)]">
                     QRIS · {STORE_CONFIG.qrisMerchantName}
                   </span>
-                  <img
-                    src={STORE_CONFIG.qrisImage}
-                    alt={`QRIS ${STORE_CONFIG.qrisMerchantName}`}
-                    decoding="async"
-                    className="w-56 rounded-xl border border-[var(--border)] bg-white p-1.5 shadow-sm object-contain"
-                  />
-                  <p className="mt-2.5 text-center text-[11px] text-[var(--ink-muted)]">
-                    {t.qrisGuide}
+                  <p className="text-[11.5px] leading-relaxed text-[var(--ink-body)]">
+                    {fixedPriceTotal > 0 && !hasCustomPriceItems
+                      ? t.qrisCheckoutHint
+                      : t.qrisGuide}
                   </p>
                 </div>
               )}
@@ -839,87 +1145,165 @@ export function CartOrderView({
                   </button>
                 </div>
 
-                {orders.map((order) => (
-                <div
-                  key={order.orderId}
-                  className="ed-card space-y-2.5 rounded-2xl p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-[13px] font-bold text-[var(--ink)]">
-                        {order.orderId}
-                      </p>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
-                        {formatDateTime(order.createdAt, lang)} ·{" "}
-                        {order.paymentMethodName}
-                      </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--lime)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--lime-ink)]">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {t.statusWaiting}
-                    </span>
-                  </div>
+                {orders.map((order) => {
+                  const isPaid =
+                    order.status === "PAID" ||
+                    order.status === "PROCESSED" ||
+                    order.status === "Selesai";
+                  const isPendingQris =
+                    order.status === "PENDING" && Boolean(order.qrisPayload);
+                  const isExpired = order.status === "EXPIRED";
+                  const displayPayTotal = order.payAmount ?? order.totalAmount;
+                  const statusLabel =
+                    order.status === "PAID"
+                      ? t.statusPaid
+                      : order.status === "PROCESSED" || order.status === "Selesai"
+                        ? t.statusProcessed
+                        : order.status === "EXPIRED"
+                          ? t.statusExpired
+                          : order.status === "PENDING"
+                            ? t.statusPending
+                            : order.status === "QUOTE"
+                              ? t.statusQuote
+                              : t.statusWaiting;
 
-                  <div className="space-y-1.5 rounded-xl bg-[var(--bg-muted)] p-2.5">
-                    {order.items.map((item, idx) => (
-                      <div
-                        key={`${order.orderId}-${idx}`}
-                        className="flex items-start justify-between gap-2 text-[11.5px]"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold text-[var(--ink)]">
-                            {item.productName}{" "}
-                            <span className="text-[var(--ink-muted)]">
-                              ({item.quantity.toLocaleString("id-ID")}×)
-                            </span>
+                  const badgeStyle = isPaid
+                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                    : isExpired
+                      ? "bg-red-100 text-red-700 border border-red-200"
+                      : isPendingQris
+                        ? "bg-[var(--cobalt)]/12 text-[var(--cobalt)] border border-[var(--cobalt)]/30"
+                        : "bg-[var(--lime)] text-[var(--lime-ink)]";
+
+                  return (
+                    <div
+                      key={order.orderId}
+                      className="ed-card space-y-3 rounded-2xl p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-[13px] font-bold text-[var(--ink)]">
+                            {order.orderId}
                           </p>
-                          <p className="truncate text-[10.5px] text-[var(--ink-muted)]">
-                            {item.variantLabel} · {item.targetPrimary}
+                          <p className="text-[11px] text-[var(--ink-muted)]">
+                            {formatDateTime(order.createdAt, lang)} ·{" "}
+                            {order.paymentMethodName}
                           </p>
                         </div>
-                        <span className="shrink-0 font-semibold text-[var(--ink)]">
-                          {item.subtotal > 0
-                            ? formatRupiah(item.subtotal, lang)
-                            : t.confirmShort}
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold ${badgeStyle}`}
+                        >
+                          {isPaid ? (
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          ) : isPendingQris ? (
+                            <Clock className="h-3 w-3" />
+                          ) : (
+                            <CheckCircle2 className="h-3 w-3" />
+                          )}
+                          {statusLabel}
                         </span>
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <p className="text-[10.5px] text-[var(--ink-muted)]">
-                        {t.recordedTotalLabel}
-                      </p>
-                      <p className="text-[13px] font-extrabold text-[var(--ink)]">
-                        {order.totalAmount > 0
-                          ? formatRupiah(order.totalAmount, lang)
-                          : t.confirmAdminWa}
-                      </p>
+                      {isPendingQris && order.qrisPayload && (
+                        <DynamicQrisCard
+                          orderId={order.orderId}
+                          qrisPayload={order.qrisPayload}
+                          baseAmount={order.baseAmount ?? order.totalAmount}
+                          uniqueCode={order.uniqueCode ?? 0}
+                          payAmount={displayPayTotal}
+                          expiresAt={order.expiresAt}
+                          lang={lang}
+                          checking={checkingOrderId === order.orderId}
+                          onCheckStatus={() => void syncOrderStatus(order.orderId)}
+                        />
+                      )}
+
+                      {isPaid && (
+                        <div className="flex items-start gap-2 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3 py-2.5 text-emerald-900">
+                          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                          <div className="min-w-0 text-[11px] leading-snug">
+                            <p className="font-bold">{t.paidSuccessBanner}</p>
+                            {order.paidAt && (
+                              <p className="text-emerald-700">
+                                {formatDateTime(order.paidAt, lang)}
+                                {order.payerSender
+                                  ? ` · ${order.payerSender}`
+                                  : ""}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="space-y-1.5 rounded-xl bg-[var(--bg-muted)] p-2.5">
+                        {order.items.map((item, idx) => (
+                          <div
+                            key={`${order.orderId}-${idx}`}
+                            className="flex items-start justify-between gap-2 text-[11.5px]"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-[var(--ink)]">
+                                {item.productName}{" "}
+                                <span className="text-[var(--ink-muted)]">
+                                  ({item.quantity.toLocaleString("id-ID")}×)
+                                </span>
+                              </p>
+                              <p className="truncate text-[10.5px] text-[var(--ink-muted)]">
+                                {item.variantLabel} · {item.targetPrimary}
+                              </p>
+                            </div>
+                            <span className="shrink-0 font-semibold text-[var(--ink)]">
+                              {item.subtotal > 0
+                                ? formatRupiah(item.subtotal, lang)
+                                : t.confirmShort}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <div>
+                          <p className="text-[10.5px] text-[var(--ink-muted)]">
+                            {isPendingQris || order.uniqueCode
+                              ? t.totalPayLabel
+                              : t.recordedTotalLabel}
+                          </p>
+                          <p className="text-[13px] font-extrabold text-[var(--ink)]">
+                            {displayPayTotal > 0
+                              ? formatRupiah(displayPayTotal, lang)
+                              : t.confirmAdminWa}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onDeleteOrder(order.orderId)}
+                            aria-label={`${t.deleteInvoiceLabel} ${order.orderId}`}
+                            title={t.deleteInvoiceLabel}
+                            className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 active:scale-95"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                          <a
+                            href={buildWhatsAppOrderUrl(order, lang)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold active:scale-95 ${
+                              isPaid
+                                ? "bg-emerald-600 text-white"
+                                : "bg-[var(--cobalt)] text-[var(--cobalt-ink)]"
+                            }`}
+                          >
+                            <span>
+                              {isPaid ? t.paidConfirmWaBtn : t.sendToWaBtn}
+                            </span>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onDeleteOrder(order.orderId)}
-                        aria-label={`${t.deleteInvoiceLabel} ${order.orderId}`}
-                        title={t.deleteInvoiceLabel}
-                        className="flex h-9 w-9 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 active:scale-95"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                      <a
-                        href={buildWhatsAppOrderUrl(order, lang)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cobalt)] px-3.5 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
-                      >
-                        <span>{t.sendToWaBtn}</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-                ))}
+                  );
+                })}
                 {bundleAdjustments.map((b) => (
                   <div
                     key={b.id}
@@ -975,9 +1359,13 @@ export function CartOrderView({
             <button
               type="submit"
               form="pevita-checkout-form"
-              className="h-12 w-full rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98]"
+              disabled={isSubmitting}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98] disabled:opacity-70"
             >
-              {t.createInvoiceBtn}
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>
+                {isSubmitting ? t.creatingInvoiceBtn : t.createInvoiceBtn}
+              </span>
             </button>
           )}
         </div>

@@ -1103,6 +1103,13 @@ export function App() {
                 setSelectedAssets([]);
               }}
               onCreateOrder={(order) => setOrders((prev) => [order, ...prev])}
+              onUpdateOrder={(updated) =>
+                setOrders((prev) =>
+                  prev.map((o) =>
+                    o.orderId === updated.orderId ? { ...o, ...updated } : o,
+                  ),
+                )
+              }
               onDeleteOrder={(orderId) =>
                 setOrders((prev) => prev.filter((o) => o.orderId !== orderId))
               }
