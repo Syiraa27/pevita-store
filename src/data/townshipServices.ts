@@ -297,10 +297,10 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "perluasan",
     title: "Perluasan",
     tone: "mint",
-    thumb: "/township/items/freeexpansion.webp",
+    thumb: "/images/items/expand-land.webp",
     items: ["Buka Lahan Kota"],
     itemThumbs: {
-      "Buka Lahan Kota": "/township/items/freeexpansion.webp",
+      "Buka Lahan Kota": "/images/items/expand-land.webp",
     },
     galleries: [
       { label: "Lihat Alat Lahan", group: "bahan_bangunan", sub: "Alat Lahan" },
