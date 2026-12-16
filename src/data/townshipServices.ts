@@ -161,6 +161,14 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "All Title",
       "Up Level Akun",
     ],
+    itemThumbs: {
+      "All Namestyle": "/township/profile/Namestyle/bubble.webp",
+      "All Frame": "/township/profile/Frame/festival.webp",
+      "All Avatar": "/township/profile/Avatar/ava1.webp",
+      "All Badge": "/township/profile/Badge/badge_01_grand.webp",
+      "All Title": "/township/profile/Tittle/exp_rank_47_grand.webp",
+      "Up Level Akun": "/township/perks_stats/statistic/01_town_level.webp",
+    },
     galleries: [
       { label: "Lihat Namestyle", group: "profile", sub: "Namestyle" },
       { label: "Lihat Frame", group: "profile", sub: "Frame" },
@@ -175,6 +183,10 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "butter",
     thumb: "/township/ui_assets/currency/Coin.webp",
     items: ["Coin", "Dollar (TCash)"],
+    itemThumbs: {
+      Coin: "/township/ui_assets/currency/Coin.webp",
+      "Dollar (TCash)": "/township/ui_assets/currency/Cash.webp",
+    },
     galleries: [{ label: "Lihat Coin & Cash", group: "currency" }],
   },
   {
@@ -183,6 +195,10 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "butter",
     thumb: "/township/perks_stats/perks/03_activated_golden_ticket.webp",
     items: ["Unlock Goldpass", "Unlock Superpass"],
+    itemThumbs: {
+      "Unlock Goldpass": "/township/perks_stats/perks/03_activated_golden_ticket.webp",
+      "Unlock Superpass": "/township/buildings/main/golden_palace.webp",
+    },
     galleries: [{ label: "Lihat Buff Perks", group: "perks" }],
   },
   {
@@ -199,6 +215,15 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Kupon Upgrade Kereta",
       "Kupon Upgrade Pulau",
     ],
+    itemThumbs: {
+      "Kupon Muat Barang": "/township/items/couponloadtrainairport.webp",
+      "Kupon Sewa Pasar": "/township/items/couponhiredealer.webp",
+      "Kupon Buka Lahan": "/township/items/freeexpansion.webp",
+      "Kupon Upgrade Lumbung": "/township/items/freeambarinc.webp",
+      "Kupon Upgrade Pabrik": "/township/items/couponupgradefactory.webp",
+      "Kupon Upgrade Kereta": "/township/items/couponupgradetrain.webp",
+      "Kupon Upgrade Pulau": "/township/items/couponupgradeisland.webp",
+    },
     galleries: [
       { label: "Lihat Kupon Upgrade", group: "kupon_booster", sub: "Kupon" },
     ],
@@ -209,6 +234,9 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "mint",
     thumb: "/township/perks_stats/lab/01_2x_crops_double_farm.webp",
     items: ["All Kupon Laboratorium"],
+    itemThumbs: {
+      "All Kupon Laboratorium": "/township/perks_stats/lab/01_2x_crops_double_farm.webp",
+    },
     galleries: [{ label: "Lihat Kupon Lab (9)", group: "lab" }],
   },
   {
@@ -225,6 +253,15 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Speed Farms",
       "Speed Building",
     ],
+    itemThumbs: {
+      "Buff Profil": "/township/perks_stats/perks/18_welcome_back_mayor.webp",
+      "X2 Tambang": "/township/perks_stats/perks/08_double_mine_x2.webp",
+      "X2 Kereta": "/township/perks_stats/perks/09_double_train_material.webp",
+      "Speed Harvest": "/township/perks_stats/perks/04_fast_crop_harvest.webp",
+      "Speed Plane": "/township/perks_stats/perks/12_fast_airplane_schedule.webp",
+      "Speed Farms": "/township/perks_stats/perks/05_fast_livestock_production.webp",
+      "Speed Building": "/township/perks_stats/perks/01_fast_construction.webp",
+    },
     galleries: [{ label: "Lihat Buff Profil (18)", group: "perks" }],
   },
   {
@@ -243,6 +280,17 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Kedalaman Tambang",
       "Likes Received",
     ],
+    itemThumbs: {
+      "Help Given": "/township/perks_stats/statistic/05_help_given.webp",
+      "Lives Sent": "/township/perks_stats/statistic/04_lives_sent.webp",
+      "Collection Completed": "/township/perks_stats/statistic/06_collections_completed.webp",
+      "First Try Win": "/township/perks_stats/statistic/03_first_try_wins.webp",
+      "Regatta Task": "/township/perks_stats/statistic/08_regatta_tasks.webp",
+      "Tanggal Pembuatan Akun": "/township/perks_stats/statistic/10_account_created_date.webp",
+      "Match Level": "/township/perks_stats/statistic/02_match3_level.webp",
+      "Kedalaman Tambang": "/township/buildings/main/digging.webp",
+      "Likes Received": "/township/perks_stats/statistic/09_likes_received.webp",
+    },
     galleries: [{ label: "Lihat Statistik (9)", group: "statistic" }],
   },
   {
@@ -251,6 +299,9 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "mint",
     thumb: "/township/items/freeexpansion.webp",
     items: ["Buka Lahan Kota"],
+    itemThumbs: {
+      "Buka Lahan Kota": "/township/items/freeexpansion.webp",
+    },
     galleries: [
       { label: "Lihat Alat Lahan", group: "bahan_bangunan", sub: "Alat Lahan" },
       { label: "Lihat Kupon Lahan", group: "kupon_booster", sub: "Kupon" },
@@ -262,6 +313,12 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "butter",
     thumb: "/township/buildings/main/barn.webp",
     items: ["Lumbung Permanen", "Lumbung Trial", "Isi Lumbung", "Pakan Ternak"],
+    itemThumbs: {
+      "Lumbung Permanen": "/township/items/freeambarinc.webp",
+      "Lumbung Trial": "/township/perks_stats/perks/02_barn_space_bonus.webp",
+      "Isi Lumbung": "/township/barn/apple.webp",
+      "Pakan Ternak": "/township/barn/cowfeed.webp",
+    },
     galleries: [
       { label: "Lihat Isi Lumbung (315)", group: "barn" },
       { label: "Lihat Alat Lumbung", group: "bahan_bangunan", sub: "Alat Lumbung" },
@@ -273,6 +330,12 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "mint",
     thumb: "/township/items/brick.webp",
     items: ["Alat Bangunan", "Bursa Alat", "Alat Lahan", "Alat Lumbung"],
+    itemThumbs: {
+      "Alat Bangunan": "/township/items/brick.webp",
+      "Bursa Alat": "/township/items/jackhammer.webp",
+      "Alat Lahan": "/township/items/axe.webp",
+      "Alat Lumbung": "/township/items/hammermat.webp",
+    },
     galleries: [
       { label: "Lihat Bahan Bangunan", group: "bahan_bangunan", sub: "Bahan Bangunan" },
       { label: "Lihat Bursa Alat", group: "bahan_bangunan", sub: "Bursa Alat" },
@@ -291,6 +354,12 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Emas Batangan",
       "Permata Tambang",
     ],
+    itemThumbs: {
+      "All Alat Tambang": "/township/items/m1_pickaxe.webp",
+      "Biji Tambang": "/township/items/o3_gold_ore.webp",
+      "Emas Batangan": "/township/items/goldbullion.webp",
+      "Permata Tambang": "/township/items/gem2_emerald.webp",
+    },
     galleries: [
       { label: "Alat Tambang", group: "tambang", sub: "Alat Tambang" },
       { label: "Biji Tambang", group: "tambang", sub: "Biji Tambang" },
@@ -318,6 +387,21 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Berlian",
       "Star Card Token (Bintang Kartu)",
     ],
+    itemThumbs: {
+      "Mekar Riuh": "/township/perks_stats/token/04_buzz_bloom_token.webp",
+      "Harta Beku": "/township/perks_stats/token/03_frozen_fortune_token.webp",
+      "4 Elemen (Dadu)": "/township/perks_stats/token/09_dice_token.webp",
+      "Event Flip": "/township/perks_stats/token/06_flip_the_tiles_token.webp",
+      "Token Kopi (Coffee Token)": "/township/perks_stats/token/10_coffee_cup_token.webp",
+      "Token Color Match": "/township/perks_stats/token/11_magic_cauldron_token.webp",
+      "Rumah Keberuntungan (Lucky Clover)": "/township/perks_stats/token/01_lucky_clover.webp",
+      "Regatta (Berlian Ungu)": "/township/perks_stats/token/02_regatta_token.webp",
+      "Sunglass Token": "/township/perks_stats/token/07_sunglass_token.webp",
+      "Christmas Park Token": "/township/perks_stats/token/12_christmas_park_token.webp",
+      "Energi Biru": "/township/perks_stats/token/05_expedition_energy.webp",
+      Berlian: "/township/items/gem3_ruby.webp",
+      "Star Card Token (Bintang Kartu)": "/township/perks_stats/token/08_star_card_token.webp",
+    },
     galleries: [{ label: "Lihat 12 Token Event", group: "token" }],
   },
   {
@@ -334,6 +418,15 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "X2 Kuning",
       "X2 Ungu",
     ],
+    itemThumbs: {
+      "Booster Luar": "/township/items/m3rainbowball.webp",
+      "Booster Dalam": "/township/items/m3jackhammer.webp",
+      "Booster Luar dengan Waktu": "/township/items/m3rocket.webp",
+      "Unlimited Lives Day": "/township/perks_stats/statistic/04_lives_sent.webp",
+      "Move Puzzle": "/township/perks_stats/perks/17_puzzle_extra_moves.webp",
+      "X2 Kuning": "/township/perks_stats/perks/15_x2_puzzle_multiplier_yellow.webp",
+      "X2 Ungu": "/township/perks_stats/perks/16_x2_puzzle_multiplier_purple.webp",
+    },
     galleries: [
       { label: "Lihat Booster Puzzle (7)", group: "puzzle_booster" },
       { label: "Lihat Buff X2 & Move", group: "perks" },
@@ -345,6 +438,11 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "rose",
     thumb: "/township/skin/Helipad/skin_helicopterplace_birthday_2025.webp",
     items: ["All Dekorasi", "All Skin", "All Stiker"],
+    itemThumbs: {
+      "All Dekorasi": "/township/decoration/altar_of_bastet.webp",
+      "All Skin": "/township/skin/Helipad/skin_helicopterplace_birthday_2025.webp",
+      "All Stiker": "/township/stickers/sp1.webp",
+    },
     galleries: [
       { label: "994 Dekorasi", group: "decoration" },
       { label: "309 Skin", group: "skin" },
@@ -357,6 +455,11 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "lavender",
     thumb: "/township/buildings/main/industry_academy.webp",
     items: ["Speed Factory", "Speed Island", "Speed Train"],
+    itemThumbs: {
+      "Speed Factory": "/township/buildings/main/industry_academy.webp",
+      "Speed Island": "/township/buildings/transport/island_i1_frutus.webp",
+      "Speed Train": "/township/buildings/transport/train_1.webp",
+    },
   },
   {
     id: "uplevel",
@@ -368,6 +471,11 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Level Maksimal Kereta",
       "Level Maksimal Pulau",
     ],
+    itemThumbs: {
+      "Level Maksimal Pabrik": "/township/buildings/factory/bakery.webp",
+      "Level Maksimal Kereta": "/township/buildings/transport/train_1.webp",
+      "Level Maksimal Pulau": "/township/buildings/transport/island_i1_frutus.webp",
+    },
     galleries: [
       { label: "Lihat Pabrik", group: "buildings", sub: "factory" },
       { label: "Lihat Transport", group: "buildings", sub: "transport" },
@@ -379,6 +487,9 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "butter",
     thumb: "/township/achievements/achievement_11.webp",
     items: ["All Achievement Coop"],
+    itemThumbs: {
+      "All Achievement Coop": "/township/achievements/achievement_11.webp",
+    },
     galleries: [{ label: "Lihat Achievement Hall (38)", group: "achievements" }],
   },
   {
@@ -387,6 +498,10 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     tone: "butter",
     thumb: "/township/achievements/achievement_12.webp",
     items: ["Unlock Semua Prestasi", "Complete Museum"],
+    itemThumbs: {
+      "Unlock Semua Prestasi": "/township/achievements/achievement_12.webp",
+      "Complete Museum": "/township/buildings/main/artefactmuseum.webp",
+    },
     galleries: [{ label: "Lihat Achievement Hall (38)", group: "achievements" }],
   },
   {
@@ -405,6 +520,17 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Date Night",
       "Vacation Book 40/40",
     ],
+    itemThumbs: {
+      "Co Pilot": "/township/decoration/specialbeauty_beepilot.webp",
+      "Gift Drift (Event Kodok)": "/township/decoration/specialbeauty_frogstatue.webp",
+      "Farm Chores (Event Ladang)": "/township/buildings/factory/cropfield.webp",
+      "Hall Of Fame (Aula Ketenaran)": "/township/buildings/main/golden_palace.webp",
+      "Expedition (Update)": "/township/decoration/beauty_experiment_laboratory.webp",
+      "Rare Treasures": "/township/decoration/beauty_treasure_chest.webp",
+      "Black Friday": "/township/ui_assets/market/citymarket.png",
+      "Date Night": "/township/decoration/christmas_cafe.webp",
+      "Vacation Book 40/40": "/township/decoration/sailingraft_treasure.webp",
+    },
   },
   {
     id: "spesial",
@@ -423,6 +549,18 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Box Pasar (Item)",
       "Box Pasar (Slot)",
     ],
+    itemThumbs: {
+      "BFF Statue (Stage Base-Max)": "/township/ui_assets/bff_stages/stage_7_bee.png",
+      "Unlock Goldpass Hilang": "/township/perks_stats/perks/03_activated_golden_ticket.webp",
+      "Unlock Ekspedisi Hilang": "/township/perks_stats/token/05_expedition_energy.webp",
+      "Unlock Christmas Park": "/township/decoration/1400_christmas_decoration.webp",
+      "Unlock All Island": "/township/buildings/transport/island_i3_tropica.webp",
+      "Unlock Legendary Card": "/township/perks_stats/token/08_star_card_token.webp",
+      "Duplicate Jumlah Kartu": "/images/items/account-clone.svg",
+      "Ubah Skor Pesawat": "/township/buildings/main/airport.webp",
+      "Box Pasar (Item)": "/township/ui_assets/market/market_offer.png",
+      "Box Pasar (Slot)": "/township/ui_assets/market/market_slot.png",
+    },
     galleries: [{ label: "Lihat Box & Slot Pasar", group: "market" }],
   },
   {
