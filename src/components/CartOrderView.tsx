@@ -98,6 +98,34 @@ function DynamicQrisCard({
   const t = UI_COPY[lang];
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedAmount, setCopiedAmount] = useState(false);
+  const [remainingSec, setRemainingSec] = useState<number | null>(() => {
+    if (!expiresAt) return null;
+    const ms = new Date(expiresAt).getTime() - Date.now();
+    return Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 1000)) : null;
+  });
+
+  useEffect(() => {
+    if (!expiresAt) {
+      setRemainingSec(null);
+      return;
+    }
+    const updateTick = () => {
+      const ms = new Date(expiresAt).getTime() - Date.now();
+      const next = Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 1000)) : 0;
+      setRemainingSec(next);
+    };
+    updateTick();
+    const iv = window.setInterval(updateTick, 1000);
+    return () => window.clearInterval(iv);
+  }, [expiresAt]);
+
+  const countdownText = useMemo(() => {
+    if (remainingSec === null) return "";
+    if (remainingSec <= 0) return t.expiredSoonLabel;
+    const mins = Math.floor(remainingSec / 60);
+    const secs = remainingSec % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }, [remainingSec, t.expiredSoonLabel]);
 
   useEffect(() => {
     let active = true;
@@ -135,9 +163,15 @@ function DynamicQrisCard({
           QRIS · {STORE_CONFIG.qrisMerchantName}
         </span>
         {expiresAt && (
-          <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--ink-muted)]">
+          <span
+            className={`tabular-nums inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+              remainingSec !== null && remainingSec <= 120
+                ? "bg-amber-100 text-amber-800"
+                : "bg-[var(--bg-card)] text-[var(--ink-body)]"
+            }`}
+          >
             <Clock className="h-3 w-3" />
-            {t.expiresAtLabel} {formatDateTime(expiresAt, lang)}
+            {t.expiresAtLabel} {countdownText}
           </span>
         )}
       </div>

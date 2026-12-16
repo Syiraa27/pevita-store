@@ -632,12 +632,6 @@ const SERVICE_ALL_BUNDLE_CAPS: Array<{
   labelEn: string;
 }> = [
   {
-    serviceId: "profil",
-    capPrice: 50000,
-    labelId: "Paket Semua Profil (Rp 50rb)",
-    labelEn: "All Profile Bundle (Rp 50k)",
-  },
-  {
     serviceId: "perks-buff",
     capPrice: 50000,
     labelId: "Paket Semua Perks & Buff (Rp 50rb)",
@@ -651,30 +645,15 @@ const SERVICE_ALL_BUNDLE_CAPS: Array<{
   },
 ];
 
-/** Returns bundle hint text for Service Packs / All header in CategoryDetailView */
-export function getServicePackHint(
-  serviceId: string,
-  lang: "id" | "en",
-): string | null {
-  if (serviceId === "profil") {
-    return lang === "en"
-      ? "Rp 25,000 / Category · All = Rp 50,000"
-      : "1 Kategori Rp 25.000 · Semua Rp 50.000";
-  }
-  if (serviceId === "perks-buff") {
-    return lang === "en"
-      ? "Rp 10,000 each · All (7) = Rp 50,000"
-      : "Satuan Rp 10.000 · Semua (7) Rp 50.000";
-  }
-  if (serviceId === "selesaikan-misi") {
-    return lang === "en"
-      ? "Rp 15,000 each · All (9) = Rp 55,000"
-      : "Satuan Rp 15.000 · Semua (9) Rp 55.000";
-  }
-  return null;
-}
+const PROFILE_OPTION_TO_SUB: Record<string, string> = {
+  "All Namestyle": "Namestyle",
+  "All Frame": "Frame",
+  "All Avatar": "Avatar",
+  "All Badge": "Badge",
+  "All Title": "Tittle",
+};
 
-/** Auto-caps multi-category bundles (e.g. Profile 25k/cat -> All 50k) cleanly */
+/** Auto-caps multi-category & individual item bundles (Profile, Skin, Decor, Stickers) cleanly */
 export function computeCartBundleAdjustments(
   draftItems: OrderDraftItem[],
   selectedAssets: SelectedAssetEntry[],
@@ -690,14 +669,6 @@ export function computeCartBundleAdjustments(
         rawSum += computeSpecPrice(spec, item.quantity);
       }
     }
-    if (rule.serviceId === "profil") {
-      for (const entry of selectedAssets) {
-        if (entry.packId && entry.group === "profile") {
-          const sub = entry.packId.split(":")[2] ?? entry.item.s;
-          rawSum += getGalleryPackAllPrice("profile", sub);
-        }
-      }
-    }
     if (rawSum > rule.capPrice) {
       adjustments.push({
         id: `bundle-${rule.serviceId}`,
@@ -709,20 +680,171 @@ export function computeCartBundleAdjustments(
     }
   }
 
-  let skinRaw = 0;
-  for (const entry of selectedAssets) {
-    if (entry.packId && entry.group === "skin") {
-      const sub = entry.packId.split(":")[2] ?? entry.item.s;
-      skinRaw += getGalleryPackAllPrice("skin", sub);
+  // 1. Profile bundle cap: Rp 25k max per sub-category, Rp 50k max across all Profile categories
+  const profileBySub: Record<string, number> = {};
+  let profileRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (parsed?.serviceId === "profil") {
+      const spec = getServiceOptionPricing("profil", parsed.optionLabel);
+      const price = computeSpecPrice(spec, item.quantity);
+      const sub = PROFILE_OPTION_TO_SUB[parsed.optionLabel] ?? parsed.optionLabel;
+      profileBySub[sub] = (profileBySub[sub] ?? 0) + price;
+      profileRaw += price;
     }
   }
-  if (skinRaw > 50000) {
+  for (const entry of selectedAssets) {
+    if (entry.group !== "profile") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : (entry.item.s || "Semua");
+    const price = entry.packId
+      ? getGalleryPackAllPrice("profile", sub)
+      : computeSpecPrice(getAssetPricing("profile", entry.item), entry.quantity);
+    profileBySub[sub] = (profileBySub[sub] ?? 0) + price;
+    profileRaw += price;
+  }
+  if (profileRaw > 0) {
+    const cappedSubsSum = Object.entries(profileBySub).reduce(
+      (sum, [sub, val]) => sum + Math.min(sub === "Semua" ? 50000 : 25000, val),
+      0,
+    );
+    const profileFinal = Math.min(50000, cappedSubsSum);
+    if (profileRaw > profileFinal) {
+      adjustments.push({
+        id: "bundle-profil",
+        labelId:
+          profileFinal <= 25000
+            ? "Paket 1 Kategori Profil (Rp 25rb)"
+            : "Paket Semua Profil (Rp 50rb)",
+        labelEn:
+          profileFinal <= 25000
+            ? "1 Profile Category Cap (Rp 25k)"
+            : "All Profile Bundle (Rp 50k)",
+        cappedPrice: profileFinal,
+        discount: profileRaw - profileFinal,
+      });
+    }
+  }
+
+  // 2. Skin bundle cap: Rp 25k max per sub-category, Rp 50k max all Skins
+  const skinBySub: Record<string, number> = {};
+  let skinRaw = 0;
+  let hasFullSkin = false;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (
+      parsed?.serviceId === "dekorasi-skin-stiker" &&
+      parsed.optionLabel === "All Skin"
+    ) {
+      const price = computeSpecPrice(
+        getServiceOptionPricing("dekorasi-skin-stiker", "All Skin"),
+        item.quantity,
+      );
+      skinRaw += price;
+      hasFullSkin = true;
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "skin") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : (entry.item.s || "Semua");
+    const price = entry.packId
+      ? getGalleryPackAllPrice("skin", sub)
+      : computeSpecPrice(getAssetPricing("skin", entry.item), entry.quantity);
+    if (sub === "Semua") hasFullSkin = true;
+    skinBySub[sub] = (skinBySub[sub] ?? 0) + price;
+    skinRaw += price;
+  }
+  if (skinRaw > 0) {
+    const skinSubsSum = Object.entries(skinBySub).reduce(
+      (sum, [sub, val]) => sum + Math.min(sub === "Semua" ? 50000 : 25000, val),
+      0,
+    );
+    const skinFinal = hasFullSkin ? 50000 : Math.min(50000, skinSubsSum);
+    if (skinRaw > skinFinal) {
+      adjustments.push({
+        id: "bundle-skin",
+        labelId:
+          skinFinal <= 25000
+            ? "Paket 1 Kategori Skin (Rp 25rb)"
+            : "Paket Semua Skin (Rp 50rb)",
+        labelEn:
+          skinFinal <= 25000
+            ? "1 Skin Category Cap (Rp 25k)"
+            : "All Skins Bundle (Rp 50k)",
+        cappedPrice: skinFinal,
+        discount: skinRaw - skinFinal,
+      });
+    }
+  }
+
+  // 3. Decoration bundle cap: Rp 50k max across individual & All Dekorasi
+  let decorRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (
+      parsed?.serviceId === "dekorasi-skin-stiker" &&
+      parsed.optionLabel === "All Dekorasi"
+    ) {
+      decorRaw += computeSpecPrice(
+        getServiceOptionPricing("dekorasi-skin-stiker", "All Dekorasi"),
+        item.quantity,
+      );
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "decoration") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    decorRaw += entry.packId
+      ? getGalleryPackAllPrice("decoration", sub)
+      : computeSpecPrice(getAssetPricing("decoration", entry.item), entry.quantity);
+  }
+  const decorFinal = Math.min(50000, decorRaw);
+  if (decorRaw > decorFinal) {
     adjustments.push({
-      id: "bundle-skin",
-      labelId: "Paket Semua Skin (Rp 50rb)",
-      labelEn: "All Skins Bundle (Rp 50k)",
-      cappedPrice: 50000,
-      discount: skinRaw - 50000,
+      id: "bundle-decoration",
+      labelId: "Paket Semua Dekorasi (Rp 50rb)",
+      labelEn: "All Decor Bundle (Rp 50k)",
+      cappedPrice: decorFinal,
+      discount: decorRaw - decorFinal,
+    });
+  }
+
+  // 4. Stickers bundle cap: Rp 30k max across individual & All Stiker
+  let stickerRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (
+      parsed?.serviceId === "dekorasi-skin-stiker" &&
+      parsed.optionLabel === "All Stiker"
+    ) {
+      stickerRaw += computeSpecPrice(
+        getServiceOptionPricing("dekorasi-skin-stiker", "All Stiker"),
+        item.quantity,
+      );
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "stickers") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    stickerRaw += entry.packId
+      ? getGalleryPackAllPrice("stickers", sub)
+      : computeSpecPrice(getAssetPricing("stickers", entry.item), entry.quantity);
+  }
+  const stickerFinal = Math.min(30000, stickerRaw);
+  if (stickerRaw > stickerFinal) {
+    adjustments.push({
+      id: "bundle-stickers",
+      labelId: "Paket Semua Stiker (Rp 30rb)",
+      labelEn: "All Stickers Bundle (Rp 30k)",
+      cappedPrice: stickerFinal,
+      discount: stickerRaw - stickerFinal,
     });
   }
 

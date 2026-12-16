@@ -555,10 +555,19 @@ export function App() {
     sampleThumb: string,
     count: number,
   ) => {
+    const alreadyHas = selectedAssets.some((e) => e.packId === packId);
+    if (alreadyHas) {
+      setSelectedAssets((prev) => prev.filter((e) => e.packId !== packId));
+      return;
+    }
+
+    // Deduplicate overlapping single items / sub-packs in the same category/sub
     setSelectedAssets((prev) => {
-      if (prev.some((e) => e.packId === packId)) {
-        return prev.filter((e) => e.packId !== packId);
-      }
+      const filtered = prev.filter((e) => {
+        if (e.group !== group) return true;
+        if (sub === "Semua") return false;
+        return e.item.s !== sub && e.packId !== `all:${group}:${sub}`;
+      });
       const nextEntry: SelectedAssetEntry = {
         group,
         packId,
@@ -571,8 +580,35 @@ export function App() {
         quantity: count,
         modeLabel: `All ${count.toLocaleString("id-ID")} Item`,
       };
-      return [...prev, nextEntry];
+      return [...filtered, nextEntry];
     });
+
+    // Clear overlapping Service Packs item in draftItems so user isn't double-listed
+    const subToProfileDraft: Record<string, string> = {
+      Namestyle: "ts-profil-All Namestyle",
+      Frame: "ts-profil-All Frame",
+      Avatar: "ts-profil-All Avatar",
+      Badge: "ts-profil-All Badge",
+      Tittle: "ts-profil-All Title",
+    };
+    setDraftItems((prev) =>
+      prev.filter((d) => {
+        if (group === "profile") {
+          if (sub === "Semua") return !d.id.startsWith("ts-profil-");
+          return d.id !== subToProfileDraft[sub];
+        }
+        if (group === "decoration" && sub === "Semua") {
+          return d.id !== "ts-dekorasi-skin-stiker-All Dekorasi";
+        }
+        if (group === "skin" && sub === "Semua") {
+          return d.id !== "ts-dekorasi-skin-stiker-All Skin";
+        }
+        if (group === "stickers" && sub === "Semua") {
+          return d.id !== "ts-dekorasi-skin-stiker-All Stiker";
+        }
+        return true;
+      }),
+    );
   };
 
   const handleRemoveAsset = (pathOrPackId: string) => {
@@ -613,9 +649,39 @@ export function App() {
       }
       return [...prev, entry];
     });
+
+    // Clear duplicate gallery entries covered by this service pack
+    const profileDraftToSub: Record<string, string> = {
+      "All Namestyle": "Namestyle",
+      "All Frame": "Frame",
+      "All Avatar": "Avatar",
+      "All Badge": "Badge",
+      "All Title": "Tittle",
+    };
+    if (service.id === "profil" && profileDraftToSub[itemLabel]) {
+      const sub = profileDraftToSub[itemLabel];
+      setSelectedAssets((prev) =>
+        prev.filter(
+          (e) => !(e.group === "profile" && (e.item.s === sub || e.packId === `all:profile:${sub}`)),
+        ),
+      );
+    } else if (service.id === "dekorasi-skin-stiker") {
+      const mapGroup: Record<string, AssetGroupId> = {
+        "All Dekorasi": "decoration",
+        "All Skin": "skin",
+        "All Stiker": "stickers",
+      };
+      const targetGroup = mapGroup[itemLabel];
+      if (targetGroup) {
+        setSelectedAssets((prev) => prev.filter((e) => e.group !== targetGroup));
+      }
+    }
   };
 
   const handleToggleAllServiceItems = (service: TownshipServiceCategory) => {
+    const willAdd = !service.items.every((label) =>
+      draftItems.some((d) => d.id === `ts-${service.id}-${label}`),
+    );
     setDraftItems((prev) => {
       const allMarked = service.items.every((label) =>
         prev.some((d) => d.id === `ts-${service.id}-${label}`),
@@ -640,6 +706,20 @@ export function App() {
         });
       return [...prev, ...additions];
     });
+    if (willAdd) {
+      if (service.id === "profil") {
+        setSelectedAssets((prev) => prev.filter((e) => e.group !== "profile"));
+      } else if (service.id === "dekorasi-skin-stiker") {
+        setSelectedAssets((prev) =>
+          prev.filter(
+            (e) =>
+              e.group !== "decoration" &&
+              e.group !== "skin" &&
+              e.group !== "stickers",
+          ),
+        );
+      }
+    }
   };
 
   const handleUpdateDraftQty = (id: string, nextQuantity: number) => {

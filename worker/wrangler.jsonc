@@ -19,6 +19,6 @@
   ],
   "vars": {
     "ALLOWED_ORIGINS": "https://store.pevitaworkspace.my.id",
-    "ORDER_TTL_MINUTES": "45"
+    "ORDER_TTL_MINUTES": "10"
   }
 }

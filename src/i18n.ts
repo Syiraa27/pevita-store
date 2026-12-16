@@ -770,7 +770,8 @@ export const UI_COPY = {
     paidSuccessBanner: "Pembayaran Sukses · Lunas Otomatis!",
     paidSuccessSubtext: "Pesanan terkonfirmasi dan siap diproses admin.",
     paidConfirmWaBtn: "Lanjut Kirim ke WA Admin",
-    expiresAtLabel: "Batas bayar:",
+    expiresAtLabel: "Sisa waktu:",
+    expiredSoonLabel: "Waktu habis",
     confirmDeleteSingleTitle: (id: string) => `Hapus Invoice ${id}?`,
     confirmDeleteAllTitle: "Bersihkan Semua Invoice?",
     confirmDeleteDesc:
@@ -994,7 +995,8 @@ export const UI_COPY = {
     paidSuccessBanner: "Payment Successful · Auto-Verified!",
     paidSuccessSubtext: "Order confirmed and ready for admin processing.",
     paidConfirmWaBtn: "Forward Paid Order to WA",
-    expiresAtLabel: "Expires:",
+    expiresAtLabel: "Expires in:",
+    expiredSoonLabel: "Time up",
     confirmDeleteSingleTitle: (id: string) => `Delete Invoice ${id}?`,
     confirmDeleteAllTitle: "Clear All Invoices?",
     confirmDeleteDesc:
