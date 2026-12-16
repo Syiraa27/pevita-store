@@ -649,7 +649,7 @@ export function KineticBrandLogo({
       className="group flex h-8 min-w-0 items-center gap-2 pl-0.5 text-left"
     >
       <motion.span
-        initial={{ scale: 0.78, rotate: -8, opacity: 0 }}
+        initial={{ scale: 0.78, rotate: -6, opacity: 0 }}
         animate={{ scale: 1, rotate: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 19, mass: 0.65 }}
         className="brand-emblem-shell shrink-0"
@@ -657,35 +657,12 @@ export function KineticBrandLogo({
       >
         <span className="brand-emblem-ring" />
         <span className="brand-emblem-tile">
-          <span className="brand-sheen-layer" />
-          <motion.svg
-            viewBox="0 0 24 24"
-            className="brand-orbit-spark relative z-10 h-[16px] w-[16px]"
-            fill="none"
-          >
-            <motion.path
-              d="M7.5 18.5V6H12.6C15.1 6 16.6 7.4 16.6 9.6C16.6 11.8 15.1 13.2 12.6 13.2H7.5"
-              stroke="currentColor"
-              strokeWidth="2.35"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={{ pathLength: 0, opacity: 0.2 }}
-              animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ duration: 0.72, ease: REMOTION_EASE }}
-            />
-            <motion.path
-              d="M17.5 4.2L18.1 5.9L19.8 6.5L18.1 7.1L17.5 8.8L16.9 7.1L15.2 6.5L16.9 5.9L17.5 4.2Z"
-              fill="#b8cdf8"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{
-                type: "spring",
-                stiffness: 280,
-                damping: 16,
-                delay: 0.22,
-              }}
-            />
-          </motion.svg>
+          <img
+            src="/images/workspace/pevita-pro.webp"
+            alt=""
+            className="relative z-10 h-full w-full scale-[1.06] object-cover"
+          />
+          <span className="brand-sheen-layer z-20" />
         </span>
       </motion.span>
 

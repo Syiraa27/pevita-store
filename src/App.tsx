@@ -1169,12 +1169,13 @@ export function App() {
 
                       <KineticMediaReveal immediate delay={0.1} className="shrink-0">
                         <TiltCard tiltDeg={-1} className="hero-float-tile">
-                          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-2xl border border-[var(--border)] bg-white p-1 shadow-[0_10px_24px_rgba(27,32,52,0.08)]" data-protect-media="true">
+                          <div className="relative h-[88px] w-[88px] overflow-hidden rounded-[22px]" data-protect-media="true">
                             <img
-                              src="/images/pevita-hero-brand.webp"
-                              alt="Pevita Store Showcase"
-                              className="h-full w-full rounded-xl object-cover"
+                              src="/images/workspace/pevita-pro.webp"
+                              alt="Pevita Workspace Logo"
+                              className="h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(21,30,52,0.22)]"
                             />
+                            <span className="brand-sheen-layer z-10" aria-hidden="true" />
                           </div>
                         </TiltCard>
                       </KineticMediaReveal>
