@@ -198,10 +198,19 @@ export function CategoryDetailView({
   const hasMore = visibleItems.length < filteredItems.length;
 
   const currentPackId = `all:${activeGroup}:${activeSub}`;
-  const isAllGallerySelected = useMemo(
+  const hasExplicitPack = useMemo(
     () => selectedAssets.some((e) => e.packId === currentPackId),
     [selectedAssets, currentPackId],
   );
+  const selectedCountInGallery = useMemo(
+    () => filteredItems.filter((item) => selectedMap.has(item.p)).length,
+    [filteredItems, selectedMap],
+  );
+  const isAllGallerySelected =
+    hasExplicitPack ||
+    (filteredItems.length > 0 &&
+      filteredItems.length <= 40 &&
+      selectedCountInGallery === filteredItems.length);
 
   const serviceItems = service?.items ?? [];
   const filteredServiceItems = useMemo(() => {
@@ -430,8 +439,18 @@ export function CategoryDetailView({
 
         {viewMode === "gallery" && !loadingAssets && filteredItems.length > 0 && (() => {
           const packAllPrice = getGalleryPackAllPrice(activeGroup, activeSub);
+          const statIndivRaw =
+            activeGroup === "statistic" ? selectedCountInGallery * 20000 : 0;
+          const isStatBundleCapped =
+            activeGroup === "statistic" && (hasExplicitPack || statIndivRaw > 50000);
           return (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
+          <div
+            className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 transition-colors ${
+              packAllPrice > 0 && isAllGallerySelected
+                ? "border-[var(--lime)] bg-[var(--lime)]/18"
+                : "border-[var(--border)] bg-[var(--bg-card)]"
+            }`}
+          >
             <div className="min-w-0">
               <span className="tabular-nums block text-[11.5px] font-semibold text-[var(--ink-muted)]">
                 {isAllGallerySelected
@@ -439,10 +458,32 @@ export function CategoryDetailView({
                   : t.availableGallery(filteredItems.length.toLocaleString("id-ID"))}
               </span>
               {packAllPrice > 0 && (
-                <span className="tabular-nums mt-0.5 block text-[11px] font-extrabold text-[var(--ink)]">
-                  {activeSub !== "Semua"
-                    ? `${lang === "en" ? "Category Pack" : "Paket Kategori"}: ${formatRupiah(packAllPrice, lang)}`
-                    : `${lang === "en" ? "All Pack" : "Paket All"}: ${formatRupiah(packAllPrice, lang)}`}
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className="tabular-nums inline-flex items-center gap-1.5 rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--lime-ink)]">
+                    <span>
+                      {activeSub !== "Semua"
+                        ? lang === "en"
+                          ? "Category Bundle"
+                          : "Paket Kategori"
+                        : lang === "en"
+                          ? `Bundle All ${filteredItems.length.toLocaleString("id-ID")}`
+                          : `Paket Bundle All ${filteredItems.length.toLocaleString("id-ID")}`}
+                    </span>
+                    <span>·</span>
+                    <span>{formatRupiah(packAllPrice, lang)}</span>
+                  </span>
+                  {activeGroup === "statistic" && (
+                    <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-muted)] line-through">
+                      {formatRupiah(filteredItems.length * 20000, lang)}
+                    </span>
+                  )}
+                </div>
+              )}
+              {isStatBundleCapped && !hasExplicitPack && (
+                <span className="mt-1 block text-[10.5px] font-bold text-[var(--ink)]">
+                  {lang === "en"
+                    ? "Auto-capped at Rp 50.000 Bundle in cart"
+                    : "Otomatis kena harga Bundle Rp 50.000 di keranjang"}
                 </span>
               )}
             </div>
@@ -459,16 +500,18 @@ export function CategoryDetailView({
                 )
               }
               className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-bold transition-transform active:scale-95 ${
-                isAllGallerySelected
+                hasExplicitPack
                   ? "bg-[var(--ink)] text-[var(--bg)]"
                   : "bg-[var(--lime)] text-[var(--lime-ink)]"
               }`}
             >
               <CheckCheck className="h-3.5 w-3.5" />
               <span>
-                {isAllGallerySelected
+                {hasExplicitPack
                   ? t.markAllDone
-                  : t.markAllBtn(filteredItems.length.toLocaleString("id-ID"))}
+                  : packAllPrice > 0
+                    ? `${lang === "en" ? "All" : "Semua"} · ${formatRupiah(packAllPrice, lang)}`
+                    : t.markAllBtn(filteredItems.length.toLocaleString("id-ID"))}
               </span>
             </button>
           </div>
@@ -477,15 +520,30 @@ export function CategoryDetailView({
 
         {viewMode === "options" && service && filteredServiceItems.length > 0 && (() => {
           const packHint = getServicePackHint(service.id, lang);
+          const statOptBundleCapped =
+            service.id === "statistik" && markedServiceCount >= 3;
           return (
-          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] px-3.5 py-2.5">
+          <div
+            className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 transition-colors ${
+              packHint && (allServiceSelected || statOptBundleCapped)
+                ? "border-[var(--lime)] bg-[var(--lime)]/18"
+                : "border-[var(--border)] bg-[var(--bg-card)]"
+            }`}
+          >
             <div className="min-w-0">
               <span className="tabular-nums block text-[11.5px] font-semibold text-[var(--ink-muted)]">
                 {t.markedFraction(markedServiceCount, serviceItems.length)}
               </span>
               {packHint && (
-                <span className="tabular-nums mt-0.5 block text-[11px] font-extrabold text-[var(--ink)]">
+                <span className="tabular-nums mt-1 inline-block rounded-full bg-[var(--lime)] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[var(--lime-ink)]">
                   {packHint}
+                </span>
+              )}
+              {statOptBundleCapped && (
+                <span className="mt-1 block text-[10.5px] font-bold text-[var(--ink)]">
+                  {lang === "en"
+                    ? "Auto-capped at Rp 50.000 Bundle in cart"
+                    : "Otomatis kena harga Bundle Rp 50.000 di keranjang"}
                 </span>
               )}
             </div>
@@ -502,7 +560,9 @@ export function CategoryDetailView({
               <span>
                 {allServiceSelected
                   ? t.markAllDone
-                  : t.markAllBtn(String(serviceItems.length))}
+                  : service.id === "statistik"
+                    ? `${lang === "en" ? "All" : "Semua"} · Rp 50.000`
+                    : t.markAllBtn(String(serviceItems.length))}
               </span>
             </button>
           </div>
@@ -536,7 +596,7 @@ export function CategoryDetailView({
               <div className="grid grid-cols-3 gap-2.5">
                 {visibleItems.map((item, idx) => {
                   const selected = selectedMap.get(item.p);
-                  const marked = Boolean(selected) || isAllGallerySelected;
+                  const marked = Boolean(selected) || hasExplicitPack;
                   const displayName = getAssetName(item, lang);
                   const assetSpec = getAssetPricing(activeGroup, item);
                   const isUnitItem = assetSpec.mode === "unit";
@@ -585,7 +645,7 @@ export function CategoryDetailView({
                             ) : (
                               `×${selected.quantity.toLocaleString("id-ID")}`
                             )
-                          ) : isAllGallerySelected ? (
+                          ) : hasExplicitPack ? (
                             <Check className="h-3 w-3" />
                           ) : (
                             <Plus className="h-3 w-3" />

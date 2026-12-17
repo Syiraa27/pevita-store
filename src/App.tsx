@@ -568,12 +568,17 @@ export function App() {
         if (sub === "Semua") return false;
         return e.item.s !== sub && e.packId !== `all:${group}:${sub}`;
       });
+      const cleanLabel = label
+        .replace(/^Lihat\s+/i, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .replace(/\s*·\s*\d+$/g, "")
+        .trim();
       const nextEntry: SelectedAssetEntry = {
         group,
         packId,
         item: {
           p: sampleThumb,
-          n: sub !== "Semua" ? `Semua ${label} (${sub})` : `Semua ${label}`,
+          n: sub !== "Semua" ? `Semua ${cleanLabel} · ${sub}` : `Semua ${cleanLabel}`,
           c: "ALL",
           s: sub,
         },

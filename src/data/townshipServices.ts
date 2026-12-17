@@ -235,7 +235,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     itemThumbs: {
       "All Kupon Laboratorium": "/township/perks_stats/lab/01_2x_crops_double_farm.webp",
     },
-    galleries: [{ label: "Lihat Kupon Lab (9)", group: "lab" }],
+    galleries: [{ label: "Lihat Kupon Lab · 9", group: "lab" }],
   },
   {
     id: "perks-buff",
@@ -260,7 +260,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Speed Farms": "/township/perks_stats/perks/05_fast_livestock_production.webp",
       "Speed Building": "/township/perks_stats/perks/01_fast_construction.webp",
     },
-    galleries: [{ label: "Lihat Buff Profil (18)", group: "perks" }],
+    galleries: [{ label: "Lihat Buff Profil · 18", group: "perks" }],
   },
   {
     id: "statistik",
@@ -289,7 +289,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Kedalaman Tambang": "/township/buildings/main/digging.webp",
       "Likes Received": "/township/perks_stats/statistic/09_likes_received.webp",
     },
-    galleries: [{ label: "Lihat Statistik (9)", group: "statistic" }],
+    galleries: [{ label: "Lihat Statistik · 9", group: "statistic" }],
   },
   {
     id: "perluasan",
@@ -318,7 +318,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Pakan Ternak": "/township/barn/cowfeed.webp",
     },
     galleries: [
-      { label: "Lihat Isi Lumbung (315)", group: "barn" },
+      { label: "Lihat Isi Lumbung · 315", group: "barn" },
       { label: "Lihat Alat Lumbung", group: "bahan_bangunan", sub: "Alat Lumbung" },
     ],
   },
@@ -426,7 +426,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "X2 Ungu": "/township/perks_stats/perks/16_x2_puzzle_multiplier_purple.webp",
     },
     galleries: [
-      { label: "Lihat Booster Puzzle (7)", group: "puzzle_booster" },
+      { label: "Lihat Booster Puzzle · 7", group: "puzzle_booster" },
       { label: "Lihat Buff X2 & Move", group: "perks" },
     ],
   },
@@ -488,7 +488,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     itemThumbs: {
       "All Achievement Coop": "/township/achievements/achievement_11.webp",
     },
-    galleries: [{ label: "Lihat Achievement Hall (38)", group: "achievements" }],
+    galleries: [{ label: "Lihat Achievement Hall · 38", group: "achievements" }],
   },
   {
     id: "achievement-hall",
@@ -500,7 +500,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
       "Unlock Semua Prestasi": "/township/achievements/achievement_46.webp",
       "Complete Museum": "/township/buildings/main/artefactmuseum.webp",
     },
-    galleries: [{ label: "Lihat Achievement Hall (38)", group: "achievements" }],
+    galleries: [{ label: "Lihat Achievement Hall · 38", group: "achievements" }],
   },
   {
     id: "selesaikan-misi",

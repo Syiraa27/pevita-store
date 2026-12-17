@@ -367,9 +367,9 @@ function getAssetEntryDisplay(entry: SelectedAssetEntry, lang: Lang): string {
     const baseName =
       lang === "en"
         ? `All ${GROUP_LABELS_BY_LANG.en[entry.group]}`
-        : entry.item.n;
-    if (sub && sub !== "Semua" && lang === "en") {
-      return `${baseName} (${getAssetSubLabel(sub, "en")})`;
+        : `Semua ${GROUP_LABELS_BY_LANG.id[entry.group]}`;
+    if (sub && sub !== "Semua") {
+      return `${baseName} · ${getAssetSubLabel(sub, lang)}`;
     }
     return baseName;
   }
