@@ -48,6 +48,26 @@ public final class ApiClient {
         }
     }
 
+    public static HttpResult deleteOrder(String adminSecret, String orderId) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("orderId", orderId);
+            return request("POST", BASE_URL + "/api/admin/delete", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
+    public static HttpResult cleanupOrders(String adminSecret, String mode) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("mode", mode);
+            return request("POST", BASE_URL + "/api/admin/delete", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
     public static HttpResult forwardDanaNotification(
             String webhookSecret, String packageName, String title, String text) {
         try {

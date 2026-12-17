@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
     private EditText searchInput;
 
     private String currentTab = "orders"; // orders | logs | settings
-    private String statusFilter = "ALL";  // ALL | PENDING | PAID | PROCESSED | EXPIRED
+    private String statusFilter = "ACTIVE";  // ACTIVE | PENDING | PAID | PROCESSED | EXPIRED | ALL
     private String searchQuery = "";
     private boolean isLoading = false;
     private boolean autoRefreshEnabled = false;
@@ -331,11 +331,12 @@ public class MainActivity extends Activity {
         LinearLayout chipsRow = new LinearLayout(this);
         chipsRow.setOrientation(LinearLayout.HORIZONTAL);
         String[][] filters = {
-                {"ALL", "Semua"},
+                {"ACTIVE", "Aktif"},
                 {"PENDING", "Pending"},
                 {"PAID", "Lunas"},
                 {"PROCESSED", "Selesai"},
                 {"EXPIRED", "Expired"},
+                {"ALL", "Semua"},
         };
         for (final String[] f : filters) {
             TextView chip = UiStyle.pill(this, f[1], UiStyle.BG_MUTED, UiStyle.INK_MUTED, 11);
@@ -394,8 +395,8 @@ public class MainActivity extends Activity {
     }
 
     private void updateTabStyles() {
-        int pendingCount = countByStatus("PENDING");
-        tabOrdersBtn.setText(pendingCount > 0 ? "Invoices · " + pendingCount : "Invoices");
+        int activeCount = countByStatus("PENDING") + countByStatus("PAID") + countByStatus("QUOTE");
+        tabOrdersBtn.setText(activeCount > 0 ? "Aktif · " + activeCount : "Invoices");
         tabLogsBtn.setText("Mutasi · " + logsList.size());
         styleTab(tabOrdersBtn, "orders".equals(currentTab));
         styleTab(tabLogsBtn, "logs".equals(currentTab));
@@ -536,7 +537,11 @@ public class MainActivity extends Activity {
         List<JSONObject> filtered = new ArrayList<>();
         for (JSONObject o : ordersList) {
             String st = effectiveStatus(o);
-            if (!"ALL".equals(statusFilter) && !statusFilter.equals(st)) continue;
+            if ("ACTIVE".equals(statusFilter)) {
+                if (!"PENDING".equals(st) && !"PAID".equals(st) && !"QUOTE".equals(st)) continue;
+            } else if (!"ALL".equals(statusFilter) && !statusFilter.equals(st)) {
+                continue;
+            }
             if (!searchQuery.isEmpty()) {
                 String hay = (o.optString("order_id") + " "
                         + o.optString("buyer_contact") + " "
@@ -547,9 +552,26 @@ public class MainActivity extends Activity {
             filtered.add(o);
         }
 
+        if (("EXPIRED".equals(statusFilter) || "PROCESSED".equals(statusFilter)) && !filtered.isEmpty()) {
+            final String mode = "EXPIRED".equals(statusFilter) ? "EXPIRED" : "PROCESSED";
+            String label = "EXPIRED".equals(mode) ? "Bersihkan Semua Expired" : "Bersihkan Semua Selesai";
+            TextView cleanBtn = UiStyle.pill(this, label, UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 12);
+            cleanBtn.setPadding(UiStyle.dp(this, 12), UiStyle.dp(this, 10), UiStyle.dp(this, 12), UiStyle.dp(this, 10));
+            cleanBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) { confirmBulkCleanup(mode); }
+            });
+            listContainer.addView(cleanBtn, UiStyle.matchWrap(0));
+        }
+
         if (filtered.isEmpty()) {
-            listContainer.addView(emptyCard("Belum ada invoice di filter ini",
-                    "Tekan Refresh di atas untuk memuat ulang data terbaru dari D1."));
+            String emptyTitle = "ACTIVE".equals(statusFilter)
+                    ? "Antrean aktif kosong"
+                    : "Belum ada invoice di filter ini";
+            String emptyDesc = "ACTIVE".equals(statusFilter)
+                    ? "Semua orderan aktif sudah diproses. Cek tab Selesai/Semua untuk arsip 24 jam terakhir, atau tekan Refresh."
+                    : "Tekan Refresh di atas untuk memuat ulang data terbaru dari D1.";
+            listContainer.addView(emptyCard(emptyTitle, emptyDesc), UiStyle.matchWrap(UiStyle.dp(this, 6)));
             return;
         }
 
@@ -647,14 +669,92 @@ public class MainActivity extends Activity {
 
         TextView waBtn = UiStyle.pill(this, "Chat WA", UiStyle.INK, UiStyle.WHITE, 12);
         LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+        waLp.rightMargin = UiStyle.dp(this, 6);
         waBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { openWhatsApp(contact, orderId, status, payAmt, target); }
         });
         actions.addView(waBtn, waLp);
 
+        TextView delBtn = UiStyle.pill(this, "Hapus", UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 12);
+        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, UiStyle.dp(this, 36));
+        delBtn.setPadding(UiStyle.dp(this, 12), 0, UiStyle.dp(this, 12), 0);
+        delBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { confirmDeleteOrder(orderId, payAmt); }
+        });
+        actions.addView(delBtn, delLp);
+
         card.addView(actions, UiStyle.matchWrap(UiStyle.dp(this, 10)));
         return card;
+    }
+
+    private void confirmDeleteOrder(final String orderId, int payAmt) {
+        new AlertDialog.Builder(this)
+                .setTitle("Hapus Invoice " + orderId + "?")
+                .setMessage("Nominal: " + formatRupiah(payAmt) + "\nData invoice akan dihapus permanen dari D1 sekarang juga.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Hapus Permanen", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                final ApiClient.HttpResult res = ApiClient.deleteOrder(secret, orderId);
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (res.isOk()) {
+                                            Toast.makeText(MainActivity.this, "Terhapus: " + orderId, Toast.LENGTH_SHORT).show();
+                                            loadData(true);
+                                        } else {
+                                            Toast.makeText(MainActivity.this, "Gagal: " + (res.error != null ? res.error : res.code), Toast.LENGTH_LONG).show();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                })
+                .show();
+    }
+
+    private void confirmBulkCleanup(final String mode) {
+        String title = "EXPIRED".equals(mode) ? "Bersihkan Semua Expired?" : "Bersihkan Semua Selesai?";
+        String msg = "EXPIRED".equals(mode)
+                ? "Semua invoice berstatus EXPIRED akan dihapus permanen dari D1."
+                : "Semua invoice berstatus SELESAI akan dihapus permanen dari D1.";
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(msg)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Ya, Bersihkan", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                final ApiClient.HttpResult res = ApiClient.cleanupOrders(secret, mode);
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (res.isOk()) {
+                                            int deleted = res.json != null ? res.json.optInt("deleted", 0) : 0;
+                                            Toast.makeText(MainActivity.this, deleted + " invoice dibersihkan", Toast.LENGTH_SHORT).show();
+                                            loadData(true);
+                                        } else {
+                                            Toast.makeText(MainActivity.this, "Gagal: " + (res.error != null ? res.error : res.code), Toast.LENGTH_LONG).show();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                })
+                .show();
     }
 
     private void confirmStatusChange(
@@ -758,8 +858,9 @@ public class MainActivity extends Activity {
         quotaCard.addView(makeText("Mode Irit Kuota Cloudflare Aktif", 15, UiStyle.INK, true));
         quotaCard.addView(makeText(
                 "• 0 request di background saat app ditutup.\n"
-                + "• Refresh hanya berjalan saat tombol Refresh ditekan atau Auto 30d aktif di layar depan.\n"
-                + "• Grace Window 30 menit sudah aktif di Worker agar notif DANA telat tetap auto-lunas.",
+                + "• Tab Aktif otomatis menyembunyikan order yang sudah ditandai Selesai.\n"
+                + "• Auto-hapus otomatis di D1 setelah 24 jam + tersedia tombol Hapus manual kapan saja.\n"
+                + "• Grace Window 30 menit aktif di Worker agar notif DANA telat tetap auto-lunas.",
                 12, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
         listContainer.addView(quotaCard, UiStyle.matchWrap(0));
 

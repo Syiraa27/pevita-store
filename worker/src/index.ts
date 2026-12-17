@@ -505,6 +505,17 @@ export default {
 
     try {
       if (request.method === "GET" && path === "/api/health") {
+        ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
         return jsonResponse(request, env, {
           ok: true,
           service: "pevita-store-pay",
@@ -518,7 +529,18 @@ export default {
           unknown
         > | null;
         if (!body) {
-          return jsonResponse(request, env, { error: "Invalid JSON body" }, 400);
+          ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
+        return jsonResponse(request, env, { error: "Invalid JSON body" }, 400);
         }
 
         const draftItems = Array.isArray(body.draftItems) ? body.draftItems : [];
@@ -635,6 +657,17 @@ export default {
           }),
         );
 
+        ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
         return jsonResponse(request, env, {
           ok: true,
           order: {
@@ -670,7 +703,18 @@ export default {
           .first<Record<string, unknown>>();
 
         if (!row) {
-          return jsonResponse(request, env, { error: "Order not found" }, 404);
+          ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
+        return jsonResponse(request, env, { error: "Order not found" }, 404);
         }
 
         let currentStatus = String(row.status);
@@ -687,6 +731,17 @@ export default {
             .run();
           currentStatus = "EXPIRED";
         }
+
+        ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
 
         return jsonResponse(request, env, {
           ok: true,
@@ -724,7 +779,18 @@ export default {
         );
         if (!validSecret) {
           console.error(JSON.stringify({ event: "webhook_unauthorized" }));
-          return jsonResponse(request, env, { error: "Unauthorized" }, 401);
+          ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
+        return jsonResponse(request, env, { error: "Unauthorized" }, 401);
         }
 
         const rawBodyText = await request.text();
@@ -799,7 +865,18 @@ export default {
               nowIso,
             )
             .run();
-          return jsonResponse(request, env, {
+          ctx.waitUntil(
+          (async () => {
+            const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+            await env.DB.prepare(
+              "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+            )
+              .bind(cutoff24h)
+              .run();
+          })(),
+        );
+
+        return jsonResponse(request, env, {
             ok: true,
             matched: false,
             reason: "No valid incoming amount found",
@@ -934,6 +1011,17 @@ export default {
         adminAuthFailures.delete(clientIp);
 
         if (request.method === "GET" && path === "/api/admin/orders") {
+          const cutoff24h = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+          const cutoffLogs7d = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
+          await env.DB.prepare(
+            "DELETE FROM orders WHERE COALESCE(paid_at, created_at) < ?",
+          )
+            .bind(cutoff24h)
+            .run();
+          await env.DB.prepare("DELETE FROM webhook_logs WHERE created_at < ?")
+            .bind(cutoffLogs7d)
+            .run();
+
           const rows = await env.DB.prepare(
             `SELECT order_id, status, base_amount, unique_code, pay_amount,
                     payment_method, payment_method_name, buyer_contact, township_target,
@@ -981,6 +1069,50 @@ export default {
             status: nextStatus,
             paidAt: nowIso,
           });
+        }
+
+        if (request.method === "POST" && path === "/api/admin/delete") {
+          const body = (await request.json().catch(() => null)) as {
+            orderId?: string;
+            mode?: "EXPIRED" | "PROCESSED";
+          } | null;
+          const orderId = body?.orderId?.trim();
+          if (orderId) {
+            const res = await env.DB.prepare(
+              "DELETE FROM orders WHERE order_id = ?",
+            )
+              .bind(orderId)
+              .run();
+            return adminJsonResponse({
+              ok: true,
+              deleted: res.meta?.changes ?? 0,
+              orderId,
+            });
+          }
+          if (body?.mode === "EXPIRED") {
+            const nowIso = new Date().toISOString();
+            const res = await env.DB.prepare(
+              "DELETE FROM orders WHERE status = 'EXPIRED' OR (status = 'PENDING' AND expires_at <= ?)",
+            )
+              .bind(nowIso)
+              .run();
+            return adminJsonResponse({
+              ok: true,
+              deleted: res.meta?.changes ?? 0,
+              mode: "EXPIRED",
+            });
+          }
+          if (body?.mode === "PROCESSED") {
+            const res = await env.DB.prepare(
+              "DELETE FROM orders WHERE status = 'PROCESSED'",
+            ).run();
+            return adminJsonResponse({
+              ok: true,
+              deleted: res.meta?.changes ?? 0,
+              mode: "PROCESSED",
+            });
+          }
+          return adminJsonResponse({ error: "orderId or mode required" }, 400);
         }
       }
 
