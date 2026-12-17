@@ -32,32 +32,32 @@ const BARN_CAPACITY_TIERS: NonNullable<ItemPricingSpec["tiers"]> = [
 ];
 
 const BARN_CAPACITY_PACK_NOTE_ID =
-  "Pilih kapasitas: 5K (Rp 25rb), 10K (Rp 45rb), 20K (Rp 65rb), 50K (Rp 100rb), 100K (Rp 150rb)";
+  "Kapasitas 5K Rp 25rb · 10K Rp 45rb · 20K Rp 65rb · 50K Rp 100rb · 100K Rp 150rb";
 const BARN_CAPACITY_PACK_NOTE_EN =
-  "Choose capacity tier: 5K (Rp 25k), 10K (Rp 45k), 20K (Rp 65k), 50K (Rp 100k), 100K (Rp 150k)";
+  "Tiers: 5K Rp 25k · 10K Rp 45k · 20K Rp 65k · 50K Rp 100k · 100K Rp 150k";
 
 const EVENT_PACK_NOTE_ID = "Satuan Rp 15.000 / event · Paket All 9 Event Rp 55.000";
 const EVENT_PACK_NOTE_EN = "Single Rp 15,000 / event · All 9 Events Bundle Rp 55,000";
 
 const PERK_PACK_NOTE_ID =
-  "Satuan Rp 5rb–15rb (Golden Rp 25rb) · Paket All Rp 50.000";
+  "Satuan Rp 5rb–15rb · Golden Rp 25rb · Paket All Rp 50.000";
 const PERK_PACK_NOTE_EN =
-  "Single Rp 5k–15k (Golden Rp 25k) · All Bundle Rp 50,000";
+  "Single Rp 5k–15k · Golden Rp 25k · All Bundle Rp 50,000";
 
 const STAT_PACK_NOTE_ID =
-  "Satuan Rp 20.000 / statistik · Paket All (9) Rp 50.000";
+  "Satuan Rp 20.000 / statistik · Paket All Rp 50.000";
 const STAT_PACK_NOTE_EN =
-  "Rp 20,000 / stat · All (9) Bundle Rp 50,000";
+  "Rp 20,000 / stat · All Stats Bundle Rp 50,000";
 
 const DECOR_PACK_NOTE_ID =
-  "Satuan Rp 500 / dekor · Paket Tandai Semua (994 Dekor) Rp 50.000";
+  "Satuan Rp 500 / dekor · Paket Tandai Semua Rp 50.000";
 const DECOR_PACK_NOTE_EN =
-  "Rp 500 / decor · Select All (994 Decors) Bundle Rp 50,000";
+  "Rp 500 / decor · Select All Bundle Rp 50,000";
 
 const BARN_PACK_NOTE_ID =
-  "Satuan Rp 100 / pcs (500 = Rp 50rb) · Paket Tandai Semua (315 Item) Rp 50.000";
+  "Satuan Rp 100 / pcs · Paket Tandai Semua Rp 50.000";
 const BARN_PACK_NOTE_EN =
-  "Rp 100 / pcs (500 = Rp 50k) · Select All (315 Items) Bundle Rp 50,000";
+  "Rp 100 / pcs · Select All Bundle Rp 50,000";
 
 const SKIN_PACK_NOTE_ID =
   "Satuan Rp 1.000 / skin · 1 Kategori Rp 25.000 · All 309 Skin Rp 50.000";
@@ -78,7 +78,7 @@ export function getServiceOptionPricing(
         mode: "unit",
         basePrice: 25000,
         baseQty: 1,
-        bonusNoteId: "1 Kategori Rp 25.000 · Semua (5 Kategori) Rp 50.000",
+        bonusNoteId: "1 Kategori Rp 25.000 · Semua Kategori Rp 50.000",
         bonusNoteEn: "Rp 25,000 / Category · All 5 Categories Rp 50,000",
       };
 
@@ -90,11 +90,11 @@ export function getServiceOptionPricing(
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
-          ? "Rp 25.000 per 5 Juta TCash (bisa pilih mulai 1 Jt / custom)"
-          : "Rp 15.000 per 5 Juta Coin (bisa pilih mulai 1 Jt / custom)",
+          ? "Rp 25.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
+          : "Rp 15.000 per 5 Juta Coin · Mulai 1 Juta atau custom",
         bonusNoteEn: isCash
-          ? "Rp 25,000 per 5M TCash (customizable from 1M+)"
-          : "Rp 15,000 per 5M Coins (customizable from 1M+)",
+          ? "Rp 25,000 per 5M TCash · Starts at 1M or custom"
+          : "Rp 15,000 per 5M Coins · Starts at 1M or custom",
       };
     }
 
@@ -107,8 +107,8 @@ export function getServiceOptionPricing(
         basePrice: 20000,
         baseQty: 1000,
         presets: [100, 250, 500, 1000, 2500, 5000],
-        bonusNoteId: "Rp 20.000 per 1.000 Qty · Paket All Kupon (500 Qty) Rp 50.000",
-        bonusNoteEn: "Rp 20,000 per 1,000 Qty · All Coupons (500 Qty) Rp 50,000",
+        bonusNoteId: "Rp 20.000 per 1.000 Qty · Paket All Kupon 500 Qty Rp 50.000",
+        bonusNoteEn: "Rp 20,000 per 1,000 Qty · All Coupons 500 Qty Rp 50,000",
       };
 
     case "laboratorium":
@@ -117,8 +117,8 @@ export function getServiceOptionPricing(
         basePrice: 50000,
         baseQty: 500,
         presets: LAB_PRESETS,
-        bonusNoteId: "All Kupon Lab Rp 50.000 / 500 Qty (Satuan jenis Rp 15.000 / 500 Qty)",
-        bonusNoteEn: "All Lab Boosters Rp 50,000 / 500 Qty (Single type Rp 15,000 / 500 Qty)",
+        bonusNoteId: "Satuan Rp 15.000 / 500 Qty · All Kupon Lab Rp 50.000",
+        bonusNoteEn: "Single type Rp 15,000 / 500 Qty · All Lab Boosters Rp 50,000",
       };
 
     case "perks-buff": {
@@ -210,7 +210,10 @@ export function getServiceOptionPricing(
           presets: BIG_TOKEN_PRESETS,
         };
       }
-      if (optionLabel === "Star Card Token (Bintang Kartu)") {
+      if (
+        optionLabel === "Star Card Token" ||
+        optionLabel === "Star Card Token (Bintang Kartu)"
+      ) {
         return {
           mode: "qty",
           basePrice: 15000,
@@ -283,7 +286,11 @@ export function getServiceOptionPricing(
     case "spesial":
       return {
         mode: "unit",
-        basePrice: optionLabel === "BFF Statue (Stage Base-Max)" ? 15000 : 20000,
+        basePrice:
+          optionLabel === "BFF Statue" ||
+          optionLabel === "BFF Statue (Stage Base-Max)"
+            ? 15000
+            : 20000,
         baseQty: 1,
       };
 
@@ -332,11 +339,11 @@ export function getAssetPricing(
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
-          ? "Rp 25.000 per 5 Juta TCash (bisa pilih mulai 1 Jt / custom)"
-          : "Rp 15.000 per 5 Juta Coin (bisa pilih mulai 1 Jt / custom)",
+          ? "Rp 25.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
+          : "Rp 15.000 per 5 Juta Coin · Mulai 1 Juta atau custom",
         bonusNoteEn: isCash
-          ? "Rp 25,000 per 5M TCash (customizable from 1M+)"
-          : "Rp 15,000 per 5M Coins (customizable from 1M+)",
+          ? "Rp 25,000 per 5M TCash · Starts at 1M or custom"
+          : "Rp 15,000 per 5M Coins · Starts at 1M or custom",
       };
     }
 
@@ -688,8 +695,8 @@ const SERVICE_ALL_BUNDLE_CAPS: Array<{
   {
     serviceId: "selesaikan-misi",
     capPrice: 55000,
-    labelId: "Paket Semua Event Misi (Rp 55rb)",
-    labelEn: "All Events Bundle (Rp 55k)",
+    labelId: "Paket Semua Event Misi · Rp 55rb",
+    labelEn: "All Events Bundle · Rp 55k",
   },
 ];
 
@@ -718,18 +725,18 @@ export function getServicePackHint(
   }
   if (serviceId === "perks-buff") {
     return lang === "en"
-      ? "Single Rp 5k / Rp 15k · All (7) = Rp 50,000"
-      : "Satuan Rp 5rb / Rp 15rb · Semua (7) Rp 50.000";
+      ? "Single Rp 5k / Rp 15k · All 7 = Rp 50,000"
+      : "Satuan Rp 5rb / Rp 15rb · Semua Rp 50.000";
   }
   if (serviceId === "statistik") {
     return lang === "en"
-      ? "Rp 20,000 each · All (9) = Rp 50,000"
-      : "Satuan Rp 20.000 · Semua (9) Rp 50.000";
+      ? "Rp 20,000 each · All 9 = Rp 50,000"
+      : "Satuan Rp 20.000 · Semua Rp 50.000";
   }
   if (serviceId === "selesaikan-misi") {
     return lang === "en"
-      ? "Rp 15,000 each · All (9) = Rp 55,000"
-      : "Satuan Rp 15.000 · Semua (9) Rp 55.000";
+      ? "Rp 15,000 each · All 9 = Rp 55,000"
+      : "Satuan Rp 15.000 · Semua Rp 55.000";
   }
   return null;
 }
@@ -796,12 +803,12 @@ export function computeCartBundleAdjustments(
         id: "bundle-profil",
         labelId:
           profileFinal <= 25000
-            ? "Paket 1 Kategori Profil (Rp 25rb)"
-            : "Paket Semua Profil (Rp 50rb)",
+            ? "Paket 1 Kategori Profil · Rp 25rb"
+            : "Paket Semua Profil · Rp 50rb",
         labelEn:
           profileFinal <= 25000
-            ? "1 Profile Category Cap (Rp 25k)"
-            : "All Profile Bundle (Rp 50k)",
+            ? "1 Profile Category Cap · Rp 25k"
+            : "All Profile Bundle · Rp 50k",
         cappedPrice: profileFinal,
         discount: profileRaw - profileFinal,
       });
@@ -849,12 +856,12 @@ export function computeCartBundleAdjustments(
         id: "bundle-skin",
         labelId:
           skinFinal <= 25000
-            ? "Paket 1 Kategori Skin (Rp 25rb)"
-            : "Paket Semua Skin (Rp 50rb)",
+            ? "Paket 1 Kategori Skin · Rp 25rb"
+            : "Paket Semua Skin · Rp 50rb",
         labelEn:
           skinFinal <= 25000
-            ? "1 Skin Category Cap (Rp 25k)"
-            : "All Skins Bundle (Rp 50k)",
+            ? "1 Skin Category Cap · Rp 25k"
+            : "All Skins Bundle · Rp 50k",
         cappedPrice: skinFinal,
         discount: skinRaw - skinFinal,
       });
@@ -888,8 +895,8 @@ export function computeCartBundleAdjustments(
   if (decorRaw > decorFinal) {
     adjustments.push({
       id: "bundle-decoration",
-      labelId: "Paket Semua Dekorasi (Rp 50rb)",
-      labelEn: "All Decor Bundle (Rp 50k)",
+      labelId: "Paket Semua Dekorasi · Rp 50rb",
+      labelEn: "All Decor Bundle · Rp 50k",
       cappedPrice: decorFinal,
       discount: decorRaw - decorFinal,
     });
@@ -922,8 +929,8 @@ export function computeCartBundleAdjustments(
   if (stickerRaw > stickerFinal) {
     adjustments.push({
       id: "bundle-stickers",
-      labelId: "Paket Semua Stiker (Rp 30rb)",
-      labelEn: "All Stickers Bundle (Rp 30k)",
+      labelId: "Paket Semua Stiker · Rp 30rb",
+      labelEn: "All Stickers Bundle · Rp 30k",
       cappedPrice: stickerFinal,
       discount: stickerRaw - stickerFinal,
     });
@@ -951,8 +958,8 @@ export function computeCartBundleAdjustments(
   if (perksRaw > perksFinal) {
     adjustments.push({
       id: "bundle-perks",
-      labelId: "Paket Semua Perks & Buff (Rp 50rb)",
-      labelEn: "All Perks & Buff Bundle (Rp 50k)",
+      labelId: "Paket Semua Perks & Buff · Rp 50rb",
+      labelEn: "All Perks & Buff Bundle · Rp 50k",
       cappedPrice: perksFinal,
       discount: perksRaw - perksFinal,
     });
@@ -980,8 +987,8 @@ export function computeCartBundleAdjustments(
   if (statRaw > statFinal) {
     adjustments.push({
       id: "bundle-statistic",
-      labelId: "Paket Semua Statistik (Rp 50rb)",
-      labelEn: "All Profile Stats Bundle (Rp 50k)",
+      labelId: "Paket Semua Statistik · Rp 50rb",
+      labelEn: "All Profile Stats Bundle · Rp 50k",
       cappedPrice: statFinal,
       discount: statRaw - statFinal,
     });

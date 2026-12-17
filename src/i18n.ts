@@ -22,7 +22,7 @@ const SERVICE_TITLE_EN: Record<string, string> = {
   token: "Tokens",
   puzzle: "Puzzle",
   "dekorasi-skin-stiker": "Decorations, Skins & Stickers",
-  speed: "Speed (Academy)",
+  speed: "Academy Speed",
   uplevel: "Upgrade Level",
   "coop-frame": "Unlock Co-op Frame",
   "achievement-hall": "Achievement Hall & Museum",
@@ -43,7 +43,8 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "All Title": "All Titles",
   // Dompet
   Coin: "Coins",
-  "Dollar (TCash)": "Township Cash (TCash)",
+  TCash: "Township Cash",
+  "Dollar (TCash)": "Township Cash",
   // Golden Pass
   "Unlock Goldpass": "Unlock Golden Ticket",
   "Unlock Superpass": "Unlock Super Pass",
@@ -59,8 +60,8 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "All Kupon Laboratorium": "All Laboratory Boosters",
   // Perks & Buff
   "Buff Profil": "Profile Perks",
-  "X2 Tambang": "Double Mine (2X)",
-  "X2 Kereta": "Double Train Material (2X)",
+  "X2 Tambang": "Double Mine 2X",
+  "X2 Kereta": "Double Train Material 2X",
   "Speed Harvest": "Fast Crop Harvest",
   "Speed Plane": "Fast Airplane Schedule",
   "Speed Farms": "Fast Livestock Production",
@@ -95,22 +96,22 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   // Token
   "Mekar Riuh": "Buzz Bloom Token",
   "Harta Beku": "Frozen Fortune Token",
-  "4 Elemen (Dadu)": "4 Elements (Dice Token)",
+  "4 Elemen": "4 Elements Dice",
   "Event Flip": "Flip The Tiles Token",
-  "Token Kopi (Coffee Token)": "Coffee Cup Token",
+  "Token Kopi": "Coffee Cup Token",
   "Token Color Match": "Color Match Token",
-  "Rumah Keberuntungan (Lucky Clover)": "House of Luck (Lucky Clover)",
-  "Regatta (Berlian Ungu)": "Regatta Token",
+  "Rumah Keberuntungan": "House of Luck Clover",
+  Regatta: "Regatta Token",
   "Sunglass Token": "Sunglass Token",
   "Christmas Park Token": "Christmas Park Token",
   "Energi Biru": "Expedition Blue Energy",
   Berlian: "Gems",
-  "Star Card Token (Bintang Kartu)": "Star Card Token",
+  "Star Card Token": "Star Card Token",
   // Puzzle
   "Booster Luar": "Pre-Game Boosters",
   "Booster Dalam": "In-Game Boosters",
   "Booster Luar dengan Waktu": "Timed Boosters",
-  "Unlimited Lives Day": "Unlimited Lives (Daily)",
+  "Unlimited Lives Day": "Unlimited Lives Daily",
   "Move Puzzle": "Extra Puzzle Moves",
   "X2 Kuning": "2X Yellow Multiplier",
   "X2 Ungu": "2X Purple Multiplier",
@@ -119,9 +120,9 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "All Skin": "All Skins",
   "All Stiker": "All Stickers",
   // Speed
-  "Speed Factory": "Factory Speed (Academy)",
-  "Speed Island": "Island Speed (Academy)",
-  "Speed Train": "Train Speed (Academy)",
+  "Speed Factory": "Academy Factory Speed",
+  "Speed Island": "Academy Island Speed",
+  "Speed Train": "Academy Train Speed",
   // Up Level
   "Level Maksimal Pabrik": "Max Factory Level",
   "Level Maksimal Kereta": "Max Train Level",
@@ -132,16 +133,16 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "Complete Museum": "Complete Museum",
   // Event Misi
   "Co Pilot": "Co-Pilot",
-  "Gift Drift (Event Kodok)": "Gift Drift (Frog Event)",
-  "Farm Chores (Event Ladang)": "Farm Chores Event",
-  "Hall Of Fame (Aula Ketenaran)": "Hall of Fame",
-  "Expedition (Update)": "Expedition (Latest)",
+  "Gift Drift": "Gift Drift",
+  "Farm Chores": "Farm Chores",
+  "Hall Of Fame": "Hall of Fame",
+  Expedition: "Expedition",
   "Rare Treasures": "Rare Treasures",
   "Black Friday": "Black Friday",
   "Date Night": "Date Night",
   "Vacation Book 40/40": "Vacation Book 40/40",
   // Spesial
-  "BFF Statue (Stage Base-Max)": "BFF Statue (Stage Base–Max)",
+  "BFF Statue": "BFF Statue",
   "Unlock Goldpass Hilang": "Unlock Missing Golden Ticket",
   "Unlock Ekspedisi Hilang": "Unlock Missing Expedition",
   "Unlock Christmas Park": "Unlock Christmas Park",
@@ -149,8 +150,8 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "Unlock Legendary Card": "Unlock Legendary Card",
   "Duplicate Jumlah Kartu": "Duplicate Card Count",
   "Ubah Skor Pesawat": "Edit Airplane Score",
-  "Box Pasar (Item)": "Market Box (Items)",
-  "Box Pasar (Slot)": "Market Box (Slots)",
+  "Box Pasar Item": "Market Box Items",
+  "Box Pasar Slot": "Market Box Slots",
   // Reset
   "Reset Coin & Tcash": "Reset Coins & TCash",
   "Reset Barn Inventory": "Reset Barn Inventory",
@@ -169,8 +170,7 @@ const SERVICE_OPTION_EN: Record<string, string> = {
   "Reset Box Pasar": "Reset Market Boxes",
   "Reset Score Pesawat": "Reset Airplane Score",
   // Duplikat Gedung
-  "Gedung Utama (Heli, Airport, Station dll)":
-    "Main Buildings (Helipad, Airport, Station, etc.)",
+  "Gedung Utama": "Main Buildings",
   "Gedung Komunitas": "Community Buildings",
   Kandang: "Animal Coops / Barns",
   Pabrik: "Factories",
@@ -226,11 +226,11 @@ const GALLERY_LABEL_EN: Record<string, string> = {
 };
 
 const ASSET_NAME_EN_BY_CODE: Record<string, string> = {
-  Cash: "Township Cash (TCash)",
+  Cash: "Township Cash",
   Coin: "Coins",
   citymarket: "City Market",
-  market_offer: "Market Box (Item)",
-  market_slot: "Market Box (Slot)",
+  market_offer: "Market Box Item",
+  market_slot: "Market Box Slot",
   couponhiredealer: "Dealer Hire Coupon",
   couponloadtrainairport: "Load Train & Plane Coupon",
   couponupgradefactory: "Factory Upgrade Coupon",
@@ -260,15 +260,15 @@ const ASSET_NAME_EN_BY_CODE: Record<string, string> = {
   glass: "Glass",
   plita: "Slab",
   clay: "Clay",
-  drill: "Electric Drill (Tool Exchange)",
-  jackhammer: "Jackhammer (Tool Exchange)",
-  powersaw: "Power Saw (Tool Exchange)",
-  axe: "Axe (Expansion Tool)",
-  pick_land: "Shovel / Pick (Expansion)",
+  drill: "Electric Drill",
+  jackhammer: "Jackhammer",
+  powersaw: "Power Saw",
+  axe: "Axe",
+  pick_land: "Shovel & Pick",
   tnt_land: "Saw / Land Tool",
-  nailmat: "Nail (Barn Tool)",
-  hammermat: "Hammer (Barn Tool)",
-  paintredmat: "Red Paint (Barn Tool)",
+  nailmat: "Nail",
+  hammermat: "Hammer",
+  paintredmat: "Red Paint",
   m1_pickaxe: "Pickaxe",
   m2_dynamite: "Dynamite",
   m3_tnt: "TNT Barrel",
@@ -283,7 +283,7 @@ const ASSET_NAME_EN_BY_CODE: Record<string, string> = {
   gem1_topaz: "Topaz Gem",
   gem2_emerald: "Emerald Gem",
   gem3_ruby: "Ruby Gem",
-  m3fan: "Fan (Shuffle Puzzle)",
+  m3fan: "Puzzle Shuffle Fan",
   "11_magic_cauldron_token": "Color Match Token",
 };
 
@@ -368,12 +368,12 @@ const PRODUCT_EN: Record<
     name: "Pevita Workspace Pro Rental",
     badge: "Christmas & New Year Promo",
     shortDesc:
-      "Welcoming Christmas & New Year Promo (Credits: EX-TEAM). All-in-one Android app (Explicator Hub) for Township save data, 994+ decors, 309 skins, 475 profile items & 58+ tools.",
+      "Welcoming Christmas & New Year Promo · Credits: EX-TEAM. All-in-one Android app Explicator Hub for Township save data, 994+ decors, 309 skins, 475 profile items & 58+ tools.",
     highlights: [
-      "58+ Feature Catalog (XP Train/Plane, Coins, Barn, Balloon)",
-      "309 Skins (13 Categories) & 475 Profile Customizations",
-      "Unlock 994+ Decorations with Batch Qty (10x-100x)",
-      "Perks Buff & 11 Event Tokens (Anti-Reset Layout)",
+      "58+ Feature Catalog: XP Train/Plane, Coins, Barn, Balloon",
+      "309 Skins across 13 Categories & 475 Profile Customizations",
+      "Unlock 994+ Decorations with Batch Qty 10x-100x",
+      "Perks Buff & 11 Event Tokens · Anti-Reset Layout",
       "Account Unblock, Save Sanitizer & Reset Card Supreme",
       "Workspace Manager: Pull, Apply & Export ZIP Backups",
     ],
@@ -397,16 +397,16 @@ const PRODUCT_EN: Record<
     ],
     targetLabel: "Pevita Email / Username",
     targetPlaceholder: "Example: user@pevitaworkspace.my.id",
-    secondaryLabel: "Device / OS (Optional)",
+    secondaryLabel: "Device / OS · Optional",
     secondaryPlaceholder: "Example: Android 14",
     deliveryType: "EX-TEAM Promo · 5-15 Min Activation",
     variants: {
-      "7d": "7 + 5 Days ($10 USD)",
-      "15d": "15 + 10 Days ($15 USD)",
-      "30d": "30 + 15 Days ($25 USD)",
-      "90d": "90 + 20 Days ($55 USD)",
-      "180d": "180 + 25 Days ($90 USD)",
-      "365d": "365 + 30 Days ($145 USD)",
+      "7d": "7 + 5 Days · $10 USD",
+      "15d": "15 + 10 Days · $15 USD",
+      "30d": "30 + 15 Days · $25 USD",
+      "90d": "90 + 20 Days · $55 USD",
+      "180d": "180 + 25 Days · $90 USD",
+      "365d": "365 + 30 Days · $145 USD",
     },
   },
   "script-gg-vip": {
@@ -415,7 +415,7 @@ const PRODUCT_EN: Record<
     shortDesc:
       "Explicator Team VIP GameGuardian script for Township: 16-category asset menu, Advance Gameplay Mods, Card Duplicate & Regatta support.",
     highlights: [
-      "16 VIP Asset Menus (Golden Ticket, Freeze, Extra Barn)",
+      "16 VIP Asset Menus: Golden Ticket, Freeze & Extra Barn",
       "Advance Mods: Market Hack, Instant XP, Expand & Cooldown",
       "VIP Support: Duplicate Card, Send Card, XP Train & Regatta",
       "Bulk Claim: 35 Expeditions, 56 Signs, 50 Avatars, 50 Stickers",
@@ -673,7 +673,7 @@ export const UI_COPY = {
       `Layanan ${cat}. Pilih paket atau jumlah lalu tambahkan ke keranjang.`,
     detailDescUnit: (cat: string) =>
       `Paket satuan ${cat}. Tanpa hitungan qty, langsung pilih & masuk keranjang.`,
-    qtyCustomTitle: "Jumlah Custom (Qty)",
+    qtyCustomTitle: "Jumlah Custom",
     unitPackageTitle: "Harga Paket Satuan",
     unitFixedBadge: "Paket Satuan · Tanpa Qty",
     selectTierTitle: "Pilih Paket Kapasitas",
@@ -721,7 +721,7 @@ export const UI_COPY = {
     waNumberPlaceholder: "Contoh: 08595914xxxx",
     paymentMethodLabel: "Metode Pembayaran",
     qrisGuide: "Scan QRIS lalu kirim bukti bayar ke WA admin.",
-    noteLabel: "Catatan Tambahan (Opsional)",
+    noteLabel: "Catatan Tambahan · Opsional",
     notePlaceholder: "Contoh: minta diproses sore atau tambahan detail item...",
     errTownshipRequired:
       "Mohon isi Nama Kota atau Kode Invite Township kamu terlebih dahulu.",
@@ -746,7 +746,7 @@ export const UI_COPY = {
     createInvoiceWaBtn: "Buat Invoice & Chat WA Admin",
     creatingInvoiceBtn: "Membuat Invoice...",
     intlWaHint:
-      "Khusus pembeli luar negeri (PayPal, Wise, atau transfer internasional). Admin akan bantu proses pembayaran langsung lewat chat WhatsApp.",
+      "Khusus pembeli luar negeri via PayPal, Wise, atau transfer internasional. Admin akan bantu proses pembayaran langsung lewat chat WhatsApp.",
     qrisCheckoutHint:
       "Nominal tepat + kode unik 3 digit dibuat otomatis setelah kamu tekan Buat Invoice, lalu status langsung berubah LUNAS saat dibayar.",
     statusWaiting: "Menunggu Konfirmasi Admin",
@@ -755,7 +755,7 @@ export const UI_COPY = {
     statusProcessed: "Selesai Diproses",
     statusExpired: "Kadaluarsa",
     statusQuote: "Konfirmasi Harga Admin",
-    scanDynamicQrisLabel: "Scan QRIS Dinamis (Nominal Otomatis)",
+    scanDynamicQrisLabel: "Scan QRIS Dinamis · Nominal Otomatis",
     payExactNotice:
       "Transfer tepat hingga 3 digit terakhir agar pembayaran terbaca otomatis:",
     copyAmountBtn: "Salin Nominal",
@@ -788,11 +788,11 @@ export const UI_COPY = {
     veilOrders: "Riwayat Invoice",
     paymentMethods: {
       qris: {
-        name: "QRIS Otomatis (Rekomendasi)",
+        name: "QRIS Otomatis",
         note: "Semua E-Wallet & Bank Indonesia · Lunas otomatis dalam detik",
       },
       intl_wa: {
-        name: "Pembayaran Luar Negeri (Chat WA)",
+        name: "Pembayaran Luar Negeri",
         note: "PayPal / Wise / Transfer Internasional via WhatsApp admin",
       },
     },
@@ -897,7 +897,7 @@ export const UI_COPY = {
       `Service category: ${cat}. Choose your pack or quantity to add to cart.`,
     detailDescUnit: (cat: string) =>
       `Fixed unit unlock for ${cat}. No quantity needed, add directly to cart.`,
-    qtyCustomTitle: "Custom Quantity (Qty)",
+    qtyCustomTitle: "Custom Quantity",
     unitPackageTitle: "Fixed Package Price",
     unitFixedBadge: "Unit Pack · No Qty",
     selectTierTitle: "Select Capacity Tier",
@@ -945,7 +945,7 @@ export const UI_COPY = {
     waNumberPlaceholder: "Example: 08595914xxxx",
     paymentMethodLabel: "Payment Method",
     qrisGuide: "Scan QRIS then send payment receipt via WhatsApp.",
-    noteLabel: "Additional Note (Optional)",
+    noteLabel: "Additional Note · Optional",
     notePlaceholder: "Example: process this afternoon or custom instructions...",
     errTownshipRequired:
       "Please enter your Town Name or Township Invite Code first.",
@@ -970,7 +970,7 @@ export const UI_COPY = {
     createInvoiceWaBtn: "Create Invoice & Chat on WA",
     creatingInvoiceBtn: "Creating Invoice...",
     intlWaHint:
-      "For international buyers (PayPal, Wise, or overseas transfer). Our admin will assist your payment directly via WhatsApp chat.",
+      "For international buyers via PayPal, Wise, or overseas transfer. Our admin will assist your payment directly via WhatsApp chat.",
     qrisCheckoutHint:
       "Exact amount + 3-digit unique code is generated right after checkout, and your invoice automatically turns PAID once transferred.",
     statusWaiting: "Awaiting Admin Confirmation",
@@ -979,7 +979,7 @@ export const UI_COPY = {
     statusProcessed: "Completed",
     statusExpired: "Expired",
     statusQuote: "Admin Price Quote",
-    scanDynamicQrisLabel: "Scan Dynamic QRIS (Exact Amount)",
+    scanDynamicQrisLabel: "Scan Dynamic QRIS · Exact Amount",
     payExactNotice:
       "Transfer this exact amount including the 3-digit code for auto-detection:",
     copyAmountBtn: "Copy Amount",
@@ -1012,11 +1012,11 @@ export const UI_COPY = {
     veilOrders: "Invoice History",
     paymentMethods: {
       qris: {
-        name: "Auto QRIS (Recommended)",
+        name: "Auto QRIS",
         note: "All Indonesian E-Wallets & Banks · Instant auto-verification",
       },
       intl_wa: {
-        name: "International Payment (WA Chat)",
+        name: "International Payment",
         note: "PayPal / Wise / Overseas transfer via WhatsApp admin",
       },
     },

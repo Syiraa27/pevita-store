@@ -15,12 +15,12 @@ export const STORE_CONFIG = {
 export const PAYMENT_METHODS = [
   {
     id: "qris",
-    name: "QRIS Otomatis (Rekomendasi)",
+    name: "QRIS Otomatis",
     note: "DANA, OVO, GoPay, ShopeePay, BCA, BRI, Mandiri · Verifikasi instan",
   },
   {
     id: "intl_wa",
-    name: "Pembayaran Luar Negeri (Chat WA)",
+    name: "Pembayaran Luar Negeri",
     note: "PayPal / Wise / Transfer Internasional via WhatsApp admin",
   },
 ] as const;
