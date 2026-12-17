@@ -606,6 +606,12 @@ export function App() {
         if (group === "stickers" && sub === "Semua") {
           return d.id !== "ts-dekorasi-skin-stiker-All Stiker";
         }
+        if (group === "statistic" && sub === "Semua") {
+          return !d.id.startsWith("ts-statistik-");
+        }
+        if (group === "perks" && sub === "Semua") {
+          return !d.id.startsWith("ts-perks-buff-");
+        }
         return true;
       }),
     );
@@ -709,6 +715,10 @@ export function App() {
     if (willAdd) {
       if (service.id === "profil") {
         setSelectedAssets((prev) => prev.filter((e) => e.group !== "profile"));
+      } else if (service.id === "perks-buff") {
+        setSelectedAssets((prev) => prev.filter((e) => e.group !== "perks"));
+      } else if (service.id === "statistik") {
+        setSelectedAssets((prev) => prev.filter((e) => e.group !== "statistic"));
       } else if (service.id === "dekorasi-skin-stiker") {
         setSelectedAssets((prev) =>
           prev.filter(

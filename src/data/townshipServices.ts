@@ -494,10 +494,10 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     id: "achievement-hall",
     title: "Achievement Hall & Museum",
     tone: "butter",
-    thumb: "/township/achievements/achievement_12.webp",
+    thumb: "/township/achievements/achievement_46.webp",
     items: ["Unlock Semua Prestasi", "Complete Museum"],
     itemThumbs: {
-      "Unlock Semua Prestasi": "/township/achievements/achievement_12.webp",
+      "Unlock Semua Prestasi": "/township/achievements/achievement_46.webp",
       "Complete Museum": "/township/buildings/main/artefactmuseum.webp",
     },
     galleries: [{ label: "Lihat Achievement Hall (38)", group: "achievements" }],

@@ -39,8 +39,15 @@ const BARN_CAPACITY_PACK_NOTE_EN =
 const EVENT_PACK_NOTE_ID = "Satuan Rp 15.000 / event · Paket All 9 Event Rp 55.000";
 const EVENT_PACK_NOTE_EN = "Single Rp 15,000 / event · All 9 Events Bundle Rp 55,000";
 
-const PERK_PACK_NOTE_ID = "Satuan Rp 10.000 · Paket All 7 Buff Rp 50.000";
-const PERK_PACK_NOTE_EN = "Single Rp 10,000 · All 7 Buffs Bundle Rp 50,000";
+const PERK_PACK_NOTE_ID =
+  "Satuan Rp 5rb–15rb (Golden Rp 25rb) · Paket All Rp 50.000";
+const PERK_PACK_NOTE_EN =
+  "Single Rp 5k–15k (Golden Rp 25k) · All Bundle Rp 50,000";
+
+const STAT_PACK_NOTE_ID =
+  "Satuan Rp 20.000 / statistik · Paket All (9) Rp 50.000";
+const STAT_PACK_NOTE_EN =
+  "Rp 20,000 / stat · All (9) Bundle Rp 50,000";
 
 const DECOR_PACK_NOTE_ID =
   "Satuan Rp 500 / dekor · Paket Tandai Semua (994 Dekor) Rp 50.000";
@@ -114,22 +121,29 @@ export function getServiceOptionPricing(
         bonusNoteEn: "All Lab Boosters Rp 50,000 / 500 Qty (Single type Rp 15,000 / 500 Qty)",
       };
 
-    case "perks-buff":
+    case "perks-buff": {
+      const price =
+        optionLabel === "Speed Building" ||
+        optionLabel === "Speed Harvest" ||
+        optionLabel === "Speed Farms"
+          ? 15000
+          : 5000;
       return {
         mode: "unit",
-        basePrice: 10000,
+        basePrice: price,
         baseQty: 1,
         bonusNoteId: PERK_PACK_NOTE_ID,
         bonusNoteEn: PERK_PACK_NOTE_EN,
       };
+    }
 
     case "statistik":
       return {
         mode: "unit",
         basePrice: 20000,
         baseQty: 1,
-        bonusNoteId: "Rp 20.000 per statistik / 1.000 angka",
-        bonusNoteEn: "Rp 20,000 per stat / 1,000 points",
+        bonusNoteId: STAT_PACK_NOTE_ID,
+        bonusNoteEn: STAT_PACK_NOTE_EN,
       };
 
     case "perluasan":
@@ -421,16 +435,54 @@ export function getAssetPricing(
     }
 
     case "statistic":
-      return { mode: "unit", basePrice: 20000, baseQty: 1 };
-
-    case "perks":
       return {
         mode: "unit",
-        basePrice: 10000,
+        basePrice: 20000,
+        baseQty: 1,
+        bonusNoteId: STAT_PACK_NOTE_ID,
+        bonusNoteEn: STAT_PACK_NOTE_EN,
+      };
+
+    case "perks": {
+      const code = (item?.c || item?.p || "").toLowerCase();
+      if (
+        code.includes("03_activated_golden_ticket") ||
+        code.includes("golden_ticket")
+      ) {
+        return {
+          mode: "unit",
+          basePrice: 25000,
+          baseQty: 1,
+          bonusNoteId: PERK_PACK_NOTE_ID,
+          bonusNoteEn: PERK_PACK_NOTE_EN,
+        };
+      }
+      if (
+        code.includes("01_fast_construction") ||
+        code.includes("02_barn_space_bonus") ||
+        code.includes("04_fast_crop_harvest") ||
+        code.includes("05_fast_livestock_production") ||
+        code.includes("fast_construction") ||
+        code.includes("barn_space") ||
+        code.includes("fast_crop") ||
+        code.includes("fast_livestock")
+      ) {
+        return {
+          mode: "unit",
+          basePrice: 15000,
+          baseQty: 1,
+          bonusNoteId: PERK_PACK_NOTE_ID,
+          bonusNoteEn: PERK_PACK_NOTE_EN,
+        };
+      }
+      return {
+        mode: "unit",
+        basePrice: 5000,
         baseQty: 1,
         bonusNoteId: PERK_PACK_NOTE_ID,
         bonusNoteEn: PERK_PACK_NOTE_EN,
       };
+    }
 
     case "profile":
       if (item?.s === "Namestyle") {
@@ -533,6 +585,8 @@ export function getGalleryPackAllPrice(
       return sub && sub !== "Semua" ? 25000 : 50000;
     case "perks":
       return 50000;
+    case "statistic":
+      return 50000;
     case "achievements":
       return 50000;
     case "lab":
@@ -632,12 +686,6 @@ const SERVICE_ALL_BUNDLE_CAPS: Array<{
   labelEn: string;
 }> = [
   {
-    serviceId: "perks-buff",
-    capPrice: 50000,
-    labelId: "Paket Semua Perks & Buff (Rp 50rb)",
-    labelEn: "All Perks & Buff Bundle (Rp 50k)",
-  },
-  {
     serviceId: "selesaikan-misi",
     capPrice: 55000,
     labelId: "Paket Semua Event Misi (Rp 55rb)",
@@ -670,8 +718,13 @@ export function getServicePackHint(
   }
   if (serviceId === "perks-buff") {
     return lang === "en"
-      ? "Rp 10,000 each · All (7) = Rp 50,000"
-      : "Satuan Rp 10.000 · Semua (7) Rp 50.000";
+      ? "Single Rp 5k / Rp 15k · All (7) = Rp 50,000"
+      : "Satuan Rp 5rb / Rp 15rb · Semua (7) Rp 50.000";
+  }
+  if (serviceId === "statistik") {
+    return lang === "en"
+      ? "Rp 20,000 each · All (9) = Rp 50,000"
+      : "Satuan Rp 20.000 · Semua (9) Rp 50.000";
   }
   if (serviceId === "selesaikan-misi") {
     return lang === "en"
@@ -873,6 +926,64 @@ export function computeCartBundleAdjustments(
       labelEn: "All Stickers Bundle (Rp 30k)",
       cappedPrice: stickerFinal,
       discount: stickerRaw - stickerFinal,
+    });
+  }
+
+  // 5. Perks & Buff bundle cap: Rp 50k max across individual & service options
+  let perksRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (parsed?.serviceId === "perks-buff") {
+      const spec = getServiceOptionPricing("perks-buff", parsed.optionLabel);
+      perksRaw += computeSpecPrice(spec, item.quantity);
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "perks") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    perksRaw += entry.packId
+      ? getGalleryPackAllPrice("perks", sub)
+      : computeSpecPrice(getAssetPricing("perks", entry.item), entry.quantity);
+  }
+  const perksFinal = Math.min(50000, perksRaw);
+  if (perksRaw > perksFinal) {
+    adjustments.push({
+      id: "bundle-perks",
+      labelId: "Paket Semua Perks & Buff (Rp 50rb)",
+      labelEn: "All Perks & Buff Bundle (Rp 50k)",
+      cappedPrice: perksFinal,
+      discount: perksRaw - perksFinal,
+    });
+  }
+
+  // 6. Statistics bundle cap: Rp 50k max across all 9 stat edits
+  let statRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (parsed?.serviceId === "statistik") {
+      const spec = getServiceOptionPricing("statistik", parsed.optionLabel);
+      statRaw += computeSpecPrice(spec, item.quantity);
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "statistic") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    statRaw += entry.packId
+      ? getGalleryPackAllPrice("statistic", sub)
+      : computeSpecPrice(getAssetPricing("statistic", entry.item), entry.quantity);
+  }
+  const statFinal = Math.min(50000, statRaw);
+  if (statRaw > statFinal) {
+    adjustments.push({
+      id: "bundle-statistic",
+      labelId: "Paket Semua Statistik (Rp 50rb)",
+      labelEn: "All Profile Stats Bundle (Rp 50k)",
+      cappedPrice: statFinal,
+      discount: statRaw - statFinal,
     });
   }
 
