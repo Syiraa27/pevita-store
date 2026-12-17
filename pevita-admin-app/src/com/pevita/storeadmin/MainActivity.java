@@ -1,0 +1,964 @@
+package com.pevita.storeadmin;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.net.URLEncoder;
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Native Pevita Store Admin app:
+ * - Zero background polling when closed/paused (saves Cloudflare Worker quota).
+ * - Monitors orders, webhook logs, and allows 1-tap ACC (PAID/PROCESSED) + WhatsApp follow-up.
+ * - Optional event-driven DANA NotificationListener forwarder with capped 3x network retry.
+ */
+public class MainActivity extends Activity {
+    private static final long AUTO_REFRESH_INTERVAL_MS = 30000L;
+
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final List<JSONObject> ordersList = new ArrayList<>();
+    private final List<JSONObject> logsList = new ArrayList<>();
+
+    private LinearLayout rootContainer;
+    private LinearLayout listContainer;
+    private TextView headerStatusView;
+    private TextView tabOrdersBtn;
+    private TextView tabLogsBtn;
+    private TextView tabSettingsBtn;
+    private TextView autoRefreshBtn;
+    private LinearLayout filterBarRow;
+    private EditText searchInput;
+
+    private String currentTab = "orders"; // orders | logs | settings
+    private String statusFilter = "ALL";  // ALL | PENDING | PAID | PROCESSED | EXPIRED
+    private String searchQuery = "";
+    private boolean isLoading = false;
+    private boolean autoRefreshEnabled = false;
+    private String lastSyncTime = "-";
+
+    private final Runnable autoRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!autoRefreshEnabled) return;
+            loadData(true);
+            mainHandler.postDelayed(this, AUTO_REFRESH_INTERVAL_MS);
+        }
+    };
+
+    private final BroadcastReceiver forwardEventReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if ("settings".equals(currentTab)) {
+                renderActiveTab();
+            }
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        rootContainer = new LinearLayout(this);
+        rootContainer.setOrientation(LinearLayout.VERTICAL);
+        rootContainer.setBackgroundColor(UiStyle.BG_PAGE);
+        setContentView(rootContainer);
+
+        if (AdminPrefs.getAdminSecret(this).isEmpty()) {
+            renderLoginScreen("");
+        } else {
+            renderMainShell();
+            loadData(false);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        IntentFilter filter = new IntentFilter(DanaListenerService.ACTION_FORWARD_EVENT);
+        registerReceiver(forwardEventReceiver, filter);
+        if ("settings".equals(currentTab)) {
+            renderActiveTab();
+        }
+        if (autoRefreshEnabled && !AdminPrefs.getAdminSecret(this).isEmpty()) {
+            mainHandler.removeCallbacks(autoRefreshRunnable);
+            mainHandler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_INTERVAL_MS);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        try {
+            unregisterReceiver(forwardEventReceiver);
+        } catch (Exception ignored) {
+        }
+        mainHandler.removeCallbacks(autoRefreshRunnable);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        mainHandler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+    }
+
+    private void renderLoginScreen(String initialError) {
+        rootContainer.removeAllViews();
+        int pad = UiStyle.dp(this, 20);
+        ScrollView sv = new ScrollView(this);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(pad, UiStyle.dp(this, 48), pad, pad);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 20));
+        int cp = UiStyle.dp(this, 20);
+        card.setPadding(cp, cp, cp, cp);
+
+        TextView badge = UiStyle.pill(this, "PRIVATE ADMIN · HTTPS DIRECT", UiStyle.LIME, UiStyle.LIME_INK, 10);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        card.addView(badge, badgeLp);
+
+        TextView title = makeText("Pevita Store Admin", 22, UiStyle.INK, true);
+        card.addView(title, UiStyle.matchWrap(UiStyle.dp(this, 12)));
+
+        TextView desc = makeText(
+                "Masukkan ADMIN_SECRET dari Worker pevita-store-pay. Kredensial hanya tersimpan lokal di HP ini dan tidak menyentuh website publik.",
+                13, UiStyle.INK_MUTED, false);
+        card.addView(desc, UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+        final EditText secretInput = new EditText(this);
+        secretInput.setHint("Masukkan ADMIN_SECRET...");
+        secretInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        secretInput.setTextColor(UiStyle.INK);
+        secretInput.setHintTextColor(UiStyle.INK_MUTED);
+        secretInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        secretInput.setBackground(UiStyle.rounded(this, UiStyle.BG_PAGE, UiStyle.BORDER, 1, 14));
+        int ip = UiStyle.dp(this, 14);
+        secretInput.setPadding(ip, ip, ip, ip);
+        card.addView(secretInput, UiStyle.matchWrap(UiStyle.dp(this, 16)));
+
+        final TextView errText = makeText(initialError == null ? "" : initialError, 12, UiStyle.ST_ERR_FG, true);
+        errText.setVisibility(initialError != null && !initialError.isEmpty() ? View.VISIBLE : View.GONE);
+        card.addView(errText, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        final Button loginBtn = new Button(this);
+        loginBtn.setAllCaps(false);
+        loginBtn.setText("Masuk & Verifikasi");
+        loginBtn.setTextColor(UiStyle.WHITE);
+        loginBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        loginBtn.setTypeface(loginBtn.getTypeface(), Typeface.BOLD);
+        loginBtn.setBackground(UiStyle.rounded(this, UiStyle.INK, Color.TRANSPARENT, 0, 99));
+        card.addView(loginBtn, UiStyle.matchWrap(UiStyle.dp(this, 16)));
+
+        loginBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String candidate = secretInput.getText().toString().trim();
+                if (candidate.isEmpty()) {
+                    errText.setText("ADMIN_SECRET tidak boleh kosong.");
+                    errText.setVisibility(View.VISIBLE);
+                    return;
+                }
+                loginBtn.setEnabled(false);
+                loginBtn.setText("Memverifikasi...");
+                errText.setVisibility(View.GONE);
+                executor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        final ApiClient.HttpResult res = ApiClient.fetchOrders(candidate);
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                loginBtn.setEnabled(true);
+                                loginBtn.setText("Masuk & Verifikasi");
+                                if (res.isOk()) {
+                                    AdminPrefs.setAdminSecret(MainActivity.this, candidate);
+                                    parseOrdersAndLogs(res.json);
+                                    renderMainShell();
+                                    renderActiveTab();
+                                } else {
+                                    String msg = res.error != null ? res.error : ("Gagal HTTP " + res.code);
+                                    errText.setText("Akses ditolak: " + msg);
+                                    errText.setVisibility(View.VISIBLE);
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        });
+
+        wrap.addView(card);
+        sv.addView(wrap);
+        rootContainer.addView(sv, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void renderMainShell() {
+        rootContainer.removeAllViews();
+        int hPad = UiStyle.dp(this, 14);
+        int vPad = UiStyle.dp(this, 12);
+
+        // Top Header Card
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setBackgroundColor(UiStyle.BG_CARD);
+        header.setPadding(hPad, UiStyle.dp(this, 16), hPad, vPad);
+
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        TextView brand = makeText("Pevita Admin", 19, UiStyle.INK, true);
+        headerStatusView = makeText("Hemat Kuota · Siap sinkron", 11, UiStyle.INK_MUTED, false);
+        titleCol.addView(brand);
+        titleCol.addView(headerStatusView);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        topRow.addView(titleCol, titleLp);
+
+        autoRefreshBtn = UiStyle.pill(this, "Auto 30d: OFF", UiStyle.BG_MUTED, UiStyle.INK_MUTED, 11);
+        LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        autoLp.rightMargin = UiStyle.dp(this, 6);
+        autoRefreshBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { toggleAutoRefresh(); }
+        });
+        topRow.addView(autoRefreshBtn, autoLp);
+
+        TextView refreshBtn = UiStyle.pill(this, "Refresh", UiStyle.INK, UiStyle.WHITE, 11);
+        refreshBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { loadData(false); }
+        });
+        topRow.addView(refreshBtn);
+        header.addView(topRow, UiStyle.matchWrap(0));
+
+        // 3 Main Tabs
+        LinearLayout tabRow = new LinearLayout(this);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        tabOrdersBtn = makeTabView("Invoices");
+        tabLogsBtn = makeTabView("Mutasi DANA");
+        tabSettingsBtn = makeTabView("Pengaturan");
+        LinearLayout.LayoutParams tLp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tLp1.rightMargin = UiStyle.dp(this, 6);
+        LinearLayout.LayoutParams tLp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tLp2.rightMargin = UiStyle.dp(this, 6);
+        LinearLayout.LayoutParams tLp3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tabRow.addView(tabOrdersBtn, tLp1);
+        tabRow.addView(tabLogsBtn, tLp2);
+        tabRow.addView(tabSettingsBtn, tLp3);
+        tabOrdersBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { switchTab("orders"); }
+        });
+        tabLogsBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { switchTab("logs"); }
+        });
+        tabSettingsBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { switchTab("settings"); }
+        });
+        header.addView(tabRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        // Search & Filter (shown on Orders tab)
+        filterBarRow = new LinearLayout(this);
+        filterBarRow.setOrientation(LinearLayout.VERTICAL);
+
+        searchInput = new EditText(this);
+        searchInput.setHint("Cari ID PVT, WA, Kota, Nominal...");
+        searchInput.setSingleLine(true);
+        searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        searchInput.setTextColor(UiStyle.INK);
+        searchInput.setHintTextColor(UiStyle.INK_MUTED);
+        searchInput.setBackground(UiStyle.rounded(this, UiStyle.BG_PAGE, UiStyle.BORDER, 1, 99));
+        int sp = UiStyle.dp(this, 10);
+        searchInput.setPadding(UiStyle.dp(this, 14), sp, UiStyle.dp(this, 14), sp);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                searchQuery = s == null ? "" : s.toString().trim().toLowerCase(Locale.ROOT);
+                renderActiveTab();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        filterBarRow.addView(searchInput, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipsRow = new LinearLayout(this);
+        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[][] filters = {
+                {"ALL", "Semua"},
+                {"PENDING", "Pending"},
+                {"PAID", "Lunas"},
+                {"PROCESSED", "Selesai"},
+                {"EXPIRED", "Expired"},
+        };
+        for (final String[] f : filters) {
+            TextView chip = UiStyle.pill(this, f[1], UiStyle.BG_MUTED, UiStyle.INK_MUTED, 11);
+            chip.setTag(f[0]);
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cLp.rightMargin = UiStyle.dp(this, 6);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    statusFilter = f[0];
+                    updateChipStyles(chipsRow);
+                    renderActiveTab();
+                }
+            });
+            chipsRow.addView(chip, cLp);
+        }
+        updateChipStyles(chipsRow);
+        chipScroll.addView(chipsRow);
+        filterBarRow.addView(chipScroll, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        header.addView(filterBarRow);
+
+        rootContainer.addView(header);
+
+        // Divider
+        View div = new View(this);
+        div.setBackgroundColor(UiStyle.BORDER);
+        rootContainer.addView(div, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, UiStyle.dp(this, 1)));
+
+        // Scrollable body
+        ScrollView bodyScroll = new ScrollView(this);
+        bodyScroll.setFillViewport(true);
+        listContainer = new LinearLayout(this);
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        listContainer.setPadding(hPad, UiStyle.dp(this, 12), hPad, UiStyle.dp(this, 24));
+        bodyScroll.addView(listContainer);
+        rootContainer.addView(bodyScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        updateTabStyles();
+        renderActiveTab();
+    }
+
+    private TextView makeTabView(String label) {
+        TextView tv = UiStyle.pill(this, label, UiStyle.BG_MUTED, UiStyle.INK_MUTED, 12);
+        tv.setPadding(UiStyle.dp(this, 8), UiStyle.dp(this, 8), UiStyle.dp(this, 8), UiStyle.dp(this, 8));
+        return tv;
+    }
+
+    private void switchTab(String nextTab) {
+        currentTab = nextTab;
+        filterBarRow.setVisibility("orders".equals(currentTab) ? View.VISIBLE : View.GONE);
+        updateTabStyles();
+        renderActiveTab();
+    }
+
+    private void updateTabStyles() {
+        int pendingCount = countByStatus("PENDING");
+        tabOrdersBtn.setText(pendingCount > 0 ? "Invoices · " + pendingCount : "Invoices");
+        tabLogsBtn.setText("Mutasi · " + logsList.size());
+        styleTab(tabOrdersBtn, "orders".equals(currentTab));
+        styleTab(tabLogsBtn, "logs".equals(currentTab));
+        styleTab(tabSettingsBtn, "settings".equals(currentTab));
+    }
+
+    private void styleTab(TextView tv, boolean active) {
+        tv.setBackground(UiStyle.rounded(
+                this, active ? UiStyle.INK : UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+        tv.setTextColor(active ? UiStyle.WHITE : UiStyle.INK_MUTED);
+    }
+
+    private void updateChipStyles(LinearLayout chipsRow) {
+        for (int i = 0; i < chipsRow.getChildCount(); i++) {
+            View child = chipsRow.getChildAt(i);
+            if (child instanceof TextView) {
+                boolean active = statusFilter.equals(child.getTag());
+                child.setBackground(UiStyle.rounded(
+                        this, active ? UiStyle.LIME : UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+                ((TextView) child).setTextColor(active ? UiStyle.LIME_INK : UiStyle.INK_MUTED);
+            }
+        }
+    }
+
+    private void toggleAutoRefresh() {
+        autoRefreshEnabled = !autoRefreshEnabled;
+        mainHandler.removeCallbacks(autoRefreshRunnable);
+        if (autoRefreshEnabled) {
+            autoRefreshBtn.setText("Auto 30d: ON");
+            autoRefreshBtn.setBackground(UiStyle.rounded(this, UiStyle.LIME, Color.TRANSPARENT, 0, 99));
+            autoRefreshBtn.setTextColor(UiStyle.LIME_INK);
+            mainHandler.postDelayed(autoRefreshRunnable, AUTO_REFRESH_INTERVAL_MS);
+            Toast.makeText(this, "Auto-refresh aktif hanya saat layar panel terbuka", Toast.LENGTH_SHORT).show();
+        } else {
+            autoRefreshBtn.setText("Auto 30d: OFF");
+            autoRefreshBtn.setBackground(UiStyle.rounded(this, UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+            autoRefreshBtn.setTextColor(UiStyle.INK_MUTED);
+        }
+    }
+
+    private void loadData(final boolean silent) {
+        if (isLoading) return;
+        final String secret = AdminPrefs.getAdminSecret(this);
+        if (secret.isEmpty()) return;
+        isLoading = true;
+        if (!silent && headerStatusView != null) {
+            headerStatusView.setText("Memuat data dari server...");
+        }
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final ApiClient.HttpResult res = ApiClient.fetchOrders(secret);
+                mainHandler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        isLoading = false;
+                        if (res.isOk()) {
+                            parseOrdersAndLogs(res.json);
+                            lastSyncTime = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
+                            if (headerStatusView != null) {
+                                headerStatusView.setText("Update " + lastSyncTime + " · " + ordersList.size() + " order · 0 idle");
+                            }
+                            updateTabStyles();
+                            renderActiveTab();
+                        } else {
+                            if (res.code == 401) {
+                                AdminPrefs.setAdminSecret(MainActivity.this, "");
+                                renderLoginScreen("ADMIN_SECRET tidak valid atau kedaluwarsa.");
+                                return;
+                            }
+                            if (!silent) {
+                                String msg = res.error != null ? res.error : ("HTTP " + res.code);
+                                if (headerStatusView != null) {
+                                    headerStatusView.setText("Gagal sync: " + msg);
+                                }
+                                Toast.makeText(MainActivity.this, "Gagal memuat: " + msg, Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private void parseOrdersAndLogs(JSONObject json) {
+        ordersList.clear();
+        logsList.clear();
+        if (json == null) return;
+        JSONArray oArr = json.optJSONArray("orders");
+        if (oArr != null) {
+            for (int i = 0; i < oArr.length(); i++) {
+                JSONObject obj = oArr.optJSONObject(i);
+                if (obj != null) ordersList.add(obj);
+            }
+        }
+        JSONArray lArr = json.optJSONArray("webhookLogs");
+        if (lArr != null) {
+            for (int i = 0; i < lArr.length(); i++) {
+                JSONObject obj = lArr.optJSONObject(i);
+                if (obj != null) logsList.add(obj);
+            }
+        }
+    }
+
+    private int countByStatus(String status) {
+        int c = 0;
+        for (JSONObject o : ordersList) {
+            if (status.equalsIgnoreCase(effectiveStatus(o))) c++;
+        }
+        return c;
+    }
+
+    private String effectiveStatus(JSONObject o) {
+        String raw = o.optString("status", "PENDING");
+        if ("PENDING".equals(raw)) {
+            String exp = o.optString("expires_at", "");
+            long expMs = parseIsoMillis(exp);
+            if (expMs > 0 && expMs <= System.currentTimeMillis()) {
+                return "EXPIRED";
+            }
+        }
+        return raw;
+    }
+
+    private void renderActiveTab() {
+        if (listContainer == null) return;
+        listContainer.removeAllViews();
+        if ("orders".equals(currentTab)) {
+            renderOrdersTab();
+        } else if ("logs".equals(currentTab)) {
+            renderLogsTab();
+        } else {
+            renderSettingsTab();
+        }
+    }
+
+    private void renderOrdersTab() {
+        List<JSONObject> filtered = new ArrayList<>();
+        for (JSONObject o : ordersList) {
+            String st = effectiveStatus(o);
+            if (!"ALL".equals(statusFilter) && !statusFilter.equals(st)) continue;
+            if (!searchQuery.isEmpty()) {
+                String hay = (o.optString("order_id") + " "
+                        + o.optString("buyer_contact") + " "
+                        + o.optString("township_target") + " "
+                        + o.optInt("pay_amount", 0)).toLowerCase(Locale.ROOT);
+                if (!hay.contains(searchQuery)) continue;
+            }
+            filtered.add(o);
+        }
+
+        if (filtered.isEmpty()) {
+            listContainer.addView(emptyCard("Belum ada invoice di filter ini",
+                    "Tekan Refresh di atas untuk memuat ulang data terbaru dari D1."));
+            return;
+        }
+
+        for (final JSONObject o : filtered) {
+            listContainer.addView(buildOrderCard(o), UiStyle.matchWrap(UiStyle.dp(this, 10)));
+        }
+    }
+
+    private View buildOrderCard(final JSONObject o) {
+        final String orderId = o.optString("order_id", "-");
+        final String status = effectiveStatus(o);
+        int baseAmt = o.optInt("base_amount", 0);
+        int uniqueCode = o.optInt("unique_code", 0);
+        final int payAmt = o.optInt("pay_amount", 0);
+        final String contact = o.optString("buyer_contact", "-");
+        final String target = o.optString("township_target", "-");
+        String payName = o.optString("payment_method_name", "QRIS");
+        String payer = o.optString("payer_sender", "");
+        String note = o.optString("note", "");
+        String createdAt = formatIsoLocal(o.optString("created_at", ""));
+        String paidAt = formatIsoLocal(o.optString("paid_at", ""));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 18));
+        int cp = UiStyle.dp(this, 14);
+        card.setPadding(cp, cp, cp, cp);
+
+        // Header row: Order ID + Status badge
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView idTv = makeText(orderId, 14, UiStyle.INK, true);
+        idTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        top.addView(idTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(buildStatusPill(status));
+        card.addView(top);
+
+        // Amount & Timing
+        String amtLine = formatRupiah(payAmt) + (uniqueCode > 0
+                ? "  (Subtotal " + formatRupiah(baseAmt) + " + kode " + uniqueCode + ")"
+                : "");
+        card.addView(makeText(amtLine, 15, UiStyle.INK, true), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+        String meta = createdAt + " · " + payName;
+        if (!paidAt.isEmpty()) {
+            meta += " · Lunas " + paidAt + (payer.isEmpty() ? "" : " via " + payer);
+        }
+        card.addView(makeText(meta, 11.5f, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 3)));
+
+        // Target + WA Box
+        LinearLayout infoBox = new LinearLayout(this);
+        infoBox.setOrientation(LinearLayout.VERTICAL);
+        infoBox.setBackground(UiStyle.rounded(this, UiStyle.BG_PAGE, UiStyle.BORDER, 1, 12));
+        int bp = UiStyle.dp(this, 10);
+        infoBox.setPadding(bp, bp, bp, bp);
+        infoBox.addView(makeText("Kota / Target: " + target, 12, UiStyle.INK, true));
+        infoBox.addView(makeText("WhatsApp: " + contact, 12, UiStyle.INK, false), UiStyle.matchWrap(UiStyle.dp(this, 2)));
+
+        String itemsSummary = formatItemsSummary(o.optString("items_json", "[]"));
+        if (!itemsSummary.isEmpty()) {
+            infoBox.addView(makeText(itemsSummary, 11.5f, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 5)));
+        }
+        if (!note.isEmpty() && !"null".equals(note)) {
+            infoBox.addView(makeText("Catatan: " + note, 11.5f, UiStyle.COBALT, true), UiStyle.matchWrap(UiStyle.dp(this, 4)));
+        }
+        card.addView(infoBox, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        // Action Buttons Row
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+
+        if (!"PAID".equals(status) && !"PROCESSED".equals(status)) {
+            TextView accBtn = UiStyle.pill(this, "ACC Lunas", UiStyle.ST_PAID_BG, UiStyle.ST_PAID_FG, 12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            lp.rightMargin = UiStyle.dp(this, 6);
+            accBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) { confirmStatusChange(orderId, payAmt, "PAID", "ACC Lunas"); }
+            });
+            actions.addView(accBtn, lp);
+        }
+
+        if (!"PROCESSED".equals(status)) {
+            TextView procBtn = UiStyle.pill(this, "Selesai", UiStyle.LIME, UiStyle.LIME_INK, 12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            lp.rightMargin = UiStyle.dp(this, 6);
+            procBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) { confirmStatusChange(orderId, payAmt, "PROCESSED", "Tandai Selesai"); }
+            });
+            actions.addView(procBtn, lp);
+        }
+
+        TextView waBtn = UiStyle.pill(this, "Chat WA", UiStyle.INK, UiStyle.WHITE, 12);
+        LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+        waBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { openWhatsApp(contact, orderId, status, payAmt, target); }
+        });
+        actions.addView(waBtn, waLp);
+
+        card.addView(actions, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+        return card;
+    }
+
+    private void confirmStatusChange(
+            final String orderId, int payAmt, final String nextStatus, String label) {
+        new AlertDialog.Builder(this)
+                .setTitle(label + " (" + orderId + ")?")
+                .setMessage("Nominal: " + formatRupiah(payAmt) + "\nStatus invoice di D1 akan diubah menjadi " + nextStatus + ".")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Ya, Simpan", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                        executor.execute(new Runnable() {
+                            @Override
+                            public void run() {
+                                final ApiClient.HttpResult res = ApiClient.updateOrderStatus(secret, orderId, nextStatus);
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (res.isOk()) {
+                                            Toast.makeText(MainActivity.this, orderId + " -> " + nextStatus, Toast.LENGTH_SHORT).show();
+                                            loadData(true);
+                                        } else {
+                                            Toast.makeText(MainActivity.this, "Gagal: " + (res.error != null ? res.error : res.code), Toast.LENGTH_LONG).show();
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                })
+                .show();
+    }
+
+    private void openWhatsApp(String rawPhone, String orderId, String status, int payAmt, String target) {
+        String digits = rawPhone.replaceAll("[^0-9]", "");
+        if (digits.startsWith("0")) {
+            digits = "62" + digits.substring(1);
+        }
+        if (digits.isEmpty()) {
+            Toast.makeText(this, "Nomor WA tidak valid", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String msg = "Halo kak! Konfirmasi pesanan *" + orderId + "* (" + target + ") sebesar *"
+                + formatRupiah(payAmt) + "* berstatus *" + status + "*. Terima kasih!";
+        try {
+            String url = "https://wa.me/" + digits + "?text=" + URLEncoder.encode(msg, "UTF-8");
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, "Tidak bisa membuka WhatsApp", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void renderLogsTab() {
+        if (logsList.isEmpty()) {
+            listContainer.addView(emptyCard("Belum ada mutasi webhook DANA",
+                    "Semua notifikasi yang masuk ke /webhook/dana (MATCHED maupun UNMATCHED) akan tampil di sini."));
+            return;
+        }
+
+        for (JSONObject log : logsList) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 16));
+            int cp = UiStyle.dp(this, 12);
+            card.setPadding(cp, cp, cp, cp);
+
+            String matched = log.optString("matched_order_id", "-");
+            String source = log.optString("source", "dana");
+            int amount = log.optInt("amount", 0);
+            String raw = log.optString("raw_text", "");
+            String ts = formatIsoLocal(log.optString("created_at", ""));
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            String amtText = amount > 0 ? formatRupiah(amount) : "Tanpa Nominal";
+            top.addView(makeText(amtText, 14, UiStyle.INK, true),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            boolean isOkMatch = matched.startsWith("PVT-");
+            int bg = isOkMatch ? UiStyle.ST_PAID_BG : ("UNMATCHED".equals(matched) ? UiStyle.ST_ERR_BG : UiStyle.ST_EXP_BG);
+            int fg = isOkMatch ? UiStyle.ST_PAID_FG : ("UNMATCHED".equals(matched) ? UiStyle.ST_ERR_FG : UiStyle.ST_EXP_FG);
+            top.addView(UiStyle.pill(this, matched, bg, fg, 10));
+            card.addView(top);
+
+            card.addView(makeText(ts + " · " + source, 11, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 3)));
+            card.addView(makeText(raw, 12, UiStyle.INK, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+            listContainer.addView(card, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        }
+    }
+
+    private void renderSettingsTab() {
+        // Card 1: Quota Hygiene Info
+        LinearLayout quotaCard = new LinearLayout(this);
+        quotaCard.setOrientation(LinearLayout.VERTICAL);
+        quotaCard.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 18));
+        int cp = UiStyle.dp(this, 16);
+        quotaCard.setPadding(cp, cp, cp, cp);
+        quotaCard.addView(makeText("Mode Irit Kuota Cloudflare Aktif", 15, UiStyle.INK, true));
+        quotaCard.addView(makeText(
+                "• 0 request di background saat app ditutup.\n"
+                + "• Refresh hanya berjalan saat tombol Refresh ditekan atau Auto 30d aktif di layar depan.\n"
+                + "• Grace Window 30 menit sudah aktif di Worker agar notif DANA telat tetap auto-lunas.",
+                12, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+        listContainer.addView(quotaCard, UiStyle.matchWrap(0));
+
+        // Card 2: Optional Anti-Delay DANA Forwarder
+        LinearLayout fwdCard = new LinearLayout(this);
+        fwdCard.setOrientation(LinearLayout.VERTICAL);
+        fwdCard.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 18));
+        fwdCard.setPadding(cp, cp, cp, cp);
+
+        LinearLayout swRow = new LinearLayout(this);
+        swRow.setOrientation(LinearLayout.HORIZONTAL);
+        swRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView swTitle = makeText("Penerus DANA Anti-Delay (Opsional)", 14.5f, UiStyle.INK, true);
+        swRow.addView(swTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final Switch fwdSwitch = new Switch(this);
+        fwdSwitch.setChecked(AdminPrefs.isDanaListenerEnabled(this));
+        fwdSwitch.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean checked) {
+                AdminPrefs.setDanaListenerEnabled(MainActivity.this, checked);
+                Toast.makeText(MainActivity.this, checked ? "DANA Listener diaktifkan" : "DANA Listener dimatikan", Toast.LENGTH_SHORT).show();
+            }
+        });
+        swRow.addView(fwdSwitch);
+        fwdCard.addView(swRow);
+
+        boolean hasAccess = isNotificationListenerEnabled();
+        TextView permBadge = UiStyle.pill(
+                this,
+                hasAccess ? "Izin Notifikasi: AKTIF" : "Izin Notifikasi: BELUM AKTIF",
+                hasAccess ? UiStyle.ST_PAID_BG : UiStyle.ST_PENDING_BG,
+                hasAccess ? UiStyle.ST_PAID_FG : UiStyle.ST_PENDING_FG,
+                11);
+        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pbLp.topMargin = UiStyle.dp(this, 8);
+        fwdCard.addView(permBadge, pbLp);
+
+        fwdCard.addView(makeText(
+                "Opsional pengganti/backup NotifyHook: hanya kirim 1x ke /webhook/dana saat notif DANA masuk (0 polling, max 3x retry bila internet putus).",
+                12, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+        final EditText whInput = new EditText(this);
+        whInput.setHint("Masukkan DANA_WEBHOOK_SECRET...");
+        whInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        whInput.setText(AdminPrefs.getWebhookSecret(this));
+        whInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        whInput.setTextColor(UiStyle.INK);
+        whInput.setHintTextColor(UiStyle.INK_MUTED);
+        whInput.setBackground(UiStyle.rounded(this, UiStyle.BG_PAGE, UiStyle.BORDER, 1, 12));
+        int wp = UiStyle.dp(this, 12);
+        whInput.setPadding(wp, wp, wp, wp);
+        fwdCard.addView(whInput, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView saveWhBtn = UiStyle.pill(this, "Simpan Secret", UiStyle.INK, UiStyle.WHITE, 12);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 38), 1f);
+        sLp.rightMargin = UiStyle.dp(this, 8);
+        saveWhBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AdminPrefs.setWebhookSecret(MainActivity.this, whInput.getText().toString());
+                Toast.makeText(MainActivity.this, "DANA_WEBHOOK_SECRET tersimpan lokal", Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnRow.addView(saveWhBtn, sLp);
+
+        TextView permBtn = UiStyle.pill(this, "Buka Izin Notif", UiStyle.LIME, UiStyle.LIME_INK, 12);
+        LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 38), 1f);
+        permBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+        });
+        btnRow.addView(permBtn, pLp);
+        fwdCard.addView(btnRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        // Local forwarder logs preview
+        JSONArray localLogs = AdminPrefs.getForwardLogs(this);
+        if (localLogs.length() > 0) {
+            fwdCard.addView(makeText("Riwayat Kirim Lokal Forwarder:", 12, UiStyle.INK, true),
+                    UiStyle.matchWrap(UiStyle.dp(this, 12)));
+            for (int i = 0; i < localLogs.length(); i++) {
+                JSONObject item = localLogs.optJSONObject(i);
+                if (item == null) continue;
+                fwdCard.addView(makeText(
+                        item.optString("ts") + " · " + item.optString("status") + "\n" + item.optString("detail"),
+                        11, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 5)));
+            }
+            TextView clrBtn = UiStyle.pill(this, "Bersihkan Log Lokal", UiStyle.BG_MUTED, UiStyle.INK_MUTED, 11);
+            clrBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    AdminPrefs.clearForwardLogs(MainActivity.this);
+                    renderActiveTab();
+                }
+            });
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cLp.topMargin = UiStyle.dp(this, 8);
+            fwdCard.addView(clrBtn, cLp);
+        }
+        listContainer.addView(fwdCard, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        // Card 3: Logout
+        TextView logoutBtn = UiStyle.pill(this, "Keluar & Hapus ADMIN_SECRET dari HP Ini", UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 12.5f);
+        logoutBtn.setPadding(UiStyle.dp(this, 14), UiStyle.dp(this, 12), UiStyle.dp(this, 14), UiStyle.dp(this, 12));
+        logoutBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AdminPrefs.setAdminSecret(MainActivity.this, "");
+                ordersList.clear();
+                logsList.clear();
+                renderLoginScreen("");
+            }
+        });
+        listContainer.addView(logoutBtn, UiStyle.matchWrap(UiStyle.dp(this, 14)));
+    }
+
+    private boolean isNotificationListenerEnabled() {
+        String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        if (flat == null || flat.isEmpty()) return false;
+        ComponentName cn = new ComponentName(this, DanaListenerService.class);
+        return flat.contains(cn.flattenToString());
+    }
+
+    private TextView buildStatusPill(String status) {
+        if ("PAID".equals(status)) return UiStyle.pill(this, "LUNAS", UiStyle.ST_PAID_BG, UiStyle.ST_PAID_FG, 10.5f);
+        if ("PROCESSED".equals(status)) return UiStyle.pill(this, "SELESAI", UiStyle.ST_PROC_BG, UiStyle.ST_PROC_FG, 10.5f);
+        if ("EXPIRED".equals(status)) return UiStyle.pill(this, "EXPIRED", UiStyle.ST_EXP_BG, UiStyle.ST_EXP_FG, 10.5f);
+        if ("QUOTE".equals(status)) return UiStyle.pill(this, "QUOTE WA", UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 10.5f);
+        return UiStyle.pill(this, "PENDING", UiStyle.ST_PENDING_BG, UiStyle.ST_PENDING_FG, 10.5f);
+    }
+
+    private LinearLayout emptyCard(String title, String body) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 18));
+        int cp = UiStyle.dp(this, 20);
+        card.setPadding(cp, cp, cp, cp);
+        card.addView(makeText(title, 15, UiStyle.INK, true));
+        card.addView(makeText(body, 12.5f, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+        return card;
+    }
+
+    private TextView makeText(String text, float sizeSp, int color, boolean bold) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        tv.setTextColor(color);
+        if (bold) tv.setTypeface(tv.getTypeface(), Typeface.BOLD);
+        return tv;
+    }
+
+    private static String formatRupiah(int amount) {
+        NumberFormat nf = NumberFormat.getNumberInstance(new Locale("id", "ID"));
+        return "Rp " + nf.format(amount);
+    }
+
+    private static String formatItemsSummary(String itemsJson) {
+        try {
+            JSONArray arr = new JSONArray(itemsJson);
+            if (arr.length() == 0) return "";
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject it = arr.optJSONObject(i);
+                if (it == null) continue;
+                if (i > 0) sb.append("\n");
+                sb.append("• ")
+                  .append(it.optString("productName", "-"))
+                  .append(" · ")
+                  .append(it.optString("variantLabel", "-"))
+                  .append(" ×")
+                  .append(it.optInt("quantity", 1))
+                  .append(" = ")
+                  .append(formatRupiah(it.optInt("subtotal", 0)));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static long parseIsoMillis(String iso) {
+        if (iso == null || iso.isEmpty() || "null".equals(iso)) return -1L;
+        try {
+            String clean = iso.replaceAll("\\.\\d+Z$", "Z");
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+            sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date d = sdf.parse(clean);
+            return d != null ? d.getTime() : -1L;
+        } catch (Exception e) {
+            return -1L;
+        }
+    }
+
+    private static String formatIsoLocal(String iso) {
+        long ms = parseIsoMillis(iso);
+        if (ms <= 0) return "";
+        return new SimpleDateFormat("dd MMM HH:mm", new Locale("id", "ID")).format(new Date(ms));
+    }
+}

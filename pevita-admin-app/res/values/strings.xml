@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pevita Admin</string>
+    <string name="listener_label">Pevita DANA Anti-Delay Forwarder</string>
+    <color name="pevita_bg">#F7F4EE</color>
+    <color name="pevita_ink">#141923</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/pevita_ink</item>
+        <item name="android:colorPrimaryDark">@color/pevita_bg</item>
+        <item name="android:colorAccent">@color/pevita_ink</item>
+        <item name="android:windowBackground">@color/pevita_bg</item>
+        <item name="android:statusBarColor">@color/pevita_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

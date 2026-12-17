@@ -84,6 +84,19 @@ const ALLOWED_DANA_PACKAGES = new Set([
   "dana",
 ]);
 
+const adminAuthFailures = new Map<string, { count: number; blockedUntil: number }>();
+
+function adminJsonResponse(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 function corsHeaders(request: Request, env: Env): HeadersInit {
   const origin = request.headers.get("Origin") ?? "";
   const allowed = (env.ALLOWED_ORIGINS || "https://store.pevitaworkspace.my.id")
@@ -793,14 +806,29 @@ export default {
           });
         }
 
-        const candidate = await env.DB.prepare(
-          `SELECT order_id, base_amount, pay_amount, buyer_contact, township_target, items_json
+        let candidate = await env.DB.prepare(
+          `SELECT order_id, base_amount, pay_amount, buyer_contact, township_target, items_json, status
            FROM orders
            WHERE status = 'PENDING' AND pay_amount = ? AND expires_at > ?
            ORDER BY created_at DESC LIMIT 1`,
         )
           .bind(amount, nowIso)
           .first<Record<string, unknown>>();
+
+        let matchedViaGrace = false;
+        if (!candidate) {
+          // 30-minute post-expiry grace window so delayed DANA / NotifyHook signals still settle automatically
+          const graceCutoffIso = new Date(Date.now() - 30 * 60_000).toISOString();
+          candidate = await env.DB.prepare(
+            `SELECT order_id, base_amount, pay_amount, buyer_contact, township_target, items_json, status
+             FROM orders
+             WHERE status IN ('PENDING', 'EXPIRED') AND pay_amount = ? AND expires_at > ?
+             ORDER BY created_at DESC LIMIT 1`,
+          )
+            .bind(amount, graceCutoffIso)
+            .first<Record<string, unknown>>();
+          if (candidate) matchedViaGrace = true;
+        }
 
         if (!candidate) {
           await env.DB.prepare(
@@ -814,7 +842,7 @@ export default {
               nowIso,
             )
             .run();
-          return jsonResponse(request, env, {
+          return adminJsonResponse({
             ok: true,
             matched: false,
             amount,
@@ -828,7 +856,7 @@ export default {
         await env.DB.prepare(
           `UPDATE orders
            SET status = 'PAID', paid_at = ?, payer_sender = ?, webhook_raw = ?
-           WHERE order_id = ? AND status = 'PENDING'`,
+           WHERE order_id = ? AND status IN ('PENDING', 'EXPIRED')`,
         )
           .bind(nowIso, payerSender, notifText.slice(0, 500), orderId)
           .run();
@@ -836,7 +864,13 @@ export default {
         await env.DB.prepare(
           "INSERT INTO webhook_logs (source, amount, matched_order_id, raw_text, created_at) VALUES (?, ?, ?, ?, ?)",
         )
-          .bind(packageName || "dana", amount, orderId, notifText.slice(0, 500), nowIso)
+          .bind(
+            matchedViaGrace ? `${packageName || "dana"}:grace` : packageName || "dana",
+            amount,
+            orderId,
+            notifText.slice(0, 500),
+            nowIso,
+          )
           .run();
 
         console.log(
@@ -845,6 +879,7 @@ export default {
             orderId,
             amount,
             payerSender,
+            grace: matchedViaGrace,
           }),
         );
 
@@ -858,9 +893,10 @@ export default {
         ].join("\n");
         ctx.waitUntil(notifyTelegram(env, tgMessage));
 
-        return jsonResponse(request, env, {
+        return adminJsonResponse({
           ok: true,
           matched: true,
+          grace: matchedViaGrace,
           orderId,
           payAmount: amount,
           paidAt: nowIso,
@@ -868,6 +904,16 @@ export default {
       }
 
       if (path.startsWith("/api/admin/")) {
+        const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+        const nowMs = Date.now();
+        const failState = adminAuthFailures.get(clientIp);
+        if (failState && failState.blockedUntil > nowMs) {
+          return adminJsonResponse(
+            { error: "Too many failed attempts. Try again later." },
+            429,
+          );
+        }
+
         const providedAdmin =
           request.headers.get("X-Admin-Secret")?.trim() ||
           (request.headers.get("Authorization") ?? "")
@@ -878,18 +924,28 @@ export default {
           env.ADMIN_SECRET,
         );
         if (!validAdmin) {
-          return jsonResponse(request, env, { error: "Unauthorized" }, 401);
+          const nextCount = (failState?.count ?? 0) + 1;
+          adminAuthFailures.set(clientIp, {
+            count: nextCount,
+            blockedUntil: nextCount >= 5 ? nowMs + 5 * 60_000 : 0,
+          });
+          return adminJsonResponse({ error: "Unauthorized" }, 401);
         }
+        adminAuthFailures.delete(clientIp);
 
         if (request.method === "GET" && path === "/api/admin/orders") {
           const rows = await env.DB.prepare(
-            "SELECT order_id, status, base_amount, unique_code, pay_amount, buyer_contact, township_target, paid_at, created_at, expires_at FROM orders ORDER BY created_at DESC LIMIT 30",
+            `SELECT order_id, status, base_amount, unique_code, pay_amount,
+                    payment_method, payment_method_name, buyer_contact, township_target,
+                    note, items_json, payer_sender, paid_at, created_at, expires_at
+             FROM orders ORDER BY created_at DESC LIMIT 50`,
           ).all();
           const logs = await env.DB.prepare(
-            "SELECT id, source, amount, matched_order_id, raw_text, created_at FROM webhook_logs ORDER BY id DESC LIMIT 20",
+            "SELECT id, source, amount, matched_order_id, raw_text, created_at FROM webhook_logs ORDER BY id DESC LIMIT 30",
           ).all();
-          return jsonResponse(request, env, {
+          return adminJsonResponse({
             ok: true,
+            serverNow: new Date().toISOString(),
             orders: rows.results ?? [],
             webhookLogs: logs.results ?? [],
           });
@@ -898,20 +954,28 @@ export default {
         if (request.method === "POST" && path === "/api/admin/mark-paid") {
           const body = (await request.json().catch(() => null)) as {
             orderId?: string;
-            status?: "PAID" | "PROCESSED";
+            status?: "PAID" | "PROCESSED" | "EXPIRED" | "PENDING";
           } | null;
           const orderId = body?.orderId?.trim();
           if (!orderId) {
-            return jsonResponse(request, env, { error: "orderId required" }, 400);
+            return adminJsonResponse({ error: "orderId required" }, 400);
           }
-          const nextStatus = body?.status === "PROCESSED" ? "PROCESSED" : "PAID";
+          const allowed = new Set(["PAID", "PROCESSED", "EXPIRED", "PENDING"]);
+          const nextStatus =
+            body?.status && allowed.has(body.status) ? body.status : "PAID";
           const nowIso = new Date().toISOString();
           await env.DB.prepare(
-            "UPDATE orders SET status = ?, paid_at = COALESCE(paid_at, ?), payer_sender = COALESCE(payer_sender, 'Admin Manual') WHERE order_id = ?",
+            nextStatus === "PAID" || nextStatus === "PROCESSED"
+              ? "UPDATE orders SET status = ?, paid_at = COALESCE(paid_at, ?), payer_sender = COALESCE(payer_sender, 'Admin Manual') WHERE order_id = ?"
+              : "UPDATE orders SET status = ? WHERE order_id = ?",
           )
-            .bind(nextStatus, nowIso, orderId)
+            .bind(
+              ...(nextStatus === "PAID" || nextStatus === "PROCESSED"
+                ? [nextStatus, nowIso, orderId]
+                : [nextStatus, orderId]),
+            )
             .run();
-          return jsonResponse(request, env, {
+          return adminJsonResponse({
             ok: true,
             orderId,
             status: nextStatus,
