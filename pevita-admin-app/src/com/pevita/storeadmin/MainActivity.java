@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private final List<JSONObject> reviewsList = new ArrayList<>();
 
     private LinearLayout rootContainer;
+    private ScrollView bodyScroll;
     private LinearLayout listContainer;
     private TextView headerStatusView;
     private TextView tabOrdersBtn;
@@ -391,7 +392,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, UiStyle.dp(this, 1)));
 
         // Scrollable body
-        ScrollView bodyScroll = new ScrollView(this);
+        bodyScroll = new ScrollView(this);
         bodyScroll.setFillViewport(true);
         listContainer = new LinearLayout(this);
         listContainer.setOrientation(LinearLayout.VERTICAL);
@@ -909,9 +910,11 @@ public class MainActivity extends Activity {
         formCard.setPadding(cp, cp, cp, cp);
         formCard.addView(makeText("Buat / Update Voucher Promo", 14.5f, UiStyle.INK, true));
 
-        final EditText codeInput = makeVoucherEditText("Kode (misal: PEVITA10)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        formCard.addView(codeInput, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        formCard.addView(makeText("Kode Voucher", 11.5f, UiStyle.INK_MUTED, true), UiStyle.matchWrap(UiStyle.dp(this, 10)));
+        final EditText codeInput = makeVoucherEditText("Contoh: PEVITA10", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        formCard.addView(codeInput, UiStyle.matchWrap(UiStyle.dp(this, 4)));
 
+        formCard.addView(makeText("Tipe Diskon", 11.5f, UiStyle.INK_MUTED, true), UiStyle.matchWrap(UiStyle.dp(this, 10)));
         LinearLayout typeRow = new LinearLayout(this);
         typeRow.setOrientation(LinearLayout.HORIZONTAL);
         final TextView nomPill = UiStyle.pill(
@@ -931,50 +934,78 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp2 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
         typeRow.addView(nomPill, tp1);
         typeRow.addView(pctPill, tp2);
-        formCard.addView(typeRow, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        formCard.addView(typeRow, UiStyle.matchWrap(UiStyle.dp(this, 4)));
 
+        final TextView valueLabel = makeText(
+                "nominal".equals(voucherFormType) ? "Nominal Potongan (Rp)" : "Persen Diskon (%)",
+                11.5f, UiStyle.INK_MUTED, true);
+        formCard.addView(valueLabel, UiStyle.matchWrap(UiStyle.dp(this, 10)));
         final EditText valueInput = makeVoucherEditText(
-                "nominal".equals(voucherFormType) ? "Nilai potongan Rp (contoh: 5000)" : "Persen diskon 1-90 (contoh: 10)",
+                "nominal".equals(voucherFormType) ? "Contoh: 5000 (diskon Rp 5.000)" : "Isi angka 1-90 (contoh: 50 untuk 50%)",
                 InputType.TYPE_CLASS_NUMBER);
-        formCard.addView(valueInput, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        formCard.addView(valueInput, UiStyle.matchWrap(UiStyle.dp(this, 4)));
+
+        LinearLayout numRow = new LinearLayout(this);
+        numRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout minCol = new LinearLayout(this);
+        minCol.setOrientation(LinearLayout.VERTICAL);
+        minCol.addView(makeText("Min. Belanja (Rp)", 11.5f, UiStyle.INK_MUTED, true));
+        final EditText minInput = makeVoucherEditText("0 = bebas", InputType.TYPE_CLASS_NUMBER);
+        minCol.addView(minInput, UiStyle.matchWrap(UiStyle.dp(this, 4)));
+
+        LinearLayout quotaCol = new LinearLayout(this);
+        quotaCol.setOrientation(LinearLayout.VERTICAL);
+        quotaCol.addView(makeText("Kuota Pakai", 11.5f, UiStyle.INK_MUTED, true));
+        final EditText quotaInput = makeVoucherEditText("Default: 50", InputType.TYPE_CLASS_NUMBER);
+        quotaCol.addView(quotaInput, UiStyle.matchWrap(UiStyle.dp(this, 4)));
+
+        LinearLayout.LayoutParams np1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        np1.rightMargin = UiStyle.dp(this, 8);
+        LinearLayout.LayoutParams np2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        numRow.addView(minCol, np1);
+        numRow.addView(quotaCol, np2);
+        formCard.addView(numRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        final LinearLayout maxCapGroup = new LinearLayout(this);
+        maxCapGroup.setOrientation(LinearLayout.VERTICAL);
+        maxCapGroup.addView(makeText("Batas Maks Potongan (Rp, 0 = tanpa batas)", 11.5f, UiStyle.INK_MUTED, true));
+        final EditText maxInput = makeVoucherEditText("0 = tanpa batas (atau misal: 25000)", InputType.TYPE_CLASS_NUMBER);
+        maxCapGroup.addView(maxInput, UiStyle.matchWrap(UiStyle.dp(this, 4)));
+        maxCapGroup.addView(makeText(
+                "Catatan: Isi 0 agar diskon % penuh tanpa batas rupiah, atau isi batas dalam Rupiah (contoh 25000 = maks Rp 25.000).",
+                11, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 4)));
+        maxCapGroup.setVisibility("percent".equals(voucherFormType) ? View.VISIBLE : View.GONE);
+        formCard.addView(maxCapGroup, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+        final Runnable syncVoucherTypeUi = new Runnable() {
+            @Override
+            public void run() {
+                boolean isPct = "percent".equals(voucherFormType);
+                pctPill.setBackground(UiStyle.rounded(MainActivity.this, isPct ? UiStyle.INK : UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+                pctPill.setTextColor(isPct ? UiStyle.WHITE : UiStyle.INK_MUTED);
+                nomPill.setBackground(UiStyle.rounded(MainActivity.this, isPct ? UiStyle.BG_MUTED : UiStyle.INK, Color.TRANSPARENT, 0, 99));
+                nomPill.setTextColor(isPct ? UiStyle.INK_MUTED : UiStyle.WHITE);
+                valueLabel.setText(isPct ? "Persen Diskon (%)" : "Nominal Potongan (Rp)");
+                valueInput.setHint(isPct ? "Isi angka 1-90 (contoh: 50 untuk 50%)" : "Contoh: 5000 (diskon Rp 5.000)");
+                maxCapGroup.setVisibility(isPct ? View.VISIBLE : View.GONE);
+            }
+        };
 
         nomPill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 voucherFormType = "nominal";
-                nomPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.INK, Color.TRANSPARENT, 0, 99));
-                nomPill.setTextColor(UiStyle.WHITE);
-                pctPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
-                pctPill.setTextColor(UiStyle.INK_MUTED);
-                valueInput.setHint("Nilai potongan Rp (contoh: 5000)");
+                syncVoucherTypeUi.run();
             }
         });
         pctPill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 voucherFormType = "percent";
-                pctPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.INK, Color.TRANSPARENT, 0, 99));
-                pctPill.setTextColor(UiStyle.WHITE);
-                nomPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
-                nomPill.setTextColor(UiStyle.INK_MUTED);
-                valueInput.setHint("Persen diskon 1-90 (contoh: 10)");
+                syncVoucherTypeUi.run();
             }
         });
-
-        LinearLayout numRow = new LinearLayout(this);
-        numRow.setOrientation(LinearLayout.HORIZONTAL);
-        final EditText minInput = makeVoucherEditText("Min Belanja (0)", InputType.TYPE_CLASS_NUMBER);
-        final EditText maxInput = makeVoucherEditText("Maks Diskon % (0)", InputType.TYPE_CLASS_NUMBER);
-        final EditText quotaInput = makeVoucherEditText("Kuota (50)", InputType.TYPE_CLASS_NUMBER);
-        LinearLayout.LayoutParams np1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        np1.rightMargin = UiStyle.dp(this, 6);
-        LinearLayout.LayoutParams np2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        np2.rightMargin = UiStyle.dp(this, 6);
-        LinearLayout.LayoutParams np3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        numRow.addView(minInput, np1);
-        numRow.addView(maxInput, np2);
-        numRow.addView(quotaInput, np3);
-        formCard.addView(numRow, UiStyle.matchWrap(UiStyle.dp(this, 8)));
 
         TextView saveVoucherBtn = UiStyle.pill(this, "Simpan Voucher", UiStyle.COBALT, UiStyle.WHITE, 12.5f);
         saveVoucherBtn.setPadding(cp, UiStyle.dp(this, 10), cp, UiStyle.dp(this, 10));
@@ -984,10 +1015,16 @@ public class MainActivity extends Activity {
                 final String code = codeInput.getText().toString().trim().toUpperCase(Locale.ROOT);
                 final int val = parseIntSafe(valueInput.getText().toString(), 0);
                 final int minOrder = parseIntSafe(minInput.getText().toString(), 0);
-                final int maxDiscount = parseIntSafe(maxInput.getText().toString(), 0);
+                final int maxDiscount = "percent".equals(voucherFormType)
+                        ? parseIntSafe(maxInput.getText().toString(), 0)
+                        : 0;
                 final int quota = Math.max(1, parseIntSafe(quotaInput.getText().toString(), 50));
                 if (code.length() < 3 || val <= 0) {
                     Toast.makeText(MainActivity.this, "Isi kode min 3 huruf & nilai diskon > 0", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if ("percent".equals(voucherFormType) && val > 90) {
+                    Toast.makeText(MainActivity.this, "Persen diskon maksimal 90%", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
@@ -1049,22 +1086,44 @@ public class MainActivity extends Activity {
             card.addView(top);
 
             String discDesc = "percent".equals(type)
-                    ? val + "%" + (maxDiscount > 0 ? " (maks " + formatRupiah(maxDiscount) + ")" : "")
-                    : formatRupiah(val);
+                    ? val + "%" + (maxDiscount > 0 ? " (maks potongan " + formatRupiah(maxDiscount) + ")" : " (tanpa batas potongan)")
+                    : "Potongan " + formatRupiah(val);
             card.addView(makeText(
-                    "Diskon: " + discDesc + " · Terpakai: " + used + "/" + quota + " · Min: " + formatRupiah(minOrder),
+                    "Diskon: " + discDesc + " · Terpakai: " + used + "/" + quota + " · Min: " + (minOrder > 0 ? formatRupiah(minOrder) : "Bebas"),
                     12, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
 
             LinearLayout btnRow = new LinearLayout(this);
             btnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+            TextView editBtn = UiStyle.pill(this, "Edit", UiStyle.BG_MUTED, UiStyle.INK, 11.5f);
+            LinearLayout.LayoutParams bp0 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 0.85f);
+            bp0.rightMargin = UiStyle.dp(this, 6);
+            editBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    codeInput.setText(code);
+                    voucherFormType = "percent".equals(type) ? "percent" : "nominal";
+                    syncVoucherTypeUi.run();
+                    valueInput.setText(String.valueOf(val));
+                    minInput.setText(String.valueOf(minOrder));
+                    maxInput.setText(String.valueOf(maxDiscount));
+                    quotaInput.setText(String.valueOf(quota));
+                    if (bodyScroll != null) {
+                        bodyScroll.smoothScrollTo(0, 0);
+                    }
+                    Toast.makeText(MainActivity.this, "Data " + code + " dimuat ke form atas", Toast.LENGTH_SHORT).show();
+                }
+            });
+            btnRow.addView(editBtn, bp0);
+
             TextView toggleBtn = UiStyle.pill(
                     this,
                     isActive ? "Nonaktifkan" : "Aktifkan",
                     isActive ? UiStyle.ST_PENDING_BG : UiStyle.ST_PAID_BG,
                     isActive ? UiStyle.ST_PENDING_FG : UiStyle.ST_PAID_FG,
                     11.5f);
-            LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
-            bp1.rightMargin = UiStyle.dp(this, 8);
+            LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1.15f);
+            bp1.rightMargin = UiStyle.dp(this, 6);
             toggleBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
