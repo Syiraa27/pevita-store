@@ -312,7 +312,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     thumb: "/township/buildings/main/barn.webp",
     items: ["Lumbung Permanen", "Lumbung Trial", "Isi Lumbung", "Pakan Ternak"],
     itemThumbs: {
-      "Lumbung Permanen": "/township/items/freeambarinc.webp",
+      "Lumbung Permanen": "/township/buildings/main/barn.webp",
       "Lumbung Trial": "/township/perks_stats/perks/02_barn_space_bonus.webp",
       "Isi Lumbung": "/township/barn/apple.webp",
       "Pakan Ternak": "/township/barn/cowfeed.webp",

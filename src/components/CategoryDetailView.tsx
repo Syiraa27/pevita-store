@@ -440,7 +440,7 @@ export function CategoryDetailView({
         {viewMode === "gallery" && !loadingAssets && filteredItems.length > 0 && (() => {
           const packAllPrice = getGalleryPackAllPrice(activeGroup, activeSub);
           const statIndivRaw =
-            activeGroup === "statistic" ? selectedCountInGallery * 20000 : 0;
+            activeGroup === "statistic" ? selectedCountInGallery * 10000 : 0;
           const isStatBundleCapped =
             activeGroup === "statistic" && (hasExplicitPack || statIndivRaw > 50000);
           return (
@@ -465,6 +465,10 @@ export function CategoryDetailView({
                         ? lang === "en"
                           ? "Category Bundle"
                           : "Paket Kategori"
+                        : activeGroup === "barn"
+                          ? lang === "en"
+                            ? `Bundle All ${filteredItems.length.toLocaleString("id-ID")} (@250 pcs)`
+                            : `Paket All ${filteredItems.length.toLocaleString("id-ID")} (@250 pcs)`
                         : lang === "en"
                           ? `Bundle All ${filteredItems.length.toLocaleString("id-ID")}`
                           : `Paket Bundle All ${filteredItems.length.toLocaleString("id-ID")}`}
@@ -474,7 +478,7 @@ export function CategoryDetailView({
                   </span>
                   {activeGroup === "statistic" && (
                     <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-muted)] line-through">
-                      {formatRupiah(filteredItems.length * 20000, lang)}
+                      {formatRupiah(filteredItems.length * 10000, lang)}
                     </span>
                   )}
                 </div>
@@ -521,7 +525,7 @@ export function CategoryDetailView({
         {viewMode === "options" && service && filteredServiceItems.length > 0 && (() => {
           const packHint = getServicePackHint(service.id, lang);
           const statOptBundleCapped =
-            service.id === "statistik" && markedServiceCount >= 3;
+            service.id === "statistik" && markedServiceCount >= 6;
           return (
           <div
             className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 transition-colors ${

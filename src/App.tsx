@@ -620,7 +620,10 @@ export function App() {
           s: sub,
         },
         quantity: count,
-        modeLabel: `All ${count.toLocaleString("id-ID")} Item`,
+        modeLabel:
+          group === "barn"
+            ? `All ${count.toLocaleString("id-ID")} Item · @250 pcs`
+            : `All ${count.toLocaleString("id-ID")} Item`,
       };
       return [...filtered, nextEntry];
     });

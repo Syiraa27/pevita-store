@@ -23,6 +23,7 @@ const CURRENCY_MILLION_PRESETS = [1000000, 2500000, 5000000, 10000000, 25000000,
 const BIG_TOKEN_PRESETS = [5000, 10000, 25000, 50000, 100000, 250000];
 const MID_TOKEN_PRESETS = [1000, 5000, 10000, 25000, 50000, 100000];
 const LAB_PRESETS = [100, 250, 500, 1000, 2500, 5000];
+const BARN_ITEM_PRESETS = [250, 500, 1000, 2500, 5000, 10000];
 const BARN_CAPACITY_TIERS: NonNullable<ItemPricingSpec["tiers"]> = [
   { qty: 5000, price: 25000, labelId: "Kapasitas +5.000", labelEn: "+5,000 Capacity" },
   { qty: 10000, price: 45000, labelId: "Kapasitas +10.000", labelEn: "+10,000 Capacity" },
@@ -45,9 +46,9 @@ const PERK_PACK_NOTE_EN =
   "Single Rp 5k–15k · Golden Rp 25k · All Bundle Rp 50,000";
 
 const STAT_PACK_NOTE_ID =
-  "Satuan Rp 20.000 / statistik · Paket All Rp 50.000";
+  "Satuan Rp 10.000 / statistik · Paket All Rp 50.000";
 const STAT_PACK_NOTE_EN =
-  "Rp 20,000 / stat · All Stats Bundle Rp 50,000";
+  "Rp 10,000 / stat · All Stats Bundle Rp 50,000";
 
 const DECOR_PACK_NOTE_ID =
   "Satuan Rp 500 / dekor · Paket Tandai Semua Rp 50.000";
@@ -55,9 +56,9 @@ const DECOR_PACK_NOTE_EN =
   "Rp 500 / decor · Select All Bundle Rp 50,000";
 
 const BARN_PACK_NOTE_ID =
-  "Satuan Rp 100 / pcs · Paket Tandai Semua Rp 50.000";
+  "Satuan Rp 1.000 / 250 pcs · Paket All 315 (@250 pcs) Rp 30.000";
 const BARN_PACK_NOTE_EN =
-  "Rp 100 / pcs · Select All Bundle Rp 50,000";
+  "Rp 1,000 / 250 pcs · All 315 Bundle (@250 pcs) Rp 30,000";
 
 const SKIN_PACK_NOTE_ID =
   "Satuan Rp 1.000 / skin · 1 Kategori Rp 25.000 · All 309 Skin Rp 50.000";
@@ -86,14 +87,14 @@ export function getServiceOptionPricing(
       const isCash = optionLabel.toLowerCase().includes("cash") || optionLabel.toLowerCase().includes("dollar");
       return {
         mode: "qty",
-        basePrice: isCash ? 25000 : 15000,
+        basePrice: isCash ? 45000 : 15000,
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
-          ? "Rp 25.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
+          ? "Rp 45.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
           : "Rp 15.000 per 5 Juta Coin · Mulai 1 Juta atau custom",
         bonusNoteEn: isCash
-          ? "Rp 25,000 per 5M TCash · Starts at 1M or custom"
+          ? "Rp 45,000 per 5M TCash · Starts at 1M or custom"
           : "Rp 15,000 per 5M Coins · Starts at 1M or custom",
       };
     }
@@ -140,7 +141,7 @@ export function getServiceOptionPricing(
     case "statistik":
       return {
         mode: "unit",
-        basePrice: 20000,
+        basePrice: 10000,
         baseQty: 1,
         bonusNoteId: STAT_PACK_NOTE_ID,
         bonusNoteEn: STAT_PACK_NOTE_EN,
@@ -174,9 +175,9 @@ export function getServiceOptionPricing(
       }
       return {
         mode: "qty",
-        basePrice: 50000,
-        baseQty: 500,
-        presets: LAB_PRESETS,
+        basePrice: 1000,
+        baseQty: 250,
+        presets: BARN_ITEM_PRESETS,
         bonusNoteId: BARN_PACK_NOTE_ID,
         bonusNoteEn: BARN_PACK_NOTE_EN,
       };
@@ -335,14 +336,14 @@ export function getAssetPricing(
       const isCash = (item?.c ?? "").toLowerCase().includes("cash") || (item?.n ?? "").toLowerCase().includes("cash");
       return {
         mode: "qty",
-        basePrice: isCash ? 25000 : 15000,
+        basePrice: isCash ? 45000 : 15000,
         baseQty: 5000000,
         presets: CURRENCY_MILLION_PRESETS,
         bonusNoteId: isCash
-          ? "Rp 25.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
+          ? "Rp 45.000 per 5 Juta TCash · Mulai 1 Juta atau custom"
           : "Rp 15.000 per 5 Juta Coin · Mulai 1 Juta atau custom",
         bonusNoteEn: isCash
-          ? "Rp 25,000 per 5M TCash · Starts at 1M or custom"
+          ? "Rp 45,000 per 5M TCash · Starts at 1M or custom"
           : "Rp 15,000 per 5M Coins · Starts at 1M or custom",
       };
     }
@@ -376,9 +377,9 @@ export function getAssetPricing(
     case "barn":
       return {
         mode: "qty",
-        basePrice: 50000,
-        baseQty: 500,
-        presets: LAB_PRESETS,
+        basePrice: 1000,
+        baseQty: 250,
+        presets: BARN_ITEM_PRESETS,
         bonusNoteId: BARN_PACK_NOTE_ID,
         bonusNoteEn: BARN_PACK_NOTE_EN,
       };
@@ -444,7 +445,7 @@ export function getAssetPricing(
     case "statistic":
       return {
         mode: "unit",
-        basePrice: 20000,
+        basePrice: 10000,
         baseQty: 1,
         bonusNoteId: STAT_PACK_NOTE_ID,
         bonusNoteEn: STAT_PACK_NOTE_EN,
@@ -583,7 +584,7 @@ export function getGalleryPackAllPrice(
     case "decoration":
       return 50000;
     case "barn":
-      return 50000;
+      return 30000;
     case "skin":
       return sub && sub !== "Semua" ? 25000 : 50000;
     case "stickers":
@@ -667,6 +668,9 @@ export function formatShortRate(
   if (spec.mode === "tiered") {
     return `${lang === "en" ? "From" : "Mulai"} ${rp}`;
   }
+  if (spec.baseQty === 250 && spec.basePrice === 1000) {
+    return "Rp 1.000 / 250 pcs";
+  }
   // Barn / bulk 50k/500 = Rp 100 / pcs cleanly displayed per unit
   if (spec.baseQty === 500 && spec.basePrice === 50000) {
     return lang === "en" ? "Rp 100 / pcs" : "Rp 100 / biji";
@@ -730,8 +734,13 @@ export function getServicePackHint(
   }
   if (serviceId === "statistik") {
     return lang === "en"
-      ? "Rp 20,000 each · All 9 = Rp 50,000"
-      : "Satuan Rp 20.000 · Semua Rp 50.000";
+      ? "Rp 10,000 each · All 9 = Rp 50,000"
+      : "Satuan Rp 10.000 · Semua Rp 50.000";
+  }
+  if (serviceId === "lumbung") {
+    return lang === "en"
+      ? "Barn All 315 (@250 pcs) = Rp 30,000"
+      : "Paket All 315 (@250 pcs) = Rp 30.000";
   }
   if (serviceId === "selesaikan-misi") {
     return lang === "en"
@@ -991,6 +1000,32 @@ export function computeCartBundleAdjustments(
       labelEn: "All Profile Stats Bundle · Rp 50k",
       cappedPrice: statFinal,
       discount: statRaw - statFinal,
+    });
+  }
+
+  // 7. Barn inventory bundle cap: Rp 30k max across multi-item Barn selections (@ <=250 pcs)
+  let barnRaw = 0;
+  let barnCount = 0;
+  let hasExplicitBarnPack = false;
+  for (const entry of selectedAssets) {
+    if (entry.group !== "barn") continue;
+    barnCount += 1;
+    if (entry.packId) hasExplicitBarnPack = true;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    barnRaw += entry.packId
+      ? getGalleryPackAllPrice("barn", sub)
+      : computeSpecPrice(getAssetPricing("barn", entry.item), entry.quantity);
+  }
+  const barnFinal = Math.min(30000, barnRaw);
+  if (barnRaw > barnFinal && (barnCount >= 2 || hasExplicitBarnPack)) {
+    adjustments.push({
+      id: "bundle-barn",
+      labelId: "Paket All 315 Isi Lumbung (@250 pcs) · Rp 30rb",
+      labelEn: "All 315 Barn Bundle (@250 pcs) · Rp 30k",
+      cappedPrice: barnFinal,
+      discount: barnRaw - barnFinal,
     });
   }
 
