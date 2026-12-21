@@ -136,8 +136,21 @@ export interface OrderRecord {
   buyerContact: string;
   townshipTarget?: string;
   note?: string;
+  voucherCode?: string;
+  voucherDiscount?: number;
+  reviewed?: boolean;
   payerSender?: string | null;
   paidAt?: string | null;
   expiresAt?: string;
   status: OrderStatus;
+}
+
+export interface ReviewItem {
+  id: number;
+  order_id: string;
+  display_name: string;
+  item_summary: string;
+  stars: number;
+  comment: string;
+  created_at: string;
 }

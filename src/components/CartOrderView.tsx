@@ -14,6 +14,8 @@ import {
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
+  Star,
+  Tag,
   Trash2,
 } from "lucide-react";
 import QRCode from "qrcode";
@@ -42,6 +44,7 @@ import {
 import type {
   OrderDraftItem,
   OrderRecord,
+  ReviewItem,
   SelectedAssetEntry,
 } from "../types/store";
 import {
@@ -68,6 +71,7 @@ interface CartOrderViewProps {
   onDeleteOrder: (orderId: string) => void;
   onClearOrders: () => void;
   onSwitchMode: (mode: "cart" | "orders") => void;
+  onReviewSubmitted?: (review: ReviewItem) => void;
 }
 
 interface DynamicQrisCardProps {
@@ -389,6 +393,150 @@ function formatDateTime(iso: string, lang: Lang): string {
   }
 }
 
+function OrderReviewBox({
+  order,
+  lang,
+  onMarkReviewed,
+  onReviewSubmitted,
+}: {
+  order: OrderRecord;
+  lang: Lang;
+  onMarkReviewed: () => void;
+  onReviewSubmitted?: (review: ReviewItem) => void;
+}) {
+  const t = UI_COPY[lang];
+  const [stars, setStars] = useState(5);
+  const [displayName, setDisplayName] = useState(
+    order.townshipTarget && order.townshipTarget !== "-"
+      ? order.townshipTarget
+      : "",
+  );
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  if (order.reviewed) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-700">
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+        <span>{t.reviewSentBadge}</span>
+      </div>
+    );
+  }
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    const trimmedName = displayName.trim();
+    const trimmedComment = comment.trim();
+    if (trimmedName.length < 2 || trimmedComment.length < 5) {
+      setErrorMsg(t.reviewErrInvalid);
+      return;
+    }
+    setErrorMsg("");
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${STORE_CONFIG.payApiUrl}/api/reviews`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: order.orderId,
+          displayName: trimmedName,
+          stars,
+          comment: trimmedComment,
+          lang,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        review?: ReviewItem;
+      } | null;
+      if (res.status === 409) {
+        onMarkReviewed();
+        return;
+      }
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || t.reviewErrInvalid);
+        return;
+      }
+      onMarkReviewed();
+      if (data.review) {
+        onReviewSubmitted?.(data.review);
+      }
+    } catch {
+      setErrorMsg(t.reviewErrInvalid);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmitReview}
+      className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--bg-muted)] p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11.5px] font-extrabold text-[var(--ink)]">
+          {t.reviewCardTitle}
+        </p>
+        <div className="flex items-center gap-1" aria-label={t.reviewRatingLabel}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setStars(n)}
+              aria-label={`${n} stars`}
+              className="p-0.5 transition-transform active:scale-90"
+            >
+              <Star
+                className={`h-4 w-4 ${
+                  n <= stars
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-[var(--border-strong)]"
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <input
+        type="text"
+        maxLength={32}
+        value={displayName}
+        onChange={(e) => setDisplayName(e.target.value)}
+        placeholder={t.reviewNamePlaceholder}
+        aria-label={t.reviewNameLabel}
+        className="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 text-[11.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+      />
+
+      <textarea
+        rows={2}
+        maxLength={260}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={t.reviewCommentPlaceholder}
+        aria-label={t.reviewCommentLabel}
+        className="w-full resize-none rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-2.5 text-[11.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none"
+      />
+
+      {errorMsg && (
+        <p className="text-[11px] font-semibold text-red-600">{errorMsg}</p>
+      )}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-[var(--cobalt)] px-4 text-[11.5px] font-bold text-[var(--cobalt-ink)] active:scale-[0.98] disabled:opacity-65"
+      >
+        {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+        <span>{submitting ? t.reviewSubmittingBtn : t.reviewSubmitBtn}</span>
+      </button>
+    </form>
+  );
+}
+
 export function CartOrderView({
   mode,
   lang,
@@ -407,6 +555,7 @@ export function CartOrderView({
   onDeleteOrder,
   onClearOrders,
   onSwitchMode,
+  onReviewSubmitted,
 }: CartOrderViewProps) {
   const t = UI_COPY[lang];
   const groupLabels = GROUP_LABELS_BY_LANG[lang];
@@ -415,6 +564,13 @@ export function CartOrderView({
   const [buyerContact, setBuyerContact] = useState("");
   const [paymentId, setPaymentId] = useState<string>(PAYMENT_METHODS[0].id);
   const [note, setNote] = useState("");
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherChecking, setVoucherChecking] = useState(false);
+  const [voucherError, setVoucherError] = useState("");
+  const [appliedVoucher, setAppliedVoucher] = useState<{
+    code: string;
+    discount: number;
+  } | null>(null);
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkingOrderId, setCheckingOrderId] = useState<string | null>(null);
@@ -576,6 +732,58 @@ export function CartOrderView({
     });
     return unpricedAsset || unpricedDraft;
   }, [draftItems, selectedAssets]);
+
+  const effectiveCheckoutTotal =
+    appliedVoucher && paymentId === "qris" && !hasCustomPriceItems
+      ? Math.max(0, fixedPriceTotal - appliedVoucher.discount)
+      : fixedPriceTotal;
+
+  useEffect(() => {
+    setAppliedVoucher(null);
+    setVoucherError("");
+  }, [fixedPriceTotal, paymentId, hasCustomPriceItems]);
+
+  const handleApplyVoucher = async () => {
+    if (voucherChecking) return;
+    const cleanCode = voucherInput.trim().toUpperCase();
+    if (!cleanCode) {
+      setVoucherError(t.voucherInvalidFallback);
+      return;
+    }
+    setVoucherError("");
+    setVoucherChecking(true);
+    try {
+      const res = await fetch(`${STORE_CONFIG.payApiUrl}/api/voucher/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: cleanCode,
+          baseAmount: fixedPriceTotal,
+          lang,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        voucher?: { code: string; discount: number };
+      } | null;
+      if (!res.ok || !data?.ok || !data.voucher) {
+        setAppliedVoucher(null);
+        setVoucherError(data?.error || t.voucherInvalidFallback);
+        return;
+      }
+      setVoucherInput(data.voucher.code);
+      setAppliedVoucher({
+        code: data.voucher.code,
+        discount: data.voucher.discount,
+      });
+      setVoucherError("");
+    } catch {
+      setVoucherError(t.voucherInvalidFallback);
+    } finally {
+      setVoucherChecking(false);
+    }
+  };
   const needsTownshipTarget = useMemo(
     () =>
       selectedAssets.length > 0 ||
@@ -646,6 +854,11 @@ export function CartOrderView({
       .filter(Boolean)
       .join(" | ");
 
+    const activeVoucherCode =
+      appliedVoucher && paymentId === "qris" && !hasCustomPriceItems
+        ? appliedVoucher.code
+        : undefined;
+
     let finalOrder: OrderRecord | null = null;
     try {
       const res = await fetch(`${STORE_CONFIG.payApiUrl}/api/checkout`, {
@@ -659,15 +872,19 @@ export function CartOrderView({
           buyerContact: buyerContact.trim(),
           townshipTarget: townshipTarget.trim(),
           note: note.trim(),
+          voucherCode: activeVoucherCode,
           lang,
         }),
       });
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
+        error?: string;
         order?: {
           orderId: string;
           status: OrderRecord["status"];
           baseAmount: number;
+          voucherCode?: string;
+          voucherDiscount?: number;
           uniqueCode: number;
           payAmount: number;
           qrisPayload?: string | null;
@@ -682,13 +899,22 @@ export function CartOrderView({
         };
       } | null;
 
+      if (!res.ok && (res.status === 400 || res.status === 409) && activeVoucherCode) {
+        setAppliedVoucher(null);
+        setFormError(data?.error || t.voucherInvalidFallback);
+        setIsSubmitting(false);
+        return;
+      }
+
       if (res.ok && data?.ok && data.order) {
         finalOrder = {
           orderId: data.order.orderId,
           createdAt: data.order.createdAt,
           items: data.order.items?.length ? data.order.items : orderItems,
-          totalAmount: data.order.payAmount || fixedPriceTotal,
+          totalAmount: data.order.payAmount || effectiveCheckoutTotal,
           baseAmount: data.order.baseAmount,
+          voucherCode: data.order.voucherCode,
+          voucherDiscount: data.order.voucherDiscount,
           uniqueCode: data.order.uniqueCode,
           payAmount: data.order.payAmount,
           qrisPayload: data.order.qrisPayload ?? null,
@@ -1099,13 +1325,35 @@ export function CartOrderView({
                 </div>
               )}
               {fixedPriceTotal > 0 && (
-                <div className="mt-2 flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
-                  <span className="text-[var(--ink-muted)]">
-                    {t.subtotalFixedLabel}
-                  </span>
-                  <span className="font-extrabold text-[var(--ink)]">
-                    {formatRupiah(fixedPriceTotal, lang)}
-                  </span>
+                <div className="mt-2 space-y-1 border-t border-[var(--border)] pt-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[var(--ink-muted)]">
+                      {t.subtotalFixedLabel}
+                    </span>
+                    <span className="font-extrabold text-[var(--ink)]">
+                      {formatRupiah(fixedPriceTotal, lang)}
+                    </span>
+                  </div>
+                  {appliedVoucher && paymentId === "qris" && !hasCustomPriceItems && (
+                    <>
+                      <div className="flex items-center justify-between text-emerald-600">
+                        <span className="font-semibold">
+                          {t.voucherDiscountLabel(appliedVoucher.code)}
+                        </span>
+                        <span className="font-bold">
+                          -{formatRupiah(appliedVoucher.discount, lang)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-0.5">
+                        <span className="font-bold text-[var(--ink)]">
+                          {t.voucherTotalPayLabel}
+                        </span>
+                        <span className="font-extrabold text-[var(--cobalt)]">
+                          {formatRupiah(effectiveCheckoutTotal, lang)}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1191,6 +1439,69 @@ export function CartOrderView({
                 </div>
               )}
             </div>
+
+            {paymentId === "qris" && fixedPriceTotal > 0 && !hasCustomPriceItems && (
+              <div className="ed-card space-y-2 rounded-2xl p-3.5">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                  <Tag className="h-3.5 w-3.5 text-[var(--cobalt)]" />
+                  <span>{t.voucherTitle}</span>
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={voucherInput}
+                    disabled={Boolean(appliedVoucher)}
+                    onChange={(e) => {
+                      setVoucherInput(e.target.value.toUpperCase());
+                      if (voucherError) setVoucherError("");
+                    }}
+                    placeholder={t.voucherPlaceholder}
+                    className="mono-font h-10 min-w-0 flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-xs font-bold uppercase text-[var(--ink)] placeholder:font-normal placeholder:normal-case placeholder:text-[var(--ink-muted)] focus:border-[var(--cobalt)] focus:outline-none disabled:opacity-75"
+                  />
+                  {appliedVoucher ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedVoucher(null);
+                        setVoucherInput("");
+                        setVoucherError("");
+                      }}
+                      className="h-10 shrink-0 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-bold text-red-600 active:scale-95"
+                    >
+                      {t.voucherRemoveBtn}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={voucherChecking}
+                      onClick={() => void handleApplyVoucher()}
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95 disabled:opacity-65"
+                    >
+                      {voucherChecking && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
+                      <span>
+                        {voucherChecking ? t.voucherChecking : t.voucherApplyBtn}
+                      </span>
+                    </button>
+                  )}
+                </div>
+                {appliedVoucher && (
+                  <p className="text-[11px] font-bold text-emerald-600">
+                    {t.voucherAppliedMsg(
+                      appliedVoucher.code,
+                      formatRupiah(appliedVoucher.discount, lang),
+                    )}
+                  </p>
+                )}
+                {voucherError && (
+                  <p className="text-[11px] font-semibold text-red-600">
+                    {voucherError}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="ed-card rounded-2xl p-3.5">
               <label className="mb-1.5 block text-xs font-bold text-[var(--ink)]">
@@ -1319,24 +1630,46 @@ export function CartOrderView({
                       )}
 
                       {isPaid && (
-                        <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3.5 py-3">
-                          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                          <div className="min-w-0 text-[11.5px] leading-snug">
-                            <p className="font-extrabold text-emerald-700">
-                              {t.paidSuccessBanner}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-[var(--ink-body)]">
-                              {t.paidSuccessSubtext}
-                            </p>
-                            {order.paidAt && (
-                              <p className="mt-1 text-[10.5px] font-medium text-emerald-700">
-                                {formatDateTime(order.paidAt, lang)}
-                                {order.payerSender
-                                  ? ` · ${order.payerSender}`
-                                  : ""}
+                        <>
+                          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-3.5 py-3">
+                            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                            <div className="min-w-0 text-[11.5px] leading-snug">
+                              <p className="font-extrabold text-emerald-700">
+                                {t.paidSuccessBanner}
                               </p>
-                            )}
+                              <p className="mt-0.5 text-[11px] text-[var(--ink-body)]">
+                                {t.paidSuccessSubtext}
+                              </p>
+                              {order.paidAt && (
+                                <p className="mt-1 text-[10.5px] font-medium text-emerald-700">
+                                  {formatDateTime(order.paidAt, lang)}
+                                  {order.payerSender
+                                    ? ` · ${order.payerSender}`
+                                    : ""}
+                                </p>
+                              )}
+                            </div>
                           </div>
+
+                          <OrderReviewBox
+                            order={order}
+                            lang={lang}
+                            onMarkReviewed={() =>
+                              onUpdateOrder({ ...order, reviewed: true })
+                            }
+                            onReviewSubmitted={onReviewSubmitted}
+                          />
+                        </>
+                      )}
+
+                      {order.voucherCode && (order.voucherDiscount ?? 0) > 0 && (
+                        <div className="flex items-center justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-2 text-[11px]">
+                          <span className="font-bold text-emerald-700">
+                            {t.voucherDiscountLabel(order.voucherCode)}
+                          </span>
+                          <span className="font-extrabold text-emerald-700">
+                            -{formatRupiah(order.voucherDiscount ?? 0, lang)}
+                          </span>
                         </div>
                       )}
 

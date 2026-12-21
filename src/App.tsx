@@ -12,7 +12,9 @@ import {
   ReceiptText,
   RotateCw,
   Search,
+  ShieldCheck,
   ShoppingBag,
+  Star,
   Sun,
   X,
 } from "lucide-react";
@@ -79,6 +81,7 @@ import type {
   DigitalProduct,
   OrderDraftItem,
   OrderRecord,
+  ReviewItem,
   SelectedAssetEntry,
   TownshipAssetMap,
   TownshipServiceCategory,
@@ -274,6 +277,40 @@ export function App() {
       return [];
     }
   });
+  const [reviewsData, setReviewsData] = useState<{
+    avgStars: number;
+    totalCount: number;
+    reviews: ReviewItem[];
+  }>({ avgStars: 0, totalCount: 0, reviews: [] });
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${STORE_CONFIG.payApiUrl}/api/reviews`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            ok?: boolean;
+            avgStars?: number;
+            totalCount?: number;
+            reviews?: ReviewItem[];
+          } | null,
+        ) => {
+          if (!active || !data?.ok) return;
+          setReviewsData({
+            avgStars: Number(data.avgStars || 0),
+            totalCount: Number(data.totalCount || 0),
+            reviews: Array.isArray(data.reviews) ? data.reviews : [],
+          });
+        },
+      )
+      .catch(() => {
+        // graceful offline fallback
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -1205,6 +1242,29 @@ export function App() {
                   ),
                 )
               }
+              onReviewSubmitted={(newReview) =>
+                setReviewsData((prev) => {
+                  const exists = prev.reviews.some(
+                    (r) => r.order_id === newReview.order_id,
+                  );
+                  if (exists) return prev;
+                  const nextCount = prev.totalCount + 1;
+                  const nextAvg =
+                    prev.totalCount === 0
+                      ? newReview.stars
+                      : Number(
+                          (
+                            (prev.avgStars * prev.totalCount + newReview.stars) /
+                            nextCount
+                          ).toFixed(1),
+                        );
+                  return {
+                    avgStars: nextAvg,
+                    totalCount: nextCount,
+                    reviews: [newReview, ...prev.reviews].slice(0, 12),
+                  };
+                })
+              }
               onDeleteOrder={(orderId) =>
                 setOrders((prev) => prev.filter((o) => o.orderId !== orderId))
               }
@@ -1917,8 +1977,86 @@ export function App() {
                 </section>
                 )}
 
-                {/* Editorial WhatsApp Help CTA + Footer */}
+                {/* Verified Buyer Ratings & Testimonials */}
                 <KineticSequenceItem index={0} className="mt-8">
+                  <section aria-label={t.reviewSectionTitle} className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="display-font text-base font-extrabold tracking-tight text-[var(--ink)]">
+                          {t.reviewSectionTitle}
+                        </h2>
+                        <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+                          {reviewsData.totalCount > 0
+                            ? t.reviewAvgSummary(
+                                reviewsData.avgStars,
+                                reviewsData.totalCount,
+                              )
+                            : t.reviewEmpty}
+                        </p>
+                      </div>
+                      {reviewsData.totalCount > 0 && (
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 shadow-sm">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          <span className="mono-font text-xs font-extrabold text-[var(--ink)]">
+                            {reviewsData.avgStars.toFixed(1)}
+                          </span>
+                          <span className="text-[10.5px] font-medium text-[var(--ink-muted)]">
+                            · {reviewsData.totalCount}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {reviewsData.reviews.length > 0 && (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {reviewsData.reviews.slice(0, 6).map((rev) => (
+                          <article
+                            key={rev.id}
+                            className="ed-card flex flex-col justify-between gap-2 rounded-2xl p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-extrabold text-[var(--ink)]">
+                                  {rev.display_name}
+                                </p>
+                                <p className="truncate text-[10.5px] text-[var(--ink-muted)]">
+                                  {rev.item_summary}
+                                </p>
+                              </div>
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                                <ShieldCheck className="h-3 w-3" />
+                                {t.reviewVerifiedBadge}
+                              </span>
+                            </div>
+                            <p className="text-[11.5px] leading-relaxed text-[var(--ink-body)]">
+                              "{rev.comment}"
+                            </p>
+                            <div className="flex items-center justify-between pt-0.5">
+                              <div className="flex items-center gap-0.5">
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <Star
+                                    key={n}
+                                    className={`h-3 w-3 ${
+                                      n <= rev.stars
+                                        ? "fill-amber-400 text-amber-400"
+                                        : "text-[var(--border-strong)]"
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="mono-font text-[10px] text-[var(--ink-muted)]">
+                                {rev.order_id}
+                              </span>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </KineticSequenceItem>
+
+                {/* Editorial WhatsApp Help CTA + Footer */}
+                <KineticSequenceItem index={1} className="mt-8">
                   <section aria-label={t.helpTitle}>
                     <div className="flex items-center justify-between gap-3 rounded-3xl bg-[var(--midnight)] p-4 text-[var(--midnight-ink)] shadow-lg">
                       <div className="min-w-0">

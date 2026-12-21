@@ -68,6 +68,71 @@ public final class ApiClient {
         }
     }
 
+    public static HttpResult saveVoucher(
+            String adminSecret,
+            String code,
+            String type,
+            int value,
+            int minOrder,
+            int maxDiscount,
+            int quota) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("code", code);
+            payload.put("type", type);
+            payload.put("value", value);
+            payload.put("minOrder", minOrder);
+            payload.put("maxDiscount", maxDiscount);
+            payload.put("quota", quota);
+            payload.put("active", 1);
+            return request("POST", BASE_URL + "/api/admin/vouchers/save", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
+    public static HttpResult toggleVoucher(String adminSecret, String code, boolean active) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("code", code);
+            payload.put("active", active ? 1 : 0);
+            return request("POST", BASE_URL + "/api/admin/vouchers/toggle", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
+    public static HttpResult deleteVoucher(String adminSecret, String code) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("code", code);
+            return request("POST", BASE_URL + "/api/admin/vouchers/delete", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
+    public static HttpResult toggleReview(String adminSecret, int id, boolean visible) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("id", id);
+            payload.put("visible", visible ? 1 : 0);
+            return request("POST", BASE_URL + "/api/admin/reviews/toggle", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
+    public static HttpResult deleteReview(String adminSecret, int id) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("id", id);
+            return request("POST", BASE_URL + "/api/admin/reviews/delete", "X-Admin-Secret", adminSecret, payload.toString());
+        } catch (Exception e) {
+            return new HttpResult(0, "", null, e.getMessage());
+        }
+    }
+
     public static HttpResult forwardDanaNotification(
             String webhookSecret, String packageName, String title, String text) {
         try {

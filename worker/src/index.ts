@@ -119,12 +119,13 @@ function jsonResponse(
   env: Env,
   data: unknown,
   status = 200,
+  cacheControl = "no-store",
 ): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": cacheControl,
       ...corsHeaders(request, env),
     },
   });
@@ -490,6 +491,162 @@ async function notifyTelegram(env: Env, text: string): Promise<void> {
   }
 }
 
+interface VoucherCheckResult {
+  ok: boolean;
+  code?: string;
+  type?: "nominal" | "percent";
+  value?: number;
+  discount?: number;
+  finalBaseAmount?: number;
+  errorId?: string;
+  errorEn?: string;
+}
+
+async function evaluateVoucher(
+  db: D1Database,
+  rawCode: string,
+  baseAmount: number,
+): Promise<VoucherCheckResult> {
+  const code = String(rawCode || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, "");
+  if (!code) {
+    return {
+      ok: false,
+      errorId: "Masukkan kode voucher terlebih dahulu.",
+      errorEn: "Please enter a voucher code first.",
+    };
+  }
+  if (!Number.isFinite(baseAmount) || baseAmount <= 0) {
+    return {
+      ok: false,
+      errorId: "Voucher hanya berlaku untuk pesanan QRIS dengan harga pasti.",
+      errorEn: "Vouchers apply only to fixed-price QRIS orders.",
+    };
+  }
+
+  const row = await db
+    .prepare(
+      "SELECT code, type, value, min_order, max_discount, quota, used, active, expires_at FROM vouchers WHERE code = ?",
+    )
+    .bind(code)
+    .first<{
+      code: string;
+      type: string;
+      value: number;
+      min_order: number;
+      max_discount: number;
+      quota: number;
+      used: number;
+      active: number;
+      expires_at: string;
+    }>();
+
+  if (!row) {
+    return {
+      ok: false,
+      errorId: "Kode voucher tidak ditemukan.",
+      errorEn: "Voucher code not found.",
+    };
+  }
+  if (Number(row.active) !== 1) {
+    return {
+      ok: false,
+      errorId: "Voucher sedang dinonaktifkan.",
+      errorEn: "This voucher is currently inactive.",
+    };
+  }
+  if (row.expires_at && row.expires_at.trim()) {
+    const expMs = Date.parse(row.expires_at);
+    if (Number.isFinite(expMs) && expMs <= Date.now()) {
+      return {
+        ok: false,
+        errorId: "Masa berlaku voucher sudah habis.",
+        errorEn: "This voucher has expired.",
+      };
+    }
+  }
+  if (Number(row.used) >= Number(row.quota)) {
+    return {
+      ok: false,
+      errorId: "Kuota voucher sudah habis.",
+      errorEn: "Voucher quota is exhausted.",
+    };
+  }
+  const minOrder = Math.max(0, Number(row.min_order) || 0);
+  if (baseAmount < minOrder) {
+    return {
+      ok: false,
+      errorId: `Minimal belanja voucher Rp ${minOrder.toLocaleString("id-ID")}.`,
+      errorEn: `Minimum order for this voucher is Rp ${minOrder.toLocaleString("id-ID")}.`,
+    };
+  }
+
+  const vType = row.type === "percent" ? "percent" : "nominal";
+  const vValue = Math.max(0, Number(row.value) || 0);
+  let rawDiscount =
+    vType === "percent" ? Math.floor((baseAmount * vValue) / 100) : vValue;
+  const maxDiscount = Math.max(0, Number(row.max_discount) || 0);
+  if (vType === "percent" && maxDiscount > 0) {
+    rawDiscount = Math.min(rawDiscount, maxDiscount);
+  }
+
+  const minPayFloor = baseAmount >= 1000 ? 1000 : 100;
+  const maxAllowed = Math.max(0, baseAmount - minPayFloor);
+  const discount = Math.max(0, Math.min(rawDiscount, maxAllowed));
+  if (discount <= 0) {
+    return {
+      ok: false,
+      errorId: "Nominal pesanan terlalu kecil untuk voucher ini.",
+      errorEn: "Order amount is too low for this voucher.",
+    };
+  }
+
+  return {
+    ok: true,
+    code: row.code,
+    type: vType,
+    value: vValue,
+    discount,
+    finalBaseAmount: baseAmount - discount,
+  };
+}
+
+function sanitizeReviewText(raw: unknown, maxLen: number): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/[<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function summarizeOrderItems(itemsJson: unknown): string {
+  try {
+    const parsed =
+      typeof itemsJson === "string" ? JSON.parse(itemsJson) : itemsJson;
+    if (!Array.isArray(parsed) || parsed.length === 0) return "Order Pevita";
+    const labels: string[] = [];
+    for (const item of parsed.slice(0, 2)) {
+      if (item && typeof item === "object") {
+        const pName = String((item as Record<string, unknown>).productName || "").trim();
+        const vLabel = String((item as Record<string, unknown>).variantLabel || "").trim();
+        if (pName) {
+          labels.push(vLabel && vLabel !== "-" ? `${pName} · ${vLabel}` : pName);
+        }
+      }
+    }
+    if (labels.length === 0) return "Order Pevita";
+    if (parsed.length > 2) {
+      return `${labels.join(", ")} +${parsed.length - 2} lainnya`;
+    }
+    return labels.join(", ");
+  } catch {
+    return "Order Pevita";
+  }
+}
+
 export default {
   async fetch(
     request: Request,
@@ -520,6 +677,200 @@ export default {
           ok: true,
           service: "pevita-store-pay",
           now: new Date().toISOString(),
+        });
+      }
+
+      if (request.method === "GET" && path === "/api/reviews") {
+        const agg = await env.DB.prepare(
+          "SELECT COUNT(*) as totalCount, COALESCE(AVG(stars), 0) as avgStars FROM reviews WHERE visible = 1",
+        ).first<{ totalCount: number; avgStars: number }>();
+        const rows = await env.DB.prepare(
+          "SELECT id, order_id, display_name, item_summary, stars, comment, created_at FROM reviews WHERE visible = 1 ORDER BY id DESC LIMIT 12",
+        ).all();
+
+        const avgRaw = Number(agg?.avgStars ?? 0);
+        return jsonResponse(
+          request,
+          env,
+          {
+            ok: true,
+            avgStars: Number(avgRaw.toFixed(1)),
+            totalCount: Number(agg?.totalCount ?? 0),
+            reviews: rows.results ?? [],
+          },
+          200,
+          "public, max-age=180",
+        );
+      }
+
+      if (request.method === "POST" && path === "/api/reviews") {
+        const body = (await request.json().catch(() => null)) as Record<
+          string,
+          unknown
+        > | null;
+        if (!body) {
+          return jsonResponse(request, env, { error: "Invalid JSON body" }, 400);
+        }
+        const lang = body.lang === "en" ? "en" : "id";
+        const orderId = sanitizeReviewText(body.orderId, 48).toUpperCase();
+        const displayName = sanitizeReviewText(body.displayName, 32);
+        const comment = sanitizeReviewText(body.comment, 260);
+        const stars = Math.round(Number(body.stars));
+
+        if (!orderId) {
+          return jsonResponse(
+            request,
+            env,
+            { error: lang === "en" ? "Order ID is required." : "Order ID wajib diisi." },
+            400,
+          );
+        }
+        if (displayName.length < 2) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "Name must be at least 2 characters."
+                  : "Nama minimal 2 karakter.",
+            },
+            400,
+          );
+        }
+        if (!Number.isFinite(stars) || stars < 1 || stars > 5) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "Rating must be between 1 and 5 stars."
+                  : "Rating harus 1 sampai 5 bintang.",
+            },
+            400,
+          );
+        }
+        if (comment.length < 5) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "Review comment must be at least 5 characters."
+                  : "Ulasan minimal 5 karakter.",
+            },
+            400,
+          );
+        }
+
+        const orderRow = await env.DB.prepare(
+          "SELECT order_id, status, items_json FROM orders WHERE order_id = ?",
+        )
+          .bind(orderId)
+          .first<{ order_id: string; status: string; items_json: string }>();
+
+        if (!orderRow) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "Invoice not found or already archived."
+                  : "Invoice tidak ditemukan atau sudah terhapus otomatis.",
+            },
+            404,
+          );
+        }
+        if (orderRow.status !== "PAID" && orderRow.status !== "PROCESSED") {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "Reviews are available only for paid or completed invoices."
+                  : "Ulasan hanya dapat dikirim setelah pembayaran Lunas atau Selesai.",
+            },
+            403,
+          );
+        }
+
+        const existing = await env.DB.prepare(
+          "SELECT id FROM reviews WHERE order_id = ?",
+        )
+          .bind(orderId)
+          .first<{ id: number }>();
+        if (existing) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? "You have already reviewed this invoice."
+                  : "Invoice ini sudah pernah mengirim ulasan.",
+            },
+            409,
+          );
+        }
+
+        const itemSummary = summarizeOrderItems(orderRow.items_json);
+        const createdAt = new Date().toISOString();
+        const insertRes = await env.DB.prepare(
+          "INSERT INTO reviews (order_id, display_name, item_summary, stars, comment, visible, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)",
+        )
+          .bind(orderId, displayName, itemSummary, stars, comment, createdAt)
+          .run();
+
+        return jsonResponse(request, env, {
+          ok: true,
+          review: {
+            id: insertRes.meta?.last_row_id ?? Date.now(),
+            order_id: orderId,
+            display_name: displayName,
+            item_summary: itemSummary,
+            stars,
+            comment,
+            created_at: createdAt,
+          },
+        });
+      }
+
+      if (request.method === "POST" && path === "/api/voucher/check") {
+        const body = (await request.json().catch(() => null)) as Record<
+          string,
+          unknown
+        > | null;
+        if (!body) {
+          return jsonResponse(request, env, { ok: false, error: "Invalid JSON body" }, 400);
+        }
+        const lang = body.lang === "en" ? "en" : "id";
+        const code = typeof body.code === "string" ? body.code : "";
+        const baseAmount = Math.round(Number(body.baseAmount) || 0);
+        const check = await evaluateVoucher(env.DB, code, baseAmount);
+        if (!check.ok) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              ok: false,
+              error: lang === "en" ? check.errorEn : check.errorId,
+            },
+            400,
+          );
+        }
+        return jsonResponse(request, env, {
+          ok: true,
+          voucher: {
+            code: check.code,
+            type: check.type,
+            value: check.value,
+            discount: check.discount,
+            finalBaseAmount: check.finalBaseAmount,
+          },
         });
       }
 
@@ -561,6 +912,8 @@ export default {
             : "QRIS (DANA Ernot Store)";
         const note = typeof body.note === "string" ? body.note.trim() : "";
         const lang = body.lang === "en" ? "en" : "id";
+        const rawVoucherCode =
+          typeof body.voucherCode === "string" ? body.voucherCode.trim().toUpperCase() : "";
 
         if (!buyerContact) {
           return jsonResponse(
@@ -598,8 +951,59 @@ export default {
         const orderId = generateSecureOrderId();
 
         let status: "PENDING" | "QUOTE" = "PENDING";
+        let voucherCode = "";
+        let voucherDiscount = 0;
+        let effectiveBaseAmount = verified.baseAmount;
+
+        if (
+          rawVoucherCode &&
+          verified.baseAmount > 0 &&
+          !verified.hasQuoteItems &&
+          paymentMethod === "qris"
+        ) {
+          const vCheck = await evaluateVoucher(
+            env.DB,
+            rawVoucherCode,
+            verified.baseAmount,
+          );
+          if (!vCheck.ok || !vCheck.code || !vCheck.discount) {
+            return jsonResponse(
+              request,
+              env,
+              {
+                error:
+                  lang === "en"
+                    ? vCheck.errorEn || "Invalid voucher"
+                    : vCheck.errorId || "Voucher tidak valid",
+              },
+              400,
+            );
+          }
+          const claimRes = await env.DB.prepare(
+            "UPDATE vouchers SET used = used + 1 WHERE code = ? AND active = 1 AND used < quota",
+          )
+            .bind(vCheck.code)
+            .run();
+          if ((claimRes.meta?.changes ?? 0) !== 1) {
+            return jsonResponse(
+              request,
+              env,
+              {
+                error:
+                  lang === "en"
+                    ? "Voucher quota just ran out."
+                    : "Kuota voucher baru saja habis.",
+              },
+              409,
+            );
+          }
+          voucherCode = vCheck.code;
+          voucherDiscount = vCheck.discount;
+          effectiveBaseAmount = vCheck.finalBaseAmount ?? Math.max(0, verified.baseAmount - voucherDiscount);
+        }
+
         let uniqueCode = 0;
-        let payAmount = verified.baseAmount;
+        let payAmount = effectiveBaseAmount;
         let qrisPayload: string | null = null;
 
         if (verified.baseAmount <= 0 || verified.hasQuoteItems) {
@@ -609,48 +1013,71 @@ export default {
         } else if (paymentMethod === "qris") {
           const allocated = await allocateUniquePayAmount(
             env.DB,
-            verified.baseAmount,
+            effectiveBaseAmount,
           );
           uniqueCode = allocated.uniqueCode;
           payAmount = allocated.payAmount;
           qrisPayload = buildDynamicQris(ERNOT_STATIC_QRIS, payAmount);
         }
 
-        const mergedNote = [note, verified.bundleSummary].filter(Boolean).join(" | ");
+        const voucherSummary =
+          voucherCode && voucherDiscount > 0
+            ? `Voucher ${voucherCode}: -Rp ${voucherDiscount.toLocaleString("id-ID")}`
+            : "";
+        const mergedNote = [note, verified.bundleSummary, voucherSummary]
+          .filter(Boolean)
+          .join(" | ");
 
-        await env.DB.prepare(
-          `INSERT INTO orders (
-            order_id, status, base_amount, unique_code, pay_amount,
-            qris_payload, payment_method, payment_method_name,
-            buyer_contact, township_target, note, items_json,
-            lang, created_at, expires_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-          .bind(
-            orderId,
-            status,
-            verified.baseAmount,
-            uniqueCode,
-            payAmount,
-            qrisPayload,
-            paymentMethod,
-            paymentMethodName,
-            buyerContact,
-            townshipTarget || "-",
-            mergedNote || null,
-            JSON.stringify(verified.lines),
-            lang,
-            createdAt,
-            expiresAt,
+        try {
+          await env.DB.prepare(
+            `INSERT INTO orders (
+              order_id, status, base_amount, unique_code, pay_amount,
+              qris_payload, payment_method, payment_method_name,
+              buyer_contact, township_target, note, items_json,
+              voucher_code, voucher_discount,
+              lang, created_at, expires_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .run();
+            .bind(
+              orderId,
+              status,
+              effectiveBaseAmount,
+              uniqueCode,
+              payAmount,
+              qrisPayload,
+              paymentMethod,
+              paymentMethodName,
+              buyerContact,
+              townshipTarget || "-",
+              mergedNote || null,
+              JSON.stringify(verified.lines),
+              voucherCode,
+              voucherDiscount,
+              lang,
+              createdAt,
+              expiresAt,
+            )
+            .run();
+        } catch (insertErr) {
+          if (voucherCode) {
+            await env.DB.prepare(
+              "UPDATE vouchers SET used = MAX(0, used - 1) WHERE code = ?",
+            )
+              .bind(voucherCode)
+              .run()
+              .catch(() => {});
+          }
+          throw insertErr;
+        }
 
         console.log(
           JSON.stringify({
             event: "order_created",
             orderId,
             status,
-            baseAmount: verified.baseAmount,
+            baseAmount: effectiveBaseAmount,
+            voucherCode: voucherCode || undefined,
+            voucherDiscount,
             uniqueCode,
             payAmount,
             paymentMethod,
@@ -673,7 +1100,9 @@ export default {
           order: {
             orderId,
             status,
-            baseAmount: verified.baseAmount,
+            baseAmount: effectiveBaseAmount,
+            voucherCode: voucherCode || undefined,
+            voucherDiscount,
             uniqueCode,
             payAmount,
             qrisPayload,
@@ -696,7 +1125,7 @@ export default {
         const row = await env.DB.prepare(
           `SELECT order_id, status, base_amount, unique_code, pay_amount, qris_payload,
                   payment_method, payment_method_name, buyer_contact, township_target,
-                  note, payer_sender, paid_at, created_at, expires_at
+                  note, voucher_code, voucher_discount, payer_sender, paid_at, created_at, expires_at
            FROM orders WHERE order_id = ?`,
         )
           .bind(orderId)
@@ -757,6 +1186,8 @@ export default {
             buyerContact: row.buyer_contact,
             townshipTarget: row.township_target,
             note: row.note,
+            voucherCode: row.voucher_code || undefined,
+            voucherDiscount: Number(row.voucher_discount || 0),
             payerSender: row.payer_sender,
             paidAt: row.paid_at,
             createdAt: row.created_at,
@@ -1025,17 +1456,25 @@ export default {
           const rows = await env.DB.prepare(
             `SELECT order_id, status, base_amount, unique_code, pay_amount,
                     payment_method, payment_method_name, buyer_contact, township_target,
-                    note, items_json, payer_sender, paid_at, created_at, expires_at
+                    note, items_json, voucher_code, voucher_discount, payer_sender, paid_at, created_at, expires_at
              FROM orders ORDER BY created_at DESC LIMIT 50`,
           ).all();
           const logs = await env.DB.prepare(
             "SELECT id, source, amount, matched_order_id, raw_text, created_at FROM webhook_logs ORDER BY id DESC LIMIT 30",
+          ).all();
+          const vouchers = await env.DB.prepare(
+            "SELECT code, type, value, min_order, max_discount, quota, used, active, expires_at, created_at FROM vouchers ORDER BY created_at DESC LIMIT 50",
+          ).all();
+          const reviews = await env.DB.prepare(
+            "SELECT id, order_id, display_name, item_summary, stars, comment, visible, created_at FROM reviews ORDER BY id DESC LIMIT 50",
           ).all();
           return adminJsonResponse({
             ok: true,
             serverNow: new Date().toISOString(),
             orders: rows.results ?? [],
             webhookLogs: logs.results ?? [],
+            vouchers: vouchers.results ?? [],
+            reviews: reviews.results ?? [],
           });
         }
 
@@ -1113,6 +1552,133 @@ export default {
             });
           }
           return adminJsonResponse({ error: "orderId or mode required" }, 400);
+        }
+
+        if (request.method === "POST" && path === "/api/admin/vouchers/save") {
+          const body = (await request.json().catch(() => null)) as Record<
+            string,
+            unknown
+          > | null;
+          const code = String(body?.code || "")
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9_-]/g, "");
+          if (code.length < 3 || code.length > 24) {
+            return adminJsonResponse(
+              { error: "Kode voucher harus 3-24 karakter (huruf/angka)." },
+              400,
+            );
+          }
+          const type = body?.type === "percent" ? "percent" : "nominal";
+          const value = Math.max(1, Math.round(Number(body?.value) || 0));
+          if (type === "percent" && value > 90) {
+            return adminJsonResponse(
+              { error: "Diskon persen maksimal 90%." },
+              400,
+            );
+          }
+          const minOrder = Math.max(0, Math.round(Number(body?.minOrder) || 0));
+          const maxDiscount = Math.max(0, Math.round(Number(body?.maxDiscount) || 0));
+          const quota = Math.max(1, Math.round(Number(body?.quota) || 1));
+          const active = body?.active === false || body?.active === 0 ? 0 : 1;
+          const expiresAt =
+            typeof body?.expiresAt === "string" ? body.expiresAt.trim() : "";
+          const createdAt = new Date().toISOString();
+
+          await env.DB.prepare(
+            `INSERT INTO vouchers (code, type, value, min_order, max_discount, quota, used, active, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+             ON CONFLICT(code) DO UPDATE SET
+               type = excluded.type,
+               value = excluded.value,
+               min_order = excluded.min_order,
+               max_discount = excluded.max_discount,
+               quota = excluded.quota,
+               active = excluded.active,
+               expires_at = excluded.expires_at`,
+          )
+            .bind(
+              code,
+              type,
+              value,
+              minOrder,
+              maxDiscount,
+              quota,
+              active,
+              expiresAt,
+              createdAt,
+            )
+            .run();
+
+          return adminJsonResponse({ ok: true, code });
+        }
+
+        if (request.method === "POST" && path === "/api/admin/vouchers/toggle") {
+          const body = (await request.json().catch(() => null)) as {
+            code?: string;
+            active?: boolean | number;
+          } | null;
+          const code = String(body?.code || "").trim().toUpperCase();
+          if (!code) {
+            return adminJsonResponse({ error: "code required" }, 400);
+          }
+          const nextActive = body?.active ? 1 : 0;
+          await env.DB.prepare("UPDATE vouchers SET active = ? WHERE code = ?")
+            .bind(nextActive, code)
+            .run();
+          return adminJsonResponse({ ok: true, code, active: nextActive });
+        }
+
+        if (request.method === "POST" && path === "/api/admin/vouchers/delete") {
+          const body = (await request.json().catch(() => null)) as {
+            code?: string;
+          } | null;
+          const code = String(body?.code || "").trim().toUpperCase();
+          if (!code) {
+            return adminJsonResponse({ error: "code required" }, 400);
+          }
+          const res = await env.DB.prepare("DELETE FROM vouchers WHERE code = ?")
+            .bind(code)
+            .run();
+          return adminJsonResponse({
+            ok: true,
+            deleted: res.meta?.changes ?? 0,
+            code,
+          });
+        }
+
+        if (request.method === "POST" && path === "/api/admin/reviews/toggle") {
+          const body = (await request.json().catch(() => null)) as {
+            id?: number;
+            visible?: boolean | number;
+          } | null;
+          const id = Math.round(Number(body?.id) || 0);
+          if (id <= 0) {
+            return adminJsonResponse({ error: "id required" }, 400);
+          }
+          const nextVisible = body?.visible ? 1 : 0;
+          await env.DB.prepare("UPDATE reviews SET visible = ? WHERE id = ?")
+            .bind(nextVisible, id)
+            .run();
+          return adminJsonResponse({ ok: true, id, visible: nextVisible });
+        }
+
+        if (request.method === "POST" && path === "/api/admin/reviews/delete") {
+          const body = (await request.json().catch(() => null)) as {
+            id?: number;
+          } | null;
+          const id = Math.round(Number(body?.id) || 0);
+          if (id <= 0) {
+            return adminJsonResponse({ error: "id required" }, 400);
+          }
+          const res = await env.DB.prepare("DELETE FROM reviews WHERE id = ?")
+            .bind(id)
+            .run();
+          return adminJsonResponse({
+            ok: true,
+            deleted: res.meta?.changes ?? 0,
+            id,
+          });
         }
       }
 

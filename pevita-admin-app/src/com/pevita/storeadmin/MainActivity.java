@@ -55,18 +55,23 @@ public class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<JSONObject> ordersList = new ArrayList<>();
     private final List<JSONObject> logsList = new ArrayList<>();
+    private final List<JSONObject> vouchersList = new ArrayList<>();
+    private final List<JSONObject> reviewsList = new ArrayList<>();
 
     private LinearLayout rootContainer;
     private LinearLayout listContainer;
     private TextView headerStatusView;
     private TextView tabOrdersBtn;
     private TextView tabLogsBtn;
+    private TextView tabVouchersBtn;
+    private TextView tabReviewsBtn;
     private TextView tabSettingsBtn;
     private TextView autoRefreshBtn;
     private LinearLayout filterBarRow;
     private EditText searchInput;
 
-    private String currentTab = "orders"; // orders | logs | settings
+    private String currentTab = "orders"; // orders | logs | vouchers | reviews | settings
+    private String voucherFormType = "nominal"; // nominal | percent
     private String statusFilter = "ACTIVE";  // ACTIVE | PENDING | PAID | PROCESSED | EXPIRED | ALL
     private String searchQuery = "";
     private boolean isLoading = false;
@@ -275,20 +280,29 @@ public class MainActivity extends Activity {
         topRow.addView(refreshBtn);
         header.addView(topRow, UiStyle.matchWrap(0));
 
-        // 3 Main Tabs
+        // 5 Main Tabs (Horizontal scrollable so all labels stay crisp)
+        HorizontalScrollView tabScroll = new HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabRow = new LinearLayout(this);
         tabRow.setOrientation(LinearLayout.HORIZONTAL);
         tabOrdersBtn = makeTabView("Invoices");
-        tabLogsBtn = makeTabView("Mutasi DANA");
-        tabSettingsBtn = makeTabView("Pengaturan");
-        LinearLayout.LayoutParams tLp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tLp1.rightMargin = UiStyle.dp(this, 6);
-        LinearLayout.LayoutParams tLp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tLp2.rightMargin = UiStyle.dp(this, 6);
-        LinearLayout.LayoutParams tLp3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tabRow.addView(tabOrdersBtn, tLp1);
-        tabRow.addView(tabLogsBtn, tLp2);
-        tabRow.addView(tabSettingsBtn, tLp3);
+        tabLogsBtn = makeTabView("Mutasi");
+        tabVouchersBtn = makeTabView("Voucher");
+        tabReviewsBtn = makeTabView("Ulasan");
+        tabSettingsBtn = makeTabView("Setting");
+        int tabGap = UiStyle.dp(this, 6);
+        int tabPadH = UiStyle.dp(this, 14);
+        int tabPadV = UiStyle.dp(this, 8);
+        TextView[] tabs = new TextView[] {
+            tabOrdersBtn, tabLogsBtn, tabVouchersBtn, tabReviewsBtn, tabSettingsBtn
+        };
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setPadding(tabPadH, tabPadV, tabPadH, tabPadV);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < tabs.length - 1) lp.rightMargin = tabGap;
+            tabRow.addView(tabs[i], lp);
+        }
         tabOrdersBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { switchTab("orders"); }
@@ -297,11 +311,20 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) { switchTab("logs"); }
         });
+        tabVouchersBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { switchTab("vouchers"); }
+        });
+        tabReviewsBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { switchTab("reviews"); }
+        });
         tabSettingsBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) { switchTab("settings"); }
         });
-        header.addView(tabRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+        tabScroll.addView(tabRow);
+        header.addView(tabScroll, UiStyle.matchWrap(UiStyle.dp(this, 10)));
 
         // Search & Filter (shown on Orders tab)
         filterBarRow = new LinearLayout(this);
@@ -398,8 +421,16 @@ public class MainActivity extends Activity {
         int activeCount = countByStatus("PENDING") + countByStatus("PAID") + countByStatus("QUOTE");
         tabOrdersBtn.setText(activeCount > 0 ? "Aktif · " + activeCount : "Invoices");
         tabLogsBtn.setText("Mutasi · " + logsList.size());
+        if (tabVouchersBtn != null) {
+            tabVouchersBtn.setText("Voucher · " + vouchersList.size());
+        }
+        if (tabReviewsBtn != null) {
+            tabReviewsBtn.setText("Ulasan · " + reviewsList.size());
+        }
         styleTab(tabOrdersBtn, "orders".equals(currentTab));
         styleTab(tabLogsBtn, "logs".equals(currentTab));
+        if (tabVouchersBtn != null) styleTab(tabVouchersBtn, "vouchers".equals(currentTab));
+        if (tabReviewsBtn != null) styleTab(tabReviewsBtn, "reviews".equals(currentTab));
         styleTab(tabSettingsBtn, "settings".equals(currentTab));
     }
 
@@ -484,6 +515,8 @@ public class MainActivity extends Activity {
     private void parseOrdersAndLogs(JSONObject json) {
         ordersList.clear();
         logsList.clear();
+        vouchersList.clear();
+        reviewsList.clear();
         if (json == null) return;
         JSONArray oArr = json.optJSONArray("orders");
         if (oArr != null) {
@@ -497,6 +530,20 @@ public class MainActivity extends Activity {
             for (int i = 0; i < lArr.length(); i++) {
                 JSONObject obj = lArr.optJSONObject(i);
                 if (obj != null) logsList.add(obj);
+            }
+        }
+        JSONArray vArr = json.optJSONArray("vouchers");
+        if (vArr != null) {
+            for (int i = 0; i < vArr.length(); i++) {
+                JSONObject obj = vArr.optJSONObject(i);
+                if (obj != null) vouchersList.add(obj);
+            }
+        }
+        JSONArray rArr = json.optJSONArray("reviews");
+        if (rArr != null) {
+            for (int i = 0; i < rArr.length(); i++) {
+                JSONObject obj = rArr.optJSONObject(i);
+                if (obj != null) reviewsList.add(obj);
             }
         }
     }
@@ -528,6 +575,10 @@ public class MainActivity extends Activity {
             renderOrdersTab();
         } else if ("logs".equals(currentTab)) {
             renderLogsTab();
+        } else if ("vouchers".equals(currentTab)) {
+            renderVouchersTab();
+        } else if ("reviews".equals(currentTab)) {
+            renderReviewsTab();
         } else {
             renderSettingsTab();
         }
@@ -848,6 +899,381 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void renderVouchersTab() {
+        int cp = UiStyle.dp(this, 14);
+
+        // Card 1: Create / Update Voucher Form
+        LinearLayout formCard = new LinearLayout(this);
+        formCard.setOrientation(LinearLayout.VERTICAL);
+        formCard.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 18));
+        formCard.setPadding(cp, cp, cp, cp);
+        formCard.addView(makeText("Buat / Update Voucher Promo", 14.5f, UiStyle.INK, true));
+
+        final EditText codeInput = makeVoucherEditText("Kode (misal: PEVITA10)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        formCard.addView(codeInput, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        LinearLayout typeRow = new LinearLayout(this);
+        typeRow.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView nomPill = UiStyle.pill(
+                this,
+                "Potongan Rp",
+                "nominal".equals(voucherFormType) ? UiStyle.INK : UiStyle.BG_MUTED,
+                "nominal".equals(voucherFormType) ? UiStyle.WHITE : UiStyle.INK_MUTED,
+                11.5f);
+        final TextView pctPill = UiStyle.pill(
+                this,
+                "Diskon %",
+                "percent".equals(voucherFormType) ? UiStyle.INK : UiStyle.BG_MUTED,
+                "percent".equals(voucherFormType) ? UiStyle.WHITE : UiStyle.INK_MUTED,
+                11.5f);
+        LinearLayout.LayoutParams tp1 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+        tp1.rightMargin = UiStyle.dp(this, 6);
+        LinearLayout.LayoutParams tp2 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+        typeRow.addView(nomPill, tp1);
+        typeRow.addView(pctPill, tp2);
+        formCard.addView(typeRow, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        final EditText valueInput = makeVoucherEditText(
+                "nominal".equals(voucherFormType) ? "Nilai potongan Rp (contoh: 5000)" : "Persen diskon 1-90 (contoh: 10)",
+                InputType.TYPE_CLASS_NUMBER);
+        formCard.addView(valueInput, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        nomPill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                voucherFormType = "nominal";
+                nomPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.INK, Color.TRANSPARENT, 0, 99));
+                nomPill.setTextColor(UiStyle.WHITE);
+                pctPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+                pctPill.setTextColor(UiStyle.INK_MUTED);
+                valueInput.setHint("Nilai potongan Rp (contoh: 5000)");
+            }
+        });
+        pctPill.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                voucherFormType = "percent";
+                pctPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.INK, Color.TRANSPARENT, 0, 99));
+                pctPill.setTextColor(UiStyle.WHITE);
+                nomPill.setBackground(UiStyle.rounded(MainActivity.this, UiStyle.BG_MUTED, Color.TRANSPARENT, 0, 99));
+                nomPill.setTextColor(UiStyle.INK_MUTED);
+                valueInput.setHint("Persen diskon 1-90 (contoh: 10)");
+            }
+        });
+
+        LinearLayout numRow = new LinearLayout(this);
+        numRow.setOrientation(LinearLayout.HORIZONTAL);
+        final EditText minInput = makeVoucherEditText("Min Belanja (0)", InputType.TYPE_CLASS_NUMBER);
+        final EditText maxInput = makeVoucherEditText("Maks Diskon % (0)", InputType.TYPE_CLASS_NUMBER);
+        final EditText quotaInput = makeVoucherEditText("Kuota (50)", InputType.TYPE_CLASS_NUMBER);
+        LinearLayout.LayoutParams np1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        np1.rightMargin = UiStyle.dp(this, 6);
+        LinearLayout.LayoutParams np2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        np2.rightMargin = UiStyle.dp(this, 6);
+        LinearLayout.LayoutParams np3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        numRow.addView(minInput, np1);
+        numRow.addView(maxInput, np2);
+        numRow.addView(quotaInput, np3);
+        formCard.addView(numRow, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+
+        TextView saveVoucherBtn = UiStyle.pill(this, "Simpan Voucher", UiStyle.COBALT, UiStyle.WHITE, 12.5f);
+        saveVoucherBtn.setPadding(cp, UiStyle.dp(this, 10), cp, UiStyle.dp(this, 10));
+        saveVoucherBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                final String code = codeInput.getText().toString().trim().toUpperCase(Locale.ROOT);
+                final int val = parseIntSafe(valueInput.getText().toString(), 0);
+                final int minOrder = parseIntSafe(minInput.getText().toString(), 0);
+                final int maxDiscount = parseIntSafe(maxInput.getText().toString(), 0);
+                final int quota = Math.max(1, parseIntSafe(quotaInput.getText().toString(), 50));
+                if (code.length() < 3 || val <= 0) {
+                    Toast.makeText(MainActivity.this, "Isi kode min 3 huruf & nilai diskon > 0", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                final String typeCopy = voucherFormType;
+                executor.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        final ApiClient.HttpResult res = ApiClient.saveVoucher(secret, code, typeCopy, val, minOrder, maxDiscount, quota);
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (res.isOk()) {
+                                    Toast.makeText(MainActivity.this, "Voucher " + code + " tersimpan", Toast.LENGTH_SHORT).show();
+                                    loadData(true);
+                                } else {
+                                    Toast.makeText(MainActivity.this, "Gagal: " + (res.error != null ? res.error : res.code), Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        formCard.addView(saveVoucherBtn, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+        listContainer.addView(formCard, UiStyle.matchWrap(0));
+
+        if (vouchersList.isEmpty()) {
+            listContainer.addView(emptyCard("Belum ada voucher promo",
+                    "Buat kode voucher pertama di form atas (misal PEVITA10)."), UiStyle.matchWrap(UiStyle.dp(this, 10)));
+            return;
+        }
+
+        for (final JSONObject vc : vouchersList) {
+            final String code = vc.optString("code", "");
+            final String type = vc.optString("type", "nominal");
+            final int val = vc.optInt("value", 0);
+            final int minOrder = vc.optInt("min_order", 0);
+            final int maxDiscount = vc.optInt("max_discount", 0);
+            final int quota = vc.optInt("quota", 0);
+            final int used = vc.optInt("used", 0);
+            final boolean isActive = vc.optInt("active", 1) == 1;
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 16));
+            card.setPadding(cp, cp, cp, cp);
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(makeText(code, 14.5f, UiStyle.INK, true),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(UiStyle.pill(
+                    this,
+                    isActive ? "AKTIF" : "NONAKTIF",
+                    isActive ? UiStyle.ST_PAID_BG : UiStyle.ST_EXP_BG,
+                    isActive ? UiStyle.ST_PAID_FG : UiStyle.ST_EXP_FG,
+                    10));
+            card.addView(top);
+
+            String discDesc = "percent".equals(type)
+                    ? val + "%" + (maxDiscount > 0 ? " (maks " + formatRupiah(maxDiscount) + ")" : "")
+                    : formatRupiah(val);
+            card.addView(makeText(
+                    "Diskon: " + discDesc + " · Terpakai: " + used + "/" + quota + " · Min: " + formatRupiah(minOrder),
+                    12, UiStyle.INK_MUTED, false), UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+            LinearLayout btnRow = new LinearLayout(this);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            TextView toggleBtn = UiStyle.pill(
+                    this,
+                    isActive ? "Nonaktifkan" : "Aktifkan",
+                    isActive ? UiStyle.ST_PENDING_BG : UiStyle.ST_PAID_BG,
+                    isActive ? UiStyle.ST_PENDING_FG : UiStyle.ST_PAID_FG,
+                    11.5f);
+            LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            bp1.rightMargin = UiStyle.dp(this, 8);
+            toggleBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            final ApiClient.HttpResult res = ApiClient.toggleVoucher(secret, code, !isActive);
+                            mainHandler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (res.isOk()) loadData(true);
+                                    else Toast.makeText(MainActivity.this, "Gagal ubah status voucher", Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+            btnRow.addView(toggleBtn, bp1);
+
+            TextView delBtn = UiStyle.pill(this, "Hapus", UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 11.5f);
+            LinearLayout.LayoutParams bp2 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            delBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Hapus Voucher " + code + "?")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Hapus", new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface d, int w) {
+                                    final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                                    executor.execute(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            final ApiClient.HttpResult res = ApiClient.deleteVoucher(secret, code);
+                                            mainHandler.post(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    if (res.isOk()) loadData(true);
+                                                    else Toast.makeText(MainActivity.this, "Gagal hapus voucher", Toast.LENGTH_SHORT).show();
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            })
+                            .show();
+                }
+            });
+            btnRow.addView(delBtn, bp2);
+            card.addView(btnRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+            listContainer.addView(card, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        }
+    }
+
+    private void renderReviewsTab() {
+        if (reviewsList.isEmpty()) {
+            listContainer.addView(emptyCard("Belum ada ulasan pembeli",
+                    "Ulasan terverifikasi yang dikirim pembeli setelah invoice Lunas/Selesai akan tampil di sini."));
+            return;
+        }
+
+        int cp = UiStyle.dp(this, 14);
+        int visibleCount = 0;
+        double starSum = 0;
+        for (JSONObject rv : reviewsList) {
+            if (rv.optInt("visible", 1) == 1) {
+                visibleCount++;
+                starSum += rv.optInt("stars", 5);
+            }
+        }
+        String avgStr = visibleCount > 0 ? String.format(Locale.US, "%.1f", starSum / visibleCount) : "0.0";
+        LinearLayout statCard = new LinearLayout(this);
+        statCard.setOrientation(LinearLayout.VERTICAL);
+        statCard.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 16));
+        statCard.setPadding(cp, cp, cp, cp);
+        statCard.addView(makeText("Ringkasan Rating Publik: " + avgStr + " / 5.0 ★", 14, UiStyle.INK, true));
+        statCard.addView(makeText(visibleCount + " tampil · " + reviewsList.size() + " total ulasan masuk", 12, UiStyle.INK_MUTED, false),
+                UiStyle.matchWrap(UiStyle.dp(this, 4)));
+        listContainer.addView(statCard, UiStyle.matchWrap(0));
+
+        for (final JSONObject rv : reviewsList) {
+            final int id = rv.optInt("id", 0);
+            final String orderId = rv.optString("order_id", "-");
+            final String name = rv.optString("display_name", "-");
+            final String itemSummary = rv.optString("item_summary", "-");
+            final int stars = rv.optInt("stars", 5);
+            final String comment = rv.optString("comment", "");
+            final boolean isVisible = rv.optInt("visible", 1) == 1;
+            final String ts = formatIsoLocal(rv.optString("created_at", ""));
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(UiStyle.rounded(this, UiStyle.BG_CARD, UiStyle.BORDER, 1, 16));
+            card.setPadding(cp, cp, cp, cp);
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(makeText(name + " · " + stars + "★", 14, UiStyle.INK, true),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(UiStyle.pill(
+                    this,
+                    isVisible ? "TAMPIL" : "DISEMBUNYIKAN",
+                    isVisible ? UiStyle.ST_PAID_BG : UiStyle.ST_EXP_BG,
+                    isVisible ? UiStyle.ST_PAID_FG : UiStyle.ST_EXP_FG,
+                    10));
+            card.addView(top);
+
+            card.addView(makeText(orderId + " · " + ts + " · " + itemSummary, 11, UiStyle.INK_MUTED, false),
+                    UiStyle.matchWrap(UiStyle.dp(this, 4)));
+            card.addView(makeText("\"" + comment + "\"", 12.5f, UiStyle.INK, false),
+                    UiStyle.matchWrap(UiStyle.dp(this, 6)));
+
+            LinearLayout btnRow = new LinearLayout(this);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            TextView toggleBtn = UiStyle.pill(
+                    this,
+                    isVisible ? "Sembunyikan" : "Tampilkan",
+                    isVisible ? UiStyle.ST_PENDING_BG : UiStyle.ST_PAID_BG,
+                    isVisible ? UiStyle.ST_PENDING_FG : UiStyle.ST_PAID_FG,
+                    11.5f);
+            LinearLayout.LayoutParams bp1 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            bp1.rightMargin = UiStyle.dp(this, 8);
+            toggleBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                    executor.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            final ApiClient.HttpResult res = ApiClient.toggleReview(secret, id, !isVisible);
+                            mainHandler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (res.isOk()) loadData(true);
+                                    else Toast.makeText(MainActivity.this, "Gagal update visibilitas ulasan", Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+            btnRow.addView(toggleBtn, bp1);
+
+            TextView delBtn = UiStyle.pill(this, "Hapus", UiStyle.ST_ERR_BG, UiStyle.ST_ERR_FG, 11.5f);
+            LinearLayout.LayoutParams bp2 = new LinearLayout.LayoutParams(0, UiStyle.dp(this, 36), 1f);
+            delBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Hapus Ulasan dari " + name + "?")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Hapus", new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface d, int w) {
+                                    final String secret = AdminPrefs.getAdminSecret(MainActivity.this);
+                                    executor.execute(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            final ApiClient.HttpResult res = ApiClient.deleteReview(secret, id);
+                                            mainHandler.post(new Runnable() {
+                                                @Override
+                                                public void run() {
+                                                    if (res.isOk()) loadData(true);
+                                                    else Toast.makeText(MainActivity.this, "Gagal hapus ulasan", Toast.LENGTH_SHORT).show();
+                                                }
+                                            });
+                                        }
+                                    });
+                                }
+                            })
+                            .show();
+                }
+            });
+            btnRow.addView(delBtn, bp2);
+            card.addView(btnRow, UiStyle.matchWrap(UiStyle.dp(this, 10)));
+
+            listContainer.addView(card, UiStyle.matchWrap(UiStyle.dp(this, 8)));
+        }
+    }
+
+    private EditText makeVoucherEditText(String hint, int inputType) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setInputType(inputType);
+        et.setSingleLine(true);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        et.setTextColor(UiStyle.INK);
+        et.setHintTextColor(UiStyle.INK_MUTED);
+        et.setBackground(UiStyle.rounded(this, UiStyle.BG_PAGE, UiStyle.BORDER, 1, 12));
+        int p = UiStyle.dp(this, 10);
+        et.setPadding(p, p, p, p);
+        return et;
+    }
+
+    private static int parseIntSafe(String raw, int fallback) {
+        try {
+            String digits = raw == null ? "" : raw.replaceAll("[^0-9]", "");
+            if (digits.isEmpty()) return fallback;
+            return Integer.parseInt(digits);
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
     private void renderSettingsTab() {
         // Card 1: Quota Hygiene Info
         LinearLayout quotaCard = new LinearLayout(this);
@@ -974,6 +1400,8 @@ public class MainActivity extends Activity {
                 AdminPrefs.setAdminSecret(MainActivity.this, "");
                 ordersList.clear();
                 logsList.clear();
+                vouchersList.clear();
+                reviewsList.clear();
                 renderLoginScreen("");
             }
         });
