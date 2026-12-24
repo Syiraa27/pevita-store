@@ -7,6 +7,9 @@ import type {
 
 export type PricingMode = "qty" | "unit" | "tiered" | "quote";
 
+/** Minimum fixed-price checkout total in IDR (non-quote orders) */
+export const MIN_ORDER_IDR = 15000;
+
 export interface ItemPricingSpec {
   mode: PricingMode;
   /** Base price in IDR: for mode="qty", price per `baseQty` units; for mode="unit", flat price */

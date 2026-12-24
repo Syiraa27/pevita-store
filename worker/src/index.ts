@@ -4,6 +4,7 @@ import {
   getAssetPricing,
   getGalleryPackAllPrice,
   getServiceOptionPricing,
+  MIN_ORDER_IDR,
   parseServiceDraftId,
 } from "../../src/data/pricing";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "../../src/data/products";
@@ -592,14 +593,14 @@ async function evaluateVoucher(
     rawDiscount = Math.min(rawDiscount, maxDiscount);
   }
 
-  const minPayFloor = baseAmount >= 1000 ? 1000 : 100;
+  const minPayFloor = MIN_ORDER_IDR;
   const maxAllowed = Math.max(0, baseAmount - minPayFloor);
   const discount = Math.max(0, Math.min(rawDiscount, maxAllowed));
   if (discount <= 0) {
     return {
       ok: false,
-      errorId: "Nominal pesanan terlalu kecil untuk voucher ini.",
-      errorEn: "Order amount is too low for this voucher.",
+      errorId: `Minimal total setelah voucher tetap Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}. Tambah item lagi untuk pakai voucher ini.`,
+      errorEn: `Minimum payable total after voucher is Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}. Add more items to use this voucher.`,
     };
   }
 
@@ -939,6 +940,20 @@ export default {
           );
         }
 
+        if (!verified.hasQuoteItems && verified.baseAmount < MIN_ORDER_IDR) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? `Minimum order is Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}. Please add more items.`
+                  : `Minimal order Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}. Tambah item lagi ya.`,
+            },
+            400,
+          );
+        }
+
         const now = new Date();
         const ttlMinutes = Math.max(
           10,
@@ -1000,6 +1015,20 @@ export default {
           voucherCode = vCheck.code;
           voucherDiscount = vCheck.discount;
           effectiveBaseAmount = vCheck.finalBaseAmount ?? Math.max(0, verified.baseAmount - voucherDiscount);
+        }
+
+        if (!verified.hasQuoteItems && effectiveBaseAmount < MIN_ORDER_IDR) {
+          return jsonResponse(
+            request,
+            env,
+            {
+              error:
+                lang === "en"
+                  ? `Minimum payment after voucher is Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}.`
+                  : `Minimal pembayaran setelah voucher adalah Rp ${MIN_ORDER_IDR.toLocaleString("id-ID")}.`,
+            },
+            400,
+          );
         }
 
         let uniqueCode = 0;

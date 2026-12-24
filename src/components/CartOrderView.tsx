@@ -27,6 +27,7 @@ import {
   getAssetPricing,
   getGalleryPackAllPrice,
   getServiceOptionPricing,
+  MIN_ORDER_IDR,
   parseServiceDraftId,
 } from "../data/pricing";
 import { WORKSPACE_AND_SCRIPT_PRODUCTS } from "../data/products";
@@ -738,6 +739,17 @@ export function CartOrderView({
       ? Math.max(0, fixedPriceTotal - appliedVoucher.discount)
       : fixedPriceTotal;
 
+  const isBelowMinOrder =
+    totalLineCount > 0 && !hasCustomPriceItems && fixedPriceTotal < MIN_ORDER_IDR;
+  const minOrderShortfall = isBelowMinOrder
+    ? Math.max(0, MIN_ORDER_IDR - fixedPriceTotal)
+    : 0;
+  const isBelowMinAfterVoucher =
+    totalLineCount > 0 &&
+    !hasCustomPriceItems &&
+    fixedPriceTotal >= MIN_ORDER_IDR &&
+    effectiveCheckoutTotal < MIN_ORDER_IDR;
+
   useEffect(() => {
     setAppliedVoucher(null);
     setVoucherError("");
@@ -799,6 +811,21 @@ export function CartOrderView({
     if (isSubmitting) return;
     if (totalLineCount === 0) {
       setFormError(t.emptyCartTitle);
+      return;
+    }
+    if (isBelowMinOrder) {
+      setFormError(
+        t.minOrderBanner(
+          formatRupiah(MIN_ORDER_IDR, lang),
+          formatRupiah(minOrderShortfall, lang),
+        ),
+      );
+      return;
+    }
+    if (isBelowMinAfterVoucher) {
+      setFormError(
+        t.minOrderAfterVoucherErr(formatRupiah(MIN_ORDER_IDR, lang)),
+      );
       return;
     }
     if (needsTownshipTarget && !townshipTarget.trim()) {
@@ -1768,7 +1795,20 @@ export function CartOrderView({
 
       {/* Inline Editorial Bottom CTA (in normal flow, never overlaps QRIS or jumps on scroll) */}
       {mode === "cart" && totalLineCount > 0 && (
-        <div className="mt-5">
+        <div className="mt-5 space-y-2.5">
+          {isBelowMinOrder && (
+            <div className="rounded-2xl border border-amber-300/80 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+              {t.minOrderBanner(
+                formatRupiah(MIN_ORDER_IDR, lang),
+                formatRupiah(minOrderShortfall, lang),
+              )}
+            </div>
+          )}
+          {isBelowMinAfterVoucher && (
+            <div className="rounded-2xl border border-amber-300/80 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+              {t.minOrderAfterVoucherErr(formatRupiah(MIN_ORDER_IDR, lang))}
+            </div>
+          )}
           {checkoutStep === "cart" ? (
             <div className="ed-card flex items-center justify-between gap-3 rounded-full p-2 pl-4">
               <div className="min-w-0">
@@ -1788,12 +1828,13 @@ export function CartOrderView({
               </div>
               <button
                 type="button"
+                disabled={isBelowMinOrder}
                 onClick={() => {
                   onScrollTop?.();
                   window.scrollTo({ top: 0, behavior: "smooth" });
                   setCheckoutStep("checkout");
                 }}
-                className="h-10 shrink-0 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95"
+                className="h-10 shrink-0 rounded-full bg-[var(--cobalt)] px-4 text-xs font-bold text-[var(--cobalt-ink)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {t.proceedCheckoutBtn(totalLineCount)}
               </button>
@@ -1802,8 +1843,8 @@ export function CartOrderView({
             <button
               type="submit"
               form="pevita-checkout-form"
-              disabled={isSubmitting}
-              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98] disabled:opacity-70"
+              disabled={isSubmitting || isBelowMinOrder || isBelowMinAfterVoucher}
+              className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--cobalt)] text-xs font-bold text-[var(--cobalt-ink)] shadow-lg active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>

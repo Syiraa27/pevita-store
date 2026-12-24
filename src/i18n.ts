@@ -748,6 +748,10 @@ export const UI_COPY = {
     readyCheckoutLabel: (n: number) => `${n} item siap checkout`,
     confirmWaPriceShort: "Konfirmasi harga di WA",
     proceedCheckoutBtn: (n: number) => `Lanjut Checkout · ${n}`,
+    minOrderBanner: (minStr: string, shortfallStr: string) =>
+      `Minimal total order ${minStr}. Tambah ${shortfallStr} lagi untuk lanjut checkout.`,
+    minOrderAfterVoucherErr: (minStr: string) =>
+      `Total setelah voucher minimal ${minStr}. Tambah item lagi atau lepas voucher.`,
     createInvoiceBtn: "Buat Invoice & Bayar QRIS",
     createInvoiceWaBtn: "Buat Invoice & Chat WA Admin",
     creatingInvoiceBtn: "Membuat Invoice...",
@@ -998,6 +1002,10 @@ export const UI_COPY = {
     readyCheckoutLabel: (n: number) => `${n} items ready to checkout`,
     confirmWaPriceShort: "Confirm price on WA",
     proceedCheckoutBtn: (n: number) => `Checkout · ${n}`,
+    minOrderBanner: (minStr: string, shortfallStr: string) =>
+      `Minimum order total is ${minStr}. Add ${shortfallStr} more to checkout.`,
+    minOrderAfterVoucherErr: (minStr: string) =>
+      `Minimum total after voucher is ${minStr}. Add more items or remove voucher.`,
     createInvoiceBtn: "Create Invoice & Pay QRIS",
     createInvoiceWaBtn: "Create Invoice & Chat on WA",
     creatingInvoiceBtn: "Creating Invoice...",
