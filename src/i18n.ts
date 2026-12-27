@@ -796,6 +796,7 @@ export const UI_COPY = {
     veilSewa: "Sewa & Script",
     veilCart: "Keranjang Belanja",
     veilOrders: "Riwayat Invoice",
+    veilReviews: "Ulasan Pembeli",
     paymentMethods: {
       qris: {
         name: "QRIS Otomatis",
@@ -817,6 +818,12 @@ export const UI_COPY = {
       `Voucher ${code} aktif, hemat ${discountStr}`,
     voucherInvalidFallback: "Kode voucher tidak valid atau sudah habis.",
     reviewSectionTitle: "Rating & Ulasan Pembeli",
+    reviewsCrumb: "Ulasan Pembeli · Terverifikasi",
+    viewAllReviewsBtn: (count: number) => `Lihat Semua Ulasan · ${count}`,
+    loadMoreReviewsBtn: "Muat Lebih Banyak Ulasan",
+    reviewFilterAll: (count: number) => `Semua (${count})`,
+    reviewFilterEmpty: "Belum ada ulasan dengan rating tersebut.",
+    loadingLabel: "Memuat...",
     reviewVerifiedBadge: "Pembeli Terverifikasi",
     reviewAvgSummary: (avg: number, count: number) =>
       `${avg.toFixed(1)} dari 5 · ${count} ulasan terverifikasi`,
@@ -1050,6 +1057,7 @@ export const UI_COPY = {
     veilSewa: "Rental & Scripts",
     veilCart: "Shopping Cart",
     veilOrders: "Invoice History",
+    veilReviews: "Buyer Reviews",
     paymentMethods: {
       qris: {
         name: "Auto QRIS",
@@ -1071,6 +1079,12 @@ export const UI_COPY = {
       `Voucher ${code} applied, saved ${discountStr}`,
     voucherInvalidFallback: "Voucher code is invalid or exhausted.",
     reviewSectionTitle: "Buyer Ratings & Reviews",
+    reviewsCrumb: "Buyer Reviews · Verified",
+    viewAllReviewsBtn: (count: number) => `View All Reviews · ${count}`,
+    loadMoreReviewsBtn: "Load More Reviews",
+    reviewFilterAll: (count: number) => `All (${count})`,
+    reviewFilterEmpty: "No reviews match this star filter yet.",
+    loadingLabel: "Loading...",
     reviewVerifiedBadge: "Verified Buyer",
     reviewAvgSummary: (avg: number, count: number) =>
       `${avg.toFixed(1)} out of 5 · ${count} verified reviews`,

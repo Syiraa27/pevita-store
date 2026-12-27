@@ -42,6 +42,11 @@ const ItemDetailView = lazy(() =>
     default: m.ItemDetailView,
   })),
 );
+const ReviewsView = lazy(() =>
+  import("./components/ReviewsView").then((m) => ({
+    default: m.ReviewsView,
+  })),
+);
 import {
   KineticBrandLogo,
   KineticChars,
@@ -110,7 +115,8 @@ type ActiveView =
     }
   | { type: "digital"; id: string }
   | { type: "cart" }
-  | { type: "orders" };
+  | { type: "orders" }
+  | { type: "reviews" };
 
 const TOWNSHIP_ITEM_IDS = new Set([
   "dompet",
@@ -184,6 +190,7 @@ function getViewFromHash(): ActiveView {
   }
   if (hash === "#keranjang") return { type: "cart" };
   if (hash === "#invoice") return { type: "orders" };
+  if (hash === "#ulasan") return { type: "reviews" };
   return null;
 }
 
@@ -280,12 +287,15 @@ export function App() {
   const [reviewsData, setReviewsData] = useState<{
     avgStars: number;
     totalCount: number;
+    hasMore: boolean;
+    nextOffset: number;
     reviews: ReviewItem[];
-  }>({ avgStars: 0, totalCount: 0, reviews: [] });
+  }>({ avgStars: 0, totalCount: 0, hasMore: false, nextOffset: 0, reviews: [] });
+  const [loadingMoreReviews, setLoadingMoreReviews] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetch(`${STORE_CONFIG.payApiUrl}/api/reviews`)
+    fetch(`${STORE_CONFIG.payApiUrl}/api/reviews?limit=100`)
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
@@ -293,14 +303,19 @@ export function App() {
             ok?: boolean;
             avgStars?: number;
             totalCount?: number;
+            hasMore?: boolean;
+            nextOffset?: number;
             reviews?: ReviewItem[];
           } | null,
         ) => {
           if (!active || !data?.ok) return;
+          const list = Array.isArray(data.reviews) ? data.reviews : [];
           setReviewsData({
             avgStars: Number(data.avgStars || 0),
             totalCount: Number(data.totalCount || 0),
-            reviews: Array.isArray(data.reviews) ? data.reviews : [],
+            hasMore: Boolean(data.hasMore),
+            nextOffset: Number(data.nextOffset ?? list.length),
+            reviews: list,
           });
         },
       )
@@ -311,6 +326,42 @@ export function App() {
       active = false;
     };
   }, []);
+
+  const handleLoadMoreReviews = useCallback(async () => {
+    if (loadingMoreReviews || !reviewsData.hasMore) return;
+    setLoadingMoreReviews(true);
+    try {
+      const res = await fetch(
+        `${STORE_CONFIG.payApiUrl}/api/reviews?limit=100&offset=${reviewsData.nextOffset}`,
+      );
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        avgStars?: number;
+        totalCount?: number;
+        hasMore?: boolean;
+        nextOffset?: number;
+        reviews?: ReviewItem[];
+      } | null;
+      if (!res.ok || !data?.ok) return;
+      const incoming = Array.isArray(data.reviews) ? data.reviews : [];
+      setReviewsData((prev) => {
+        const seen = new Set(prev.reviews.map((r) => r.id));
+        const merged = [...prev.reviews];
+        for (const r of incoming) {
+          if (!seen.has(r.id)) merged.push(r);
+        }
+        return {
+          avgStars: Number(data.avgStars ?? prev.avgStars),
+          totalCount: Number(data.totalCount ?? prev.totalCount),
+          hasMore: Boolean(data.hasMore),
+          nextOffset: Number(data.nextOffset ?? merged.length),
+          reviews: merged,
+        };
+      });
+    } finally {
+      setLoadingMoreReviews(false);
+    }
+  }, [loadingMoreReviews, reviewsData.hasMore, reviewsData.nextOffset]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -1264,7 +1315,9 @@ export function App() {
                   return {
                     avgStars: nextAvg,
                     totalCount: nextCount,
-                    reviews: [newReview, ...prev.reviews].slice(0, 12),
+                    hasMore: prev.hasMore,
+                    nextOffset: prev.nextOffset + 1,
+                    reviews: [newReview, ...prev.reviews],
                   };
                 })
               }
@@ -1279,6 +1332,19 @@ export function App() {
                   { type: nextMode },
                 )
               }
+              />
+            </Suspense>
+          ) : activeView?.type === "reviews" ? (
+            <Suspense fallback={null}>
+              <ReviewsView
+                lang={lang}
+                avgStars={reviewsData.avgStars}
+                totalCount={reviewsData.totalCount}
+                reviews={reviewsData.reviews}
+                hasMore={reviewsData.hasMore}
+                loadingMore={loadingMoreReviews}
+                onLoadMore={handleLoadMoreReviews}
+                onBack={() => backToHome()}
               />
             </Suspense>
           ) : (
@@ -1998,7 +2064,15 @@ export function App() {
                         </p>
                       </div>
                       {reviewsData.totalCount > 0 && (
-                        <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 shadow-sm">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigateWithVeil(t.veilReviews, "#ulasan", {
+                              type: "reviews",
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-card)] px-3 py-1.5 shadow-sm transition-transform active:scale-95"
+                        >
                           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                           <span className="mono-font text-xs font-extrabold text-[var(--ink)]">
                             {reviewsData.avgStars.toFixed(1)}
@@ -2006,54 +2080,70 @@ export function App() {
                           <span className="text-[10.5px] font-medium text-[var(--ink-muted)]">
                             · {reviewsData.totalCount}
                           </span>
-                        </div>
+                        </button>
                       )}
                     </div>
 
                     {reviewsData.reviews.length > 0 && (
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {reviewsData.reviews.slice(0, 6).map((rev) => (
-                          <article
-                            key={rev.id}
-                            className="ed-card flex flex-col justify-between gap-2 rounded-2xl p-3.5"
+                      <>
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          {reviewsData.reviews.slice(0, 6).map((rev) => (
+                            <article
+                              key={rev.id}
+                              className="ed-card flex flex-col justify-between gap-2 rounded-2xl p-3.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-extrabold text-[var(--ink)]">
+                                    {rev.display_name}
+                                  </p>
+                                  <p className="truncate text-[10.5px] text-[var(--ink-muted)]">
+                                    {rev.item_summary}
+                                  </p>
+                                </div>
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+                                  <ShieldCheck className="h-3 w-3" />
+                                  {t.reviewVerifiedBadge}
+                                </span>
+                              </div>
+                              <p className="text-[11.5px] leading-relaxed text-[var(--ink-body)]">
+                                "{rev.comment}"
+                              </p>
+                              <div className="flex items-center justify-between pt-0.5">
+                                <div className="flex items-center gap-0.5">
+                                  {[1, 2, 3, 4, 5].map((n) => (
+                                    <Star
+                                      key={n}
+                                      className={`h-3 w-3 ${
+                                        n <= rev.stars
+                                          ? "fill-amber-400 text-amber-400"
+                                          : "text-[var(--border-strong)]"
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
+                                <span className="mono-font text-[10px] text-[var(--ink-muted)]">
+                                  {rev.order_id}
+                                </span>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                        {reviewsData.totalCount > 6 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigateWithVeil(t.veilReviews, "#ulasan", {
+                                type: "reviews",
+                              })
+                            }
+                            className="ed-card flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-xs font-bold text-[var(--ink)] active:scale-[0.98]"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="truncate text-xs font-extrabold text-[var(--ink)]">
-                                  {rev.display_name}
-                                </p>
-                                <p className="truncate text-[10.5px] text-[var(--ink-muted)]">
-                                  {rev.item_summary}
-                                </p>
-                              </div>
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-                                <ShieldCheck className="h-3 w-3" />
-                                {t.reviewVerifiedBadge}
-                              </span>
-                            </div>
-                            <p className="text-[11.5px] leading-relaxed text-[var(--ink-body)]">
-                              "{rev.comment}"
-                            </p>
-                            <div className="flex items-center justify-between pt-0.5">
-                              <div className="flex items-center gap-0.5">
-                                {[1, 2, 3, 4, 5].map((n) => (
-                                  <Star
-                                    key={n}
-                                    className={`h-3 w-3 ${
-                                      n <= rev.stars
-                                        ? "fill-amber-400 text-amber-400"
-                                        : "text-[var(--border-strong)]"
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              <span className="mono-font text-[10px] text-[var(--ink-muted)]">
-                                {rev.order_id}
-                              </span>
-                            </div>
-                          </article>
-                        ))}
-                      </div>
+                            <span>{t.viewAllReviewsBtn(reviewsData.totalCount)}</span>
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        )}
+                      </>
                     )}
                   </section>
                 </KineticSequenceItem>

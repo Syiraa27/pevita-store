@@ -682,13 +682,22 @@ export default {
       }
 
       if (request.method === "GET" && path === "/api/reviews") {
+        const limitParam = Number.parseInt(url.searchParams.get("limit") || "100", 10);
+        const offsetParam = Number.parseInt(url.searchParams.get("offset") || "0", 10);
+        const limit = Number.isFinite(limitParam) ? Math.min(200, Math.max(1, limitParam)) : 100;
+        const offset = Number.isFinite(offsetParam) ? Math.max(0, offsetParam) : 0;
+
         const agg = await env.DB.prepare(
           "SELECT COUNT(*) as totalCount, COALESCE(AVG(stars), 0) as avgStars FROM reviews WHERE visible = 1",
         ).first<{ totalCount: number; avgStars: number }>();
         const rows = await env.DB.prepare(
-          "SELECT id, order_id, display_name, item_summary, stars, comment, created_at FROM reviews WHERE visible = 1 ORDER BY id DESC LIMIT 12",
-        ).all();
+          "SELECT id, order_id, display_name, item_summary, stars, comment, created_at FROM reviews WHERE visible = 1 ORDER BY id DESC LIMIT ? OFFSET ?",
+        )
+          .bind(limit, offset)
+          .all();
 
+        const list = rows.results ?? [];
+        const totalCount = Number(agg?.totalCount ?? 0);
         const avgRaw = Number(agg?.avgStars ?? 0);
         return jsonResponse(
           request,
@@ -696,8 +705,10 @@ export default {
           {
             ok: true,
             avgStars: Number(avgRaw.toFixed(1)),
-            totalCount: Number(agg?.totalCount ?? 0),
-            reviews: rows.results ?? [],
+            totalCount,
+            hasMore: offset + list.length < totalCount,
+            nextOffset: offset + list.length,
+            reviews: list,
           },
           200,
           "public, max-age=180",
