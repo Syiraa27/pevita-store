@@ -441,8 +441,11 @@ export function CategoryDetailView({
           const packAllPrice = getGalleryPackAllPrice(activeGroup, activeSub);
           const statIndivRaw =
             activeGroup === "statistic" ? selectedCountInGallery * 10000 : 0;
+          const achIndivRaw =
+            activeGroup === "achievements" ? selectedCountInGallery * 5000 : 0;
           const isStatBundleCapped =
-            activeGroup === "statistic" && (hasExplicitPack || statIndivRaw > 50000);
+            (activeGroup === "statistic" && (hasExplicitPack || statIndivRaw > 50000)) ||
+            (activeGroup === "achievements" && (hasExplicitPack || achIndivRaw > 50000));
           return (
           <div
             className={`flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-3 transition-colors ${
@@ -479,6 +482,11 @@ export function CategoryDetailView({
                   {activeGroup === "statistic" && (
                     <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-muted)] line-through">
                       {formatRupiah(filteredItems.length * 10000, lang)}
+                    </span>
+                  )}
+                  {activeGroup === "achievements" && (
+                    <span className="tabular-nums text-[10.5px] font-semibold text-[var(--ink-muted)] line-through">
+                      {formatRupiah(filteredItems.length * 5000, lang)}
                     </span>
                   )}
                 </div>

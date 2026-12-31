@@ -124,7 +124,7 @@ export const ASSET_GALLERY_CARDS: Array<{
   {
     group: "achievements",
     title: "Achievement",
-    subtitle: "Prestasi & Coop Frame",
+    subtitle: "Prestasi Kota",
     count: 38,
     thumb: "/township/achievements/achievement_11.webp",
     tone: "butter",
@@ -488,7 +488,7 @@ export const TOWNSHIP_SERVICES: TownshipServiceCategory[] = [
     itemThumbs: {
       "All Achievement Coop": "/township/achievements/achievement_11.webp",
     },
-    galleries: [{ label: "Lihat Achievement Hall · 38", group: "achievements" }],
+    galleries: [],
   },
   {
     id: "achievement-hall",

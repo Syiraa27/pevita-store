@@ -495,23 +495,25 @@ export function getAssetPricing(
       };
     }
 
-    case "profile":
-      if (item?.s === "Namestyle") {
+    case "profile": {
+      const isAvatar = item?.s === "Avatar";
+      if (isAvatar) {
         return {
           mode: "unit",
-          basePrice: 2500,
+          basePrice: 3000,
           baseQty: 1,
-          bonusNoteId: "Satuan Rp 2.500 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
-          bonusNoteEn: "Rp 2,500 / item · 1 Category Rp 25,000 · All Profile Rp 50,000",
+          bonusNoteId: "Satuan Rp 3.000 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
+          bonusNoteEn: "Rp 3,000 / avatar · 1 Category Rp 25,000 · All Profile Rp 50,000",
         };
       }
       return {
         mode: "unit",
-        basePrice: 1000,
+        basePrice: 5000,
         baseQty: 1,
-        bonusNoteId: "Satuan Rp 1.000 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
-        bonusNoteEn: "Rp 1,000 / item · 1 Category Rp 25,000 · All Profile Rp 50,000",
+        bonusNoteId: "Satuan Rp 5.000 · 1 Kategori Rp 25.000 · Semua Profil Rp 50.000",
+        bonusNoteEn: "Rp 5,000 / item · 1 Category Rp 25,000 · All Profile Rp 50,000",
       };
+    }
 
     case "skin":
       return {
@@ -543,10 +545,10 @@ export function getAssetPricing(
     case "achievements":
       return {
         mode: "unit",
-        basePrice: 2000,
+        basePrice: 5000,
         baseQty: 1,
-        bonusNoteId: "Satuan Rp 2.000 / prestasi · Paket All Rp 50.000 · Co-op Frame Rp 75.000",
-        bonusNoteEn: "Rp 2,000 / achievement · All Bundle Rp 50,000 · Co-op Frame Rp 75,000",
+        bonusNoteId: "Satuan Rp 5.000 / prestasi · Paket All 38 Rp 50.000",
+        bonusNoteEn: "Rp 5,000 / achievement · All 38 Bundle Rp 50,000",
       };
 
     case "buildings":
@@ -1029,6 +1031,40 @@ export function computeCartBundleAdjustments(
       labelEn: "All 315 Barn Bundle (@250 pcs) · Rp 30k",
       cappedPrice: barnFinal,
       discount: barnRaw - barnFinal,
+    });
+  }
+
+  // 8. City achievements bundle cap: Rp 50k max across individual & Unlock Semua Prestasi
+  let achRaw = 0;
+  for (const item of draftItems) {
+    const parsed = parseServiceDraftId(item.id);
+    if (
+      parsed?.serviceId === "achievement-hall" &&
+      parsed.optionLabel === "Unlock Semua Prestasi"
+    ) {
+      achRaw += computeSpecPrice(
+        getServiceOptionPricing("achievement-hall", "Unlock Semua Prestasi"),
+        item.quantity,
+      );
+    }
+  }
+  for (const entry of selectedAssets) {
+    if (entry.group !== "achievements") continue;
+    const sub = entry.packId
+      ? (entry.packId.split(":")[2] ?? entry.item.s ?? "Semua")
+      : "Semua";
+    achRaw += entry.packId
+      ? getGalleryPackAllPrice("achievements", sub)
+      : computeSpecPrice(getAssetPricing("achievements", entry.item), entry.quantity);
+  }
+  const achFinal = Math.min(50000, achRaw);
+  if (achRaw > achFinal) {
+    adjustments.push({
+      id: "bundle-achievements",
+      labelId: "Paket Semua Prestasi Kota · Rp 50rb",
+      labelEn: "All City Achievements Bundle · Rp 50k",
+      cappedPrice: achFinal,
+      discount: achRaw - achFinal,
     });
   }
 
